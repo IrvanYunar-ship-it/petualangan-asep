@@ -21,6 +21,8 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
   background-color: var(--bg-void);
   color: var(--text-primary);
   font-family: var(--font-pixel);
@@ -28,20 +30,39 @@ body {
 }
 
 #app {
-  width: 100vw;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  width: var(--app-w, 100vw);
+  height: var(--app-h, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at center, #161224 0%, var(--bg-void) 75%);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#viewport-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+  z-index: 1;
 }
 
 #viewport-frame {
   position: relative;
-  width: min(100vw, calc(100dvh * 16 / 9));
-  height: min(100dvh, calc(100vw * 9 / 16));
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 16 / 9;
   background: #0d0b14;
   border: 1px solid rgba(229, 184, 105, 0.22);
@@ -53,6 +74,7 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -90,7 +112,7 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   padding: clamp(8px, 1.8vw, 16px);
-  z-index: 22;
+  z-index: 28;
 }
 
 #viewport-frame[data-mode='title'] #location-badge,
@@ -103,8 +125,20 @@ body {
   display: none;
 }
 
-#viewport-frame[data-mode='title'] #btn-gallery {
+#viewport-frame[data-mode='title'] #btn-gallery,
+#viewport-frame[data-mode='battle'] #btn-gallery,
+#viewport-frame[data-mode='ending'] #btn-gallery {
   display: none;
+}
+
+#viewport-frame[data-mode='battle'] #hud-layer {
+  padding: clamp(3px, 1.1%, 8px) clamp(8px, 1.8vw, 16px);
+}
+
+#viewport-frame[data-mode='battle'] #btn-mute,
+#viewport-frame[data-mode='battle'] #btn-fullscreen {
+  padding: 3px 8px;
+  font-size: clamp(9px, 1.1vw, 12px);
 }
 
 #location-badge {
@@ -180,6 +214,7 @@ body {
 
 #btn-toggle-touch,
 #btn-gallery,
+#btn-fullscreen,
 #btn-mute {
   pointer-events: auto;
   cursor: pointer;
@@ -193,10 +228,22 @@ body {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
+#btn-fullscreen[hidden] {
+  display: none;
+}
+
+:root.is-touch-device #btn-fullscreen[aria-pressed='false'] {
+  border-color: var(--accent-gold);
+  color: #fff6e0;
+  background: rgba(57, 77, 133, 0.78);
+}
+
 #btn-toggle-touch:hover,
 #btn-toggle-touch[aria-pressed='true'],
 #btn-gallery:hover,
 #btn-gallery[aria-expanded='true'],
+#btn-fullscreen:hover,
+#btn-fullscreen[aria-pressed='true'],
 #btn-mute:hover,
 #btn-mute[aria-pressed='true'] {
   background: rgba(57, 77, 133, 0.72);
@@ -441,7 +488,8 @@ body {
   position: absolute;
   inset: 0;
   z-index: 26;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -699,7 +747,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(22px, 5.2%, 38px) clamp(12px, 2.5%, 24px) clamp(10px, 2.4%, 18px);
+  padding: max(11.5%, 30px) clamp(12px, 2.5%, 24px) clamp(10px, 2.4%, 18px);
 }
 
 #duel-hud[hidden] {
@@ -911,6 +959,10 @@ body {
   color: rgba(245, 238, 220, 0.82);
   background: rgba(11, 9, 18, 0.72);
   border: 1px solid rgba(229, 184, 105, 0.28);
+}
+
+:root.is-touch-device #duel-keyhint {
+  display: none;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -2675,16 +2727,33 @@ body {
   color: #fff6e0;
 }
 
-/* Touch Controls */
+/* Touch Controls (Anchored to Full-Screen Thumb Zones on #app) */
 #touch-controls {
   position: absolute;
-  inset: auto 0 0 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: calc(var(--app-h, 100dvh) * 16 / 9 + 280px);
+  margin-inline: auto;
   display: none;
   justify-content: space-between;
   align-items: flex-end;
-  padding: clamp(10px, 2.6vw, 20px);
+  padding:
+    10px
+    max(14px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
   pointer-events: none;
+  touch-action: none;
   z-index: 25;
+}
+
+:root.is-touch-device .hint-pill {
+  display: none;
+}
+
+:root.is-touch-device #touch-controls {
+  display: flex;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -2705,66 +2774,128 @@ body {
   display: none;
 }
 
-#viewport-frame:not([data-mode='explore']):not(.is-duel-active) #touch-controls {
+#app:not([data-mode='explore']):not(.is-duel-active) #touch-controls,
+#app.is-gallery-open #touch-controls {
   display: none;
 }
 
 .duel-actions {
   display: none;
-  grid-template-columns: repeat(2, auto);
-  gap: 8px;
+  grid-template-areas:
+    'special dash'
+    'parry attack';
+  align-items: end;
+  justify-items: end;
+  gap: 9px;
   pointer-events: auto;
+  touch-action: none;
 }
 
-#viewport-frame.is-duel-active .touch-action {
+#btn-duel-special {
+  grid-area: special;
+}
+
+#btn-duel-dash {
+  grid-area: dash;
+}
+
+#btn-duel-parry {
+  grid-area: parry;
+}
+
+#btn-duel-attack {
+  grid-area: attack;
+}
+
+#app.is-duel-active .touch-action {
   display: none;
 }
 
-#viewport-frame.is-duel-active .duel-actions {
+#app.is-duel-active .duel-actions {
   display: grid;
 }
 
 .duel-btn {
-  min-width: clamp(58px, 10vw, 78px);
-  height: clamp(38px, 7vw, 50px);
-  padding: 0 10px;
-  border-radius: 10px;
-  font-size: clamp(9px, 1.4vw, 12px);
-  letter-spacing: 0.08em;
+  min-width: clamp(60px, 10vw, 76px);
+  height: clamp(44px, 7.5vw, 54px);
+  padding: 4px 10px;
+  border-radius: 13px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(9px, 1.35vw, 11px);
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(2px);
+}
+
+.duel-btn-icon {
+  font-size: clamp(13px, 1.9vw, 17px);
+  line-height: 1;
+}
+
+.duel-btn-label {
+  font-size: clamp(8.5px, 1.15vw, 10px);
+  line-height: 1;
 }
 
 .duel-btn-attack {
+  min-width: clamp(72px, 12vw, 88px);
+  height: clamp(54px, 9vw, 66px);
   border-color: #ff7a6b;
-  background: rgba(136, 30, 42, 0.82);
+  background: rgba(136, 30, 42, 0.86);
   color: #fff3eb;
+  box-shadow: 0 4px 16px rgba(170, 28, 44, 0.52);
+}
+
+.duel-btn-parry {
+  border-color: #6ea8ff;
+  background: rgba(28, 52, 98, 0.84);
+  color: #eaf3ff;
+}
+
+.duel-btn-dash {
+  min-width: clamp(58px, 9.5vw, 72px);
+  height: clamp(40px, 6.8vw, 48px);
+  border-color: rgba(206, 218, 240, 0.56);
+  background: rgba(28, 30, 48, 0.82);
+  color: #edf2ff;
 }
 
 .duel-btn-special {
+  min-width: clamp(70px, 11vw, 88px);
+  height: clamp(40px, 6.8vw, 48px);
   border-color: #ffd86b;
-  background: rgba(145, 98, 22, 0.84);
+  background: rgba(145, 98, 22, 0.86);
   color: #fff8dc;
 }
 
+.duel-btn-special::before {
+  content: '✦';
+  font-size: clamp(11px, 1.5vw, 13px);
+  line-height: 1;
+}
+
 .duel-btn-special.is-charging {
-  opacity: 0.5;
-  border-color: rgba(229, 184, 105, 0.35);
-  background: rgba(26, 20, 34, 0.72);
-  color: rgba(245, 238, 220, 0.7);
+  opacity: 0.55;
+  border-color: rgba(229, 184, 105, 0.38);
+  background: rgba(24, 19, 34, 0.78);
+  color: rgba(245, 238, 220, 0.78);
 }
 
 .duel-btn-special.is-ready {
   opacity: 1;
   border-color: #fff1a8;
-  background: linear-gradient(180deg, rgba(220, 148, 28, 0.95), rgba(160, 95, 16, 0.95));
+  background: linear-gradient(180deg, rgba(220, 148, 28, 0.96), rgba(160, 95, 16, 0.96));
   color: #fffdf0;
-  box-shadow: 0 0 18px rgba(255, 214, 102, 0.8);
+  box-shadow: 0 0 18px rgba(255, 214, 102, 0.85);
   animation: hud-pulse 0.55s ease-in-out infinite alternate;
 }
 
 .touch-dpad {
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  padding: 4px;
   pointer-events: auto;
+  touch-action: none;
 }
 
 .touch-action {
@@ -2779,9 +2910,10 @@ body {
   font-family: var(--font-pixel);
   font-weight: 700;
   color: var(--text-primary);
-  background: rgba(16, 13, 25, 0.72);
-  border: 2px solid rgba(229, 184, 105, 0.52);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  background: rgba(16, 13, 25, 0.78);
+  border: 2px solid rgba(229, 184, 105, 0.58);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(2px);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2790,31 +2922,41 @@ body {
 }
 
 .touch-dir {
-  width: clamp(46px, 8.5vw, 64px);
-  height: clamp(46px, 8.5vw, 64px);
-  border-radius: 10px;
-  font-size: clamp(16px, 2.8vw, 22px);
+  width: clamp(54px, 9.2vw, 68px);
+  height: clamp(54px, 9.2vw, 68px);
+  border-radius: 14px;
+  font-size: clamp(18px, 3vw, 24px);
 }
 
 .touch-act {
-  min-width: clamp(64px, 11vw, 86px);
-  height: clamp(48px, 8.5vw, 64px);
-  padding: 0 14px;
-  border-radius: 12px;
+  min-width: clamp(72px, 12vw, 92px);
+  height: clamp(54px, 9.2vw, 68px);
+  padding: 0 16px;
+  border-radius: 16px;
   font-size: clamp(11px, 1.8vw, 15px);
   letter-spacing: 0.08em;
 }
 
 .touch-act.is-available {
   border-color: var(--accent-gold);
-  background: rgba(57, 77, 133, 0.84);
+  background: rgba(57, 77, 133, 0.88);
   color: #fff5d9;
-  box-shadow: 0 0 14px rgba(229, 184, 105, 0.38);
+  box-shadow: 0 0 16px rgba(229, 184, 105, 0.48);
+  animation: act-pulse 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes act-pulse {
+  from {
+    box-shadow: 0 0 10px rgba(229, 184, 105, 0.35);
+  }
+  to {
+    box-shadow: 0 0 20px rgba(255, 224, 140, 0.75);
+  }
 }
 
 .touch-btn.is-pressed {
-  transform: scale(0.93);
-  background: rgba(229, 184, 105, 0.34);
+  transform: scale(0.92);
+  background: rgba(229, 184, 105, 0.38);
   border-color: #fff3d6;
 }
 
@@ -2857,6 +2999,24 @@ body {
   color: var(--text-muted);
 }
 
+.rotate-fs-btn {
+  margin-top: 14px;
+  width: 100%;
+  font-size: 12px;
+  padding: 10px 14px;
+}
+
+.rotate-fs-btn[hidden] {
+  display: none;
+}
+
+.rotate-tip {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
 @keyframes tilt-phone {
   0%,
   100% {
@@ -2876,5 +3036,383 @@ body {
 @media (orientation: portrait) and (max-width: 520px) {
   #orientation-overlay {
     display: flex;
+  }
+}
+
+/* Mobile Landscape Compact Optimizations (keeps UI crisp even with Chrome address bar open) */
+:root.is-touch-device #viewport-frame {
+  border: none;
+}
+
+:root.is-touch-device .epilogue-card,
+:root.is-touch-device #gallery-content,
+:root.is-touch-device .lightbox-card,
+:root.is-touch-device #dialogue-box {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 500px) {
+  #viewport-frame {
+    border: none;
+    box-shadow: none;
+  }
+
+  #hud-layer {
+    padding: 6px 10px;
+  }
+
+  #location-badge {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+
+  #location-name {
+    font-size: 11px;
+  }
+
+  #location-time {
+    font-size: 9px;
+  }
+
+  #location-dots .dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  #hud-actions {
+    gap: 5px;
+  }
+
+  #btn-toggle-touch,
+  #btn-gallery,
+  #btn-fullscreen,
+  #btn-mute {
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Title Screen fits comfortably without clipping */
+  #title-screen {
+    padding: 8px 14px;
+  }
+
+  .title-card {
+    width: min(92%, 470px);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 12px 18px 10px;
+    outline-offset: -4px;
+  }
+
+  .title-ornament {
+    margin-bottom: 4px;
+  }
+
+  .title-kicker {
+    font-size: 9px;
+    margin-bottom: 3px;
+  }
+
+  .title-card h1 {
+    font-size: clamp(15px, 3.6vh, 20px);
+    margin-bottom: 5px;
+  }
+
+  .title-desc {
+    font-size: 10.5px;
+    line-height: 1.4;
+    margin-bottom: 9px;
+  }
+
+  #title-endings-pill {
+    margin-bottom: 8px;
+    padding: 3px 8px;
+    font-size: 9.5px;
+  }
+
+  .title-actions .primary-btn,
+  .title-actions .secondary-btn {
+    font-size: 11px;
+    padding: 7px 14px;
+  }
+
+  .title-credit {
+    margin-top: 9px;
+    padding-top: 6px;
+    font-size: 9px;
+  }
+
+  /* Prolog Screen */
+  #prolog-screen {
+    padding: 10px 18px;
+  }
+
+  .prolog-card {
+    width: min(92%, 560px);
+    padding: 12px 16px;
+  }
+
+  .prolog-tag {
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+
+  #prolog-text {
+    min-height: 2.8em;
+    font-size: clamp(11px, 3.4vh, 14px);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+
+  #prolog-next-hint {
+    font-size: 9.5px;
+  }
+
+  /* Dialogue & VN Portraits */
+  #dialogue-overlay {
+    padding: 0 12px 6px;
+  }
+
+  #dialogue-box {
+    width: min(96%, 640px);
+    max-height: 54%;
+    overflow-y: auto;
+    padding: 8px 12px;
+  }
+
+  .dialogue-header {
+    margin-bottom: 3px;
+  }
+
+  #dialogue-speaker {
+    font-size: 12px;
+  }
+
+  #dialogue-role {
+    font-size: 9.5px;
+  }
+
+  #dialogue-next-hint {
+    font-size: 9px;
+  }
+
+  #dialogue-text {
+    font-size: clamp(10.5px, 3.2vh, 13px);
+    line-height: 1.42;
+    min-height: 2.4em;
+  }
+
+  #dialogue-choices {
+    margin-top: 6px;
+    gap: 5px;
+  }
+
+  .dialogue-choice-btn {
+    padding: 6px 9px;
+    align-items: center;
+  }
+
+  .choice-text {
+    font-size: 10.5px;
+  }
+
+  .choice-sub {
+    font-size: 9px;
+  }
+
+  .vn-slot {
+    bottom: clamp(54px, 24%, 92px);
+    width: clamp(110px, 27%, 200px);
+    height: clamp(130px, 56%, 220px);
+  }
+
+  /* Duel HUD & Prompts */
+  #duel-hud {
+    padding: max(11.5%, 28px) 12px 8px;
+  }
+
+  .duel-name {
+    font-size: 9.5px;
+  }
+
+  .duel-bar {
+    height: 10px;
+  }
+
+  .duel-bar-resolve {
+    height: 12px;
+  }
+
+  #duel-resolve-label {
+    font-size: 8px;
+  }
+
+  #duel-phase {
+    padding: 3px 8px;
+    font-size: 9px;
+  }
+
+  .defeat-card {
+    padding: 12px 16px;
+  }
+
+  .defeat-card p {
+    font-size: 11px;
+    margin-bottom: 10px;
+  }
+
+  #final-clash-prompt {
+    padding-bottom: 14px;
+  }
+
+  #btn-final-clash {
+    padding: 8px 20px;
+  }
+
+  .clash-main {
+    font-size: 15px;
+  }
+
+  /* Epilogue */
+  #epilogue-screen {
+    padding: 8px 14px;
+  }
+
+  .epilogue-card {
+    max-height: 96%;
+    padding: 12px 16px;
+    outline-offset: -4px;
+  }
+
+  #epilogue-badge {
+    margin-bottom: 4px;
+    font-size: 8.5px;
+  }
+
+  #epilogue-title {
+    font-size: 16px;
+  }
+
+  #epilogue-subtitle {
+    font-size: 10px;
+    margin-bottom: 6px;
+  }
+
+  #epilogue-summary {
+    font-size: 10.5px;
+    line-height: 1.45;
+    margin-bottom: 8px;
+  }
+
+  .epilogue-credits {
+    padding: 6px 0;
+    margin-bottom: 8px;
+    font-size: 9.5px;
+  }
+
+  /* Gallery & Lightbox */
+  #gallery-modal,
+  #gallery-lightbox {
+    padding: 6px 10px;
+  }
+
+  .gallery-dialog {
+    max-height: 96%;
+  }
+
+  .gallery-header {
+    padding: 7px 10px;
+  }
+
+  .gallery-subtitle {
+    font-size: 9.5px;
+  }
+
+  .gallery-tabs {
+    padding: 5px 10px 0;
+  }
+
+  .gallery-tab {
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  #btn-close-gallery,
+  #btn-close-lightbox {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  #gallery-content {
+    padding: 8px 10px 12px;
+  }
+
+  .lightbox-card {
+    max-height: 96%;
+    padding: 10px 12px;
+  }
+
+  .lightbox-character {
+    grid-template-columns: minmax(110px, 150px) 1fr;
+    gap: 12px;
+  }
+
+  .lightbox-expr-pill {
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+
+  #gallery-toast {
+    top: 38px;
+    right: 10px;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-height: 380px) {
+  #touch-controls {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .title-desc {
+    display: none;
+  }
+
+  .touch-dir {
+    width: 50px;
+    height: 50px;
+    font-size: 17px;
+  }
+
+  .touch-act {
+    min-width: 68px;
+    height: 50px;
+    font-size: 11px;
+  }
+
+  .duel-actions {
+    gap: 6px;
+  }
+
+  .duel-btn {
+    min-width: 54px;
+    height: 40px;
+    padding: 3px 8px;
+  }
+
+  .duel-btn-attack {
+    min-width: 66px;
+    height: 48px;
+  }
+
+  .duel-btn-dash,
+  .duel-btn-special {
+    height: 36px;
   }
 }

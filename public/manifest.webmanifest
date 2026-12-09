@@ -4,7 +4,7 @@
   "description": "Game cerita 2D tentang seorang pengawal istana di malam pertunangan Putri Surni.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0d0b14",
   "theme_color": "#0d0b14",

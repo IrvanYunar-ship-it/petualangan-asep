@@ -46,7 +46,7 @@ export class DialogueManager {
     this.assets = assets;
     this.audio = audio;
 
-    this.el.box.addEventListener('click', (event: MouseEvent) => {
+    this.el.overlay.addEventListener('click', (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && target.closest('#dialogue-choices')) {
         return;
@@ -56,6 +56,10 @@ export class DialogueManager {
         this.advanceOrComplete();
       }
     });
+  }
+
+  private isTouchDevice(): boolean {
+    return document.documentElement.classList.contains('is-touch-device');
   }
 
   public get isActive(): boolean {
@@ -271,7 +275,7 @@ export class DialogueManager {
     this.pauseTimer = 0;
     this.isTyping = true;
     this.el.text.textContent = '';
-    this.el.nextHint.textContent = 'TAP / [E]';
+    this.el.nextHint.textContent = this.isTouchDevice() ? 'TAP ▸' : 'TAP / [E]';
     this.el.nextHint.hidden = false;
     this.el.choices.innerHTML = '';
     this.el.choices.hidden = true;
@@ -292,7 +296,12 @@ export class DialogueManager {
       this.renderChoices(choices);
     } else {
       this.el.nextHint.hidden = false;
-      this.el.nextHint.textContent = this.queue.length > 0 ? 'LANJUT [E] ▾' : 'SELESAI [E] ✦';
+      if (this.isTouchDevice()) {
+        this.el.nextHint.textContent =
+          this.queue.length > 0 ? 'TAP LANJUT ▾' : 'TAP SELESAI ✦';
+      } else {
+        this.el.nextHint.textContent = this.queue.length > 0 ? 'LANJUT [E] ▾' : 'SELESAI [E] ✦';
+      }
     }
   }
 

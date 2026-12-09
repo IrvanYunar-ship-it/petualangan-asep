@@ -6,6 +6,7 @@ export interface InputElements {
   actionButton: HTMLButtonElement;
   toggleTouchButton: HTMLButtonElement;
   touchControls: HTMLElement;
+  dpadContainer?: HTMLElement;
   duelAttackButton?: HTMLButtonElement;
   duelParryButton?: HTMLButtonElement;
   duelDashButton?: HTMLButtonElement;
@@ -15,6 +16,7 @@ export interface InputElements {
 export class InputManager {
   private readonly keysDown = new Set<string>();
   private readonly pointerRoles = new Map<number, 'left' | 'right' | 'action'>();
+  private readonly dpadPointerIds = new Set<number>();
   private readonly elements: InputElements;
   private touchOverride: 'auto' | 'show' | 'hide' = 'auto';
 
@@ -79,13 +81,76 @@ export class InputManager {
   }
 
   private bindPointerButtons(): void {
-    this.bindButton(this.elements.leftButton, 'left');
-    this.bindButton(this.elements.rightButton, 'right');
+    this.elements.touchControls.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+    });
+
+    const dpad = this.elements.dpadContainer ?? this.elements.leftButton.parentElement;
+    if (dpad) {
+      this.bindDpad(dpad);
+    } else {
+      this.bindButton(this.elements.leftButton, 'left');
+      this.bindButton(this.elements.rightButton, 'right');
+    }
+
     this.bindButton(this.elements.actionButton, 'action');
     this.bindDuelButton(this.elements.duelAttackButton, 'attackPressed');
     this.bindDuelButton(this.elements.duelParryButton, 'parryPressed');
     this.bindDuelButton(this.elements.duelDashButton, 'dashPressed');
     this.bindDuelButton(this.elements.duelSpecialButton, 'specialPressed');
+  }
+
+  private bindDpad(container: HTMLElement): void {
+    const resolveDpadRole = (clientX: number): 'left' | 'right' => {
+      const rect = container.getBoundingClientRect();
+      return clientX < rect.left + rect.width * 0.5 ? 'left' : 'right';
+    };
+
+    const syncDpadVisuals = (): void => {
+      this.elements.leftButton.classList.toggle('is-pressed', this.hasPointerRole('left'));
+      this.elements.rightButton.classList.toggle('is-pressed', this.hasPointerRole('right'));
+    };
+
+    container.addEventListener('pointerdown', (event: PointerEvent) => {
+      event.preventDefault();
+      if (container.setPointerCapture) {
+        try {
+          container.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if pointer capture is unavailable in synthetic events.
+        }
+      }
+      this.dpadPointerIds.add(event.pointerId);
+      this.pointerRoles.set(event.pointerId, resolveDpadRole(event.clientX));
+      syncDpadVisuals();
+      this.syncState();
+    });
+
+    container.addEventListener('pointermove', (event: PointerEvent) => {
+      if (!this.dpadPointerIds.has(event.pointerId)) {
+        return;
+      }
+      const nextRole = resolveDpadRole(event.clientX);
+      if (this.pointerRoles.get(event.pointerId) !== nextRole) {
+        this.pointerRoles.set(event.pointerId, nextRole);
+        syncDpadVisuals();
+        this.syncState();
+      }
+    });
+
+    const release = (event: PointerEvent): void => {
+      this.dpadPointerIds.delete(event.pointerId);
+      const role = this.pointerRoles.get(event.pointerId);
+      if (role === 'left' || role === 'right') {
+        this.pointerRoles.delete(event.pointerId);
+      }
+      syncDpadVisuals();
+      this.syncState();
+    };
+
+    container.addEventListener('pointerup', release);
+    container.addEventListener('pointercancel', release);
+    container.addEventListener('lostpointercapture', release);
   }
 
   private bindDuelButton(
@@ -99,6 +164,9 @@ export class InputManager {
       event.preventDefault();
       this._state[flag] = true;
       button.classList.add('is-pressed');
+      if (event.pointerType === 'touch') {
+        this.vibrate(flag === 'specialPressed' ? 16 : 8);
+      }
     });
     const release = (): void => {
       button.classList.remove('is-pressed');
@@ -137,6 +205,9 @@ export class InputManager {
 
       if (role === 'action' && !alreadyHeld) {
         this._state.interactPressed = true;
+        if (event.pointerType === 'touch') {
+          this.vibrate(8);
+        }
       }
 
       this.syncState();
@@ -158,12 +229,19 @@ export class InputManager {
   }
 
   private bindToggleButton(): void {
-    const isCoarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-    this.elements.toggleTouchButton.setAttribute('aria-pressed', isCoarsePointer ? 'true' : 'false');
+    const isTouchActive = (): boolean =>
+      document.documentElement.classList.contains('is-touch-device') ||
+      window.matchMedia('(pointer: coarse)').matches ||
+      navigator.maxTouchPoints > 0;
+
+    this.elements.toggleTouchButton.setAttribute(
+      'aria-pressed',
+      isTouchActive() ? 'true' : 'false'
+    );
 
     this.elements.toggleTouchButton.addEventListener('click', () => {
       const currentlyVisible =
-        this.touchOverride === 'show' || (this.touchOverride === 'auto' && isCoarsePointer);
+        this.touchOverride === 'show' || (this.touchOverride === 'auto' && isTouchActive());
 
       if (currentlyVisible) {
         this.touchOverride = 'hide';
@@ -183,9 +261,14 @@ export class InputManager {
     const clearAll = (): void => {
       this.keysDown.clear();
       this.pointerRoles.clear();
+      this.dpadPointerIds.clear();
       this.elements.leftButton.classList.remove('is-pressed');
       this.elements.rightButton.classList.remove('is-pressed');
       this.elements.actionButton.classList.remove('is-pressed');
+      this.elements.duelAttackButton?.classList.remove('is-pressed');
+      this.elements.duelParryButton?.classList.remove('is-pressed');
+      this.elements.duelDashButton?.classList.remove('is-pressed');
+      this.elements.duelSpecialButton?.classList.remove('is-pressed');
       this.syncState();
     };
 
@@ -195,6 +278,16 @@ export class InputManager {
         clearAll();
       }
     });
+  }
+
+  private vibrate(ms: number): void {
+    try {
+      if (typeof navigator.vibrate === 'function') {
+        navigator.vibrate(ms);
+      }
+    } catch {
+      // Ignore on browsers without vibration support or blocked haptics.
+    }
   }
 
   private syncState(): void {

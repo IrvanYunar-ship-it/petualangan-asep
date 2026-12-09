@@ -7,6 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#0d0b14" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Petualangan Asep" />
@@ -25,8 +26,9 @@
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
-    <main id="app">
-      <div id="viewport-frame" data-mode="title" aria-label="Layar Permainan Petualangan Asep">
+    <main id="app" data-mode="title">
+      <div id="viewport-stage">
+        <div id="viewport-frame" data-mode="title" aria-label="Layar Permainan Petualangan Asep">
         <canvas id="game-canvas" width="480" height="270"></canvas>
 
         <div class="letterbox-bar letterbox-top" aria-hidden="true"></div>
@@ -55,6 +57,15 @@
               title="Nyalakan atau bisukan audio"
             >
               🔊
+            </button>
+            <button
+              id="btn-fullscreen"
+              type="button"
+              aria-pressed="false"
+              title="Mode Layar Penuh (sembunyikan bar browser)"
+              aria-label="Mode Layar Penuh"
+            >
+              ⛶
             </button>
             <button
               id="btn-gallery"
@@ -326,50 +337,65 @@
           </div>
         </div>
 
-        <div id="touch-controls" aria-label="Kontrol Sentuh">
-          <div class="touch-dpad">
-            <button
-              id="btn-left"
-              class="touch-btn touch-dir"
-              type="button"
-              aria-label="Jalan ke kiri"
-            >
-              ◀
-            </button>
-            <button
-              id="btn-right"
-              class="touch-btn touch-dir"
-              type="button"
-              aria-label="Jalan ke kanan"
-            >
-              ▶
-            </button>
-          </div>
+        </div>
+      </div>
 
-          <div class="touch-action">
-            <button
-              id="btn-action"
-              class="touch-btn touch-act"
-              type="button"
-              aria-label="Interaksi atau pindah lokasi"
-            >
-              AKSI
-            </button>
-          </div>
-          <div class="duel-actions">
-            <button id="btn-duel-parry" class="touch-btn duel-btn" type="button" aria-label="Tangkis">
-              TANGKIS
-            </button>
-            <button id="btn-duel-dash" class="touch-btn duel-btn" type="button" aria-label="Dash">
-              DASH
-            </button>
-            <button id="btn-duel-special" class="touch-btn duel-btn duel-btn-special is-charging" type="button" aria-label="Jurus Spesial">
-              JURUS 0%
-            </button>
-            <button id="btn-duel-attack" class="touch-btn duel-btn duel-btn-attack" type="button" aria-label="Tebas">
-              TEBAS
-            </button>
-          </div>
+      <div id="touch-controls" aria-label="Kontrol Sentuh">
+        <div class="touch-dpad">
+          <button
+            id="btn-left"
+            class="touch-btn touch-dir"
+            type="button"
+            aria-label="Jalan ke kiri"
+          >
+            ◀
+          </button>
+          <button
+            id="btn-right"
+            class="touch-btn touch-dir"
+            type="button"
+            aria-label="Jalan ke kanan"
+          >
+            ▶
+          </button>
+        </div>
+
+        <div class="touch-action">
+          <button
+            id="btn-action"
+            class="touch-btn touch-act"
+            type="button"
+            aria-label="Interaksi atau pindah lokasi"
+          >
+            AKSI
+          </button>
+        </div>
+        <div class="duel-actions">
+          <button
+            id="btn-duel-special"
+            class="touch-btn duel-btn duel-btn-special is-charging"
+            type="button"
+            aria-label="Jurus Spesial"
+          >
+            JURUS 0%
+          </button>
+          <button id="btn-duel-dash" class="touch-btn duel-btn duel-btn-dash" type="button" aria-label="Dash">
+            <span class="duel-btn-icon" aria-hidden="true">»</span>
+            <span class="duel-btn-label">DASH</span>
+          </button>
+          <button id="btn-duel-parry" class="touch-btn duel-btn duel-btn-parry" type="button" aria-label="Tangkis">
+            <span class="duel-btn-icon" aria-hidden="true">🛡</span>
+            <span class="duel-btn-label">TANGKIS</span>
+          </button>
+          <button
+            id="btn-duel-attack"
+            class="touch-btn duel-btn duel-btn-attack"
+            type="button"
+            aria-label="Tebas"
+          >
+            <span class="duel-btn-icon" aria-hidden="true">⚔</span>
+            <span class="duel-btn-label">TEBAS</span>
+          </button>
         </div>
       </div>
 
@@ -409,6 +435,10 @@
           </svg>
           <h2>Putar HP ke Mode Landscape</h2>
           <p>Game ini dirancang untuk tampilan layar mendatar (16:9)</p>
+          <button id="btn-rotate-fullscreen" class="primary-btn rotate-fs-btn" type="button">
+            ⛶ Layar Penuh Landscape
+          </button>
+          <p class="rotate-tip">Gunakan Layar Penuh agar bar atas Chrome tersembunyi.</p>
         </div>
       </div>
     </main>

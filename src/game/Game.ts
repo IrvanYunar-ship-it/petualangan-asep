@@ -36,6 +36,7 @@ import {
 const ENDINGS_STORAGE_KEY = 'kisah_asep_endings';
 
 export interface GameHudElements {
+  appRoot: HTMLElement;
   viewportFrame: HTMLElement;
   locationName: HTMLElement;
   locationTime: HTMLElement;
@@ -112,6 +113,7 @@ export class Game {
   private toastHideTimer: number | null = null;
   private toastActive = false;
   private duelTriggered = false;
+  private readonly onStartPlay?: () => void;
 
   // Prolog typewriter state
   private prologIndex = 0;
@@ -123,7 +125,8 @@ export class Game {
     canvas: HTMLCanvasElement,
     input: InputManager,
     hud: GameHudElements,
-    assets: AssetManager
+    assets: AssetManager,
+    onStartPlay?: () => void
   ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) {
@@ -133,6 +136,7 @@ export class Game {
     this.input = input;
     this.hud = hud;
     this.assets = assets;
+    this.onStartPlay = onStartPlay;
     this.renderer = new PixelRenderer(ctx, assets);
     this.player = new Player(this.currentLocation.spawnX, this.currentLocation.groundY, 'right');
 
@@ -162,6 +166,7 @@ export class Game {
         },
         onDuelActiveChange: (active) => {
           this.hud.viewportFrame.classList.toggle('is-duel-active', active);
+          this.hud.appRoot.classList.toggle('is-duel-active', active);
         },
         onCgShown: (cgId) => {
           const res = this.gallery.unlockCg(cgId);
@@ -204,6 +209,7 @@ export class Game {
 
   private setMode(nextMode: GameMode): void {
     this.mode = nextMode;
+    this.hud.appRoot.dataset.mode = nextMode;
     this.hud.viewportFrame.dataset.mode = nextMode;
     this.hud.viewportFrame.classList.toggle(
       'is-cinematic',
@@ -294,6 +300,7 @@ export class Game {
     this.hud.startGameButton.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playChoiceConfirm();
+      this.onStartPlay?.();
       this.startProlog();
     });
 
@@ -379,7 +386,9 @@ export class Game {
     this.prologTyping = true;
     this.prologLastBlip = -1;
     this.hud.prologText.textContent = '';
-    this.hud.prologNextHint.textContent = 'TAP / [SPACE] LANJUT ▾';
+    this.hud.prologNextHint.textContent = document.documentElement.classList.contains('is-touch-device')
+      ? 'TAP LAYAR UNTUK LANJUT ▾'
+      : 'TAP / [SPACE] LANJUT ▾';
   }
 
   private advanceProlog(): void {
@@ -776,6 +785,7 @@ export class Game {
       this.closeLightbox();
     }
     this.hud.galleryModal.hidden = !open;
+    this.hud.appRoot.classList.toggle('is-gallery-open', open);
     this.hud.galleryButton.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 

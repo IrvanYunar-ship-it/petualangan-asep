@@ -1,5 +1,6 @@
 import './styles.css';
 import { InputManager } from './engine/InputManager';
+import { ViewportManager } from './engine/ViewportManager';
 import { AssetManager } from './game/AssetManager';
 import { Game } from './game/Game';
 
@@ -12,14 +13,25 @@ function getElement<T extends HTMLElement>(id: string): T {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  const viewport = new ViewportManager();
+  viewport.bindButtons(
+    getElement<HTMLButtonElement>('btn-fullscreen'),
+    getElement<HTMLButtonElement>('btn-rotate-fullscreen')
+  );
+
   const canvas = getElement<HTMLCanvasElement>('game-canvas');
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+  const touchControls = getElement<HTMLElement>('touch-controls');
+  const dpadContainer = touchControls.querySelector('.touch-dpad') as HTMLElement | null;
 
   const input = new InputManager({
     leftButton: getElement<HTMLButtonElement>('btn-left'),
     rightButton: getElement<HTMLButtonElement>('btn-right'),
     actionButton: getElement<HTMLButtonElement>('btn-action'),
     toggleTouchButton: getElement<HTMLButtonElement>('btn-toggle-touch'),
-    touchControls: getElement<HTMLElement>('touch-controls'),
+    touchControls,
+    dpadContainer: dpadContainer ?? undefined,
     duelAttackButton: getElement<HTMLButtonElement>('btn-duel-attack'),
     duelParryButton: getElement<HTMLButtonElement>('btn-duel-parry'),
     duelDashButton: getElement<HTMLButtonElement>('btn-duel-dash'),
@@ -33,6 +45,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     canvas,
     input,
     {
+      appRoot: getElement<HTMLElement>('app'),
       viewportFrame: getElement<HTMLElement>('viewport-frame'),
       locationName: getElement<HTMLElement>('location-name'),
       locationTime: getElement<HTMLElement>('location-time'),
@@ -127,7 +140,12 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       }
     },
-    assets
+    assets,
+    () => {
+      if (viewport.isTouchDevice && viewport.canFullscreen && !viewport.isFullscreen) {
+        void viewport.enterFullscreenAndLandscape();
+      }
+    }
   );
 
   game.start();
