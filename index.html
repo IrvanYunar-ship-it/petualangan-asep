@@ -93,21 +93,45 @@
         </div>
 
         <section id="title-screen" aria-label="Layar Judul">
-          <div class="title-card">
-            <div class="title-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
-            <span class="title-kicker">PETUALANGAN ASEP</span>
-            <h1>Mahkota yang Tak Pernah Kumiliki</h1>
+          <div class="title-keyart" aria-hidden="true">
+            <div class="title-keyart-img"></div>
+            <div class="title-mist title-mist-a"></div>
+            <div class="title-mist title-mist-b"></div>
+            <div class="title-petals"></div>
+            <div class="title-shade"></div>
+          </div>
+          <div class="title-content">
+            <span class="title-kicker">Petualangan Asep</span>
+            <h1 class="title-name">Mahkota yang<br />Tak Pernah Kumiliki</h1>
             <p class="title-desc">
               Malam pertunangan di istana, dan seorang pengawal yang tak bisa tinggal diam.
             </p>
-            <div id="title-endings-pill" hidden></div>
-            <div class="title-actions">
-              <button id="btn-start-game" class="primary-btn" type="button">Mulai Main</button>
-              <button id="btn-title-gallery" class="secondary-btn" type="button">
-                Galeri Tokoh &amp; CG
+            <nav class="title-menu" role="menu" aria-label="Menu Utama">
+              <button id="btn-start-game" class="title-menu-item is-selected" type="button" role="menuitem">
+                Mulai Main
               </button>
+              <button id="btn-title-gallery" class="title-menu-item" type="button" role="menuitem">
+                Galeri
+              </button>
+              <button id="btn-title-sound" class="title-menu-item" type="button" role="menuitem">
+                Suara: Nyala
+              </button>
+              <button id="btn-install" class="title-menu-item" type="button" role="menuitem" hidden>
+                Pasang di HP
+              </button>
+            </nav>
+            <span id="title-endings-pill" hidden></span>
+          </div>
+          <div class="title-corner">
+            <span>Dibuat oleh Irvan Yunar</span>
+            <span class="title-keys">↑ ↓ pilih · Enter / Spasi</span>
+          </div>
+          <div id="install-help" role="dialog" aria-label="Cara memasang" hidden>
+            <div class="install-help-box">
+              <span class="install-help-kicker">Pasang di HP</span>
+              <p id="install-help-text"></p>
+              <button id="btn-install-close" class="title-menu-item" type="button">Tutup</button>
             </div>
-            <div class="title-credit">Dibuat oleh Irvan Yunar</div>
           </div>
         </section>
 
@@ -396,49 +420,6 @@
             <span class="duel-btn-icon" aria-hidden="true">⚔</span>
             <span class="duel-btn-label">TEBAS</span>
           </button>
-        </div>
-      </div>
-
-      <div id="orientation-overlay" role="alert">
-        <div class="rotate-card">
-          <svg
-            class="rotate-icon"
-            viewBox="0 0 64 64"
-            width="64"
-            height="64"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="18"
-              y="8"
-              width="28"
-              height="48"
-              rx="4"
-              stroke="currentColor"
-              stroke-width="2.5"
-            />
-            <circle cx="32" cy="49" r="2" fill="currentColor" />
-            <path
-              d="M49 20 C55 24, 57 33, 52 40"
-              stroke="#e5b869"
-              stroke-width="2.5"
-              stroke-linecap="round"
-            />
-            <path
-              d="M50 36 L52 41 L57 39"
-              stroke="#e5b869"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <h2>Putar HP ke Mode Landscape</h2>
-          <p>Game ini dirancang untuk tampilan layar mendatar (16:9)</p>
-          <button id="btn-rotate-fullscreen" class="primary-btn rotate-fs-btn" type="button">
-            ⛶ Layar Penuh Landscape
-          </button>
-          <p class="rotate-tip">Gunakan Layar Penuh agar bar atas Chrome tersembunyi.</p>
         </div>
       </div>
     </main>

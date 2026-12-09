@@ -26,7 +26,16 @@ body {
   background-color: var(--bg-void);
   color: var(--text-primary);
   font-family: var(--font-pixel);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 #app {
@@ -3027,15 +3036,27 @@ body {
   }
 }
 
-@media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) {
-  #orientation-overlay {
-    display: flex;
+/* Portrait Mobile Layout: keep 16:9 stage cleanly visible in upper half, controls in lower space */
+@media (orientation: portrait) and (max-width: 900px) {
+  #viewport-stage {
+    align-items: flex-start;
+    padding-top: 14%;
   }
-}
 
-@media (orientation: portrait) and (max-width: 520px) {
-  #orientation-overlay {
-    display: flex;
+  #app[data-mode='title'] #viewport-stage {
+    padding-top: 0;
+    align-items: stretch;
+  }
+
+  #app[data-mode='title'] #viewport-frame {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border: none;
+  }
+
+  #touch-controls {
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
   }
 }
 

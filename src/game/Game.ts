@@ -26,6 +26,7 @@ import {
 import { LOCATIONS, LOCATION_ORDER } from './locations';
 import { PixelRenderer } from './PixelRenderer';
 import { Player } from './Player';
+import { TitleMenu } from './TitleMenu';
 import {
   createInitialFlags,
   EPILOGUE_DATA,
@@ -89,6 +90,7 @@ export class Game {
   private readonly player: Player;
   private readonly dialogue: DialogueManager;
   private readonly battle: BattleController;
+  private readonly titleMenu: TitleMenu;
 
   private mode: GameMode = 'title';
   private flags: StoryFlags = createInitialFlags();
@@ -177,6 +179,13 @@ export class Game {
       }
     );
 
+    this.titleMenu = new TitleMenu(
+      hud.titleScreen,
+      () => this.audio.isMuted,
+      () => this.hud.muteButton.click(),
+      () => this.audio.playUiClick()
+    );
+
     this.loadUnlockedEndings();
     this.initGallery();
     this.bindUiEvents();
@@ -247,9 +256,8 @@ export class Game {
 
       if (this.mode === 'title') {
         this.audio.playBgm('title');
-        if (event.code === 'Enter' || event.code === 'Space') {
+        if (this.titleMenu.handleKey(event.code)) {
           event.preventDefault();
-          this.startProlog();
         }
         return;
       }
@@ -332,6 +340,7 @@ export class Game {
     const muted = this.audio.isMuted;
     this.hud.muteButton.textContent = muted ? '🔇' : '🔊';
     this.hud.muteButton.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    this.titleMenu?.syncSound();
   }
 
   private syncBgmForCurrentState(): void {

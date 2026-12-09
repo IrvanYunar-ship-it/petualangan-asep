@@ -1,4 +1,6 @@
 import './styles.css';
+import './fonts.css';
+import './menu.css';
 import { InputManager } from './engine/InputManager';
 import { ViewportManager } from './engine/ViewportManager';
 import { AssetManager } from './game/AssetManager';
@@ -14,10 +16,7 @@ function getElement<T extends HTMLElement>(id: string): T {
 
 window.addEventListener('DOMContentLoaded', async () => {
   const viewport = new ViewportManager();
-  viewport.bindButtons(
-    getElement<HTMLButtonElement>('btn-fullscreen'),
-    getElement<HTMLButtonElement>('btn-rotate-fullscreen')
-  );
+  viewport.bindButtons(getElement<HTMLButtonElement>('btn-fullscreen'));
 
   const canvas = getElement<HTMLCanvasElement>('game-canvas');
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -149,4 +148,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   );
 
   game.start();
+
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // Ignore registration failure on unsupported/offline singlefile environments.
+    });
+  }
 });
