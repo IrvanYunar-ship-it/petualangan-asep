@@ -1,0 +1,942 @@
+import { BgmTrack, VoicePitch } from '../types';
+
+import bgmTitle from '../assets/audio/bgm/title.mp3';
+import bgmAlunAlun from '../assets/audio/bgm/alun_alun.mp3';
+import bgmTamanIstana from '../assets/audio/bgm/taman_istana.mp3';
+import bgmKoridorIstana from '../assets/audio/bgm/koridor_istana.mp3';
+import bgmBattle from '../assets/audio/bgm/battle.mp3';
+import bgmBattleIntense from '../assets/audio/bgm/battle_intense.mp3';
+import bgmBattlePhase3 from '../assets/audio/bgm/battle_phase3.mp3';
+import bgmEndingA from '../assets/audio/bgm/ending_a.mp3';
+import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
+import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
+
+const MUTE_STORAGE_KEY = 'kisah_asep_muted';
+
+const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
+  title: bgmTitle,
+  alun_alun: bgmAlunAlun,
+  taman_istana: bgmTamanIstana,
+  koridor_istana: bgmKoridorIstana,
+  battle: bgmBattle,
+  battle_intense: bgmBattleIntense,
+  battle_phase3: bgmBattlePhase3,
+  ending_a: bgmEndingA,
+  ending_b: bgmEndingB,
+  ending_b_requiem: bgmEndingBRequiem
+};
+
+// Balanced below WebAudio SFX peak gains (0.03-0.17) so mastered MP3s don't drown out combat/UI cues
+const BGM_VOLUMES: Record<Exclude<BgmTrack, 'none'>, number> = {
+  title: 0.36,
+  alun_alun: 0.34,
+  taman_istana: 0.36,
+  koridor_istana: 0.34,
+  battle: 0.36,
+  battle_intense: 0.38,
+  battle_phase3: 0.40,
+  ending_a: 0.38,
+  ending_b: 0.40,
+  ending_b_requiem: 0.42
+};
+
+interface SequencerTrack {
+  stepMs: number;
+  leadWave: OscillatorType;
+  bassWave: OscillatorType;
+  leadGain: number;
+  bassGain: number;
+  leadNotes: readonly (number | null)[];
+  bassNotes: readonly (number | null)[];
+}
+
+// MIDI note helper -> frequency in Hz
+function midiToFreq(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+const TRACKS: Record<Exclude<BgmTrack, 'none'>, SequencerTrack> = {
+  // Melancholic minor music-box
+  title: {
+    stepMs: 360,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.065,
+    bassGain: 0.045,
+    leadNotes: [
+      69, null, 72, 76, 74, null, 72, 69,
+      64, null, 69, 71, 72, null, 69, null,
+      69, null, 72, 76, 79, null, 76, 74,
+      72, 71, 69, null, 64, null, null, null
+    ],
+    bassNotes: [
+      45, null, null, null, 52, null, null, null,
+      48, null, null, null, 45, null, null, null,
+      41, null, null, null, 48, null, null, null,
+      43, null, null, null, 45, null, null, null
+    ]
+  },
+  // Warm Nusantara pelog-ish afternoon melody
+  alun_alun: {
+    stepMs: 280,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.06,
+    bassGain: 0.04,
+    leadNotes: [
+      62, 64, 69, null, 71, 69, 64, null,
+      62, 64, 65, 64, 62, null, 57, null,
+      62, 69, 71, null, 74, 71, 69, 64,
+      65, 64, 62, null, 57, null, null, null
+    ],
+    bassNotes: [
+      50, null, null, 50, 45, null, null, null,
+      46, null, null, 46, 45, null, null, null,
+      50, null, null, 50, 47, null, null, null,
+      46, null, 45, null, 50, null, null, null
+    ]
+  },
+  // Tender twilight arpeggio
+  taman_istana: {
+    stepMs: 340,
+    leadWave: 'sine',
+    bassWave: 'triangle',
+    leadGain: 0.07,
+    bassGain: 0.04,
+    leadNotes: [
+      64, 67, 71, 74, 72, null, 71, 67,
+      64, 67, 71, null, 69, 67, 64, null,
+      60, 64, 67, 71, 69, null, 67, 64,
+      62, 66, 69, null, 64, null, null, null
+    ],
+    bassNotes: [
+      40, null, null, null, 48, null, null, null,
+      43, null, null, null, 45, null, null, null,
+      48, null, null, null, 45, null, null, null,
+      47, null, null, null, 40, null, null, null
+    ]
+  },
+  // Tense low night palace corridor pulse
+  koridor_istana: {
+    stepMs: 270,
+    leadWave: 'triangle',
+    bassWave: 'triangle',
+    leadGain: 0.05,
+    bassGain: 0.055,
+    leadNotes: [
+      null, null, 64, null, null, 65, 64, null,
+      null, null, 62, null, 60, null, 59, null,
+      null, null, 64, null, null, 67, 65, null,
+      64, null, 62, null, 59, null, null, null
+    ],
+    bassNotes: [
+      40, null, 40, null, 40, null, 43, null,
+      41, null, 41, null, 40, null, 38, null,
+      40, null, 40, null, 40, null, 43, null,
+      41, null, 40, null, 38, null, 40, null
+    ]
+  },
+  // Urgent rhythmic JRPG duel theme
+  battle: {
+    stepMs: 145,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    leadGain: 0.045,
+    bassGain: 0.07,
+    leadNotes: [
+      69, null, 72, 74, 76, null, 74, 72,
+      71, null, 74, 76, 77, 76, 74, 71,
+      69, null, 72, 76, 79, null, 77, 76,
+      74, 72, 71, 69, 68, null, 71, null
+    ],
+    bassNotes: [
+      45, 45, 57, 45, 45, 45, 57, 45,
+      43, 43, 55, 43, 43, 43, 55, 43,
+      41, 41, 53, 41, 41, 41, 53, 41,
+      40, 40, 52, 40, 40, 52, 56, 52
+    ]
+  },
+  // Phase 2 duel: same theme, faster and a fourth higher for extra intensity
+  battle_intense: {
+    stepMs: 108,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    leadGain: 0.05,
+    bassGain: 0.075,
+    leadNotes: [
+      74, null, 77, 79, 81, null, 79, 77,
+      76, null, 79, 81, 82, 81, 79, 76,
+      74, null, 77, 81, 84, null, 82, 81,
+      79, 77, 76, 74, 73, null, 76, null
+    ],
+    bassNotes: [
+      45, 45, 57, 45, 45, 45, 57, 45,
+      43, 43, 55, 43, 43, 43, 55, 43,
+      41, 41, 53, 41, 41, 41, 53, 41,
+      40, 40, 52, 40, 40, 52, 56, 52
+    ]
+  },
+  // Phase 3 duel: ferocious relentless dark minor frenzy
+  battle_phase3: {
+    stepMs: 96,
+    leadWave: 'sawtooth',
+    bassWave: 'triangle',
+    leadGain: 0.042,
+    bassGain: 0.085,
+    leadNotes: [
+      76, 77, 81, null, 80, 79, 76, null,
+      74, 76, 79, null, 77, 76, 74, 72,
+      76, 81, 83, 84, 83, 81, 79, 76,
+      77, 76, 74, 72, 71, 69, 68, null
+    ],
+    bassNotes: [
+      45, 57, 45, 57, 44, 56, 44, 56,
+      41, 53, 41, 53, 40, 52, 40, 52,
+      45, 57, 45, 57, 43, 55, 43, 55,
+      41, 53, 40, 52, 40, 52, 56, 52
+    ]
+  },
+  // Lonely misty farewell chords
+  ending_a: {
+    stepMs: 440,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.06,
+    bassGain: 0.045,
+    leadNotes: [
+      69, null, 71, 72, null, null, 71, 69,
+      64, null, null, 67, 69, null, null, null,
+      65, null, 67, 69, null, null, 67, 64,
+      62, null, 64, null, 64, null, null, null
+    ],
+    bassNotes: [
+      45, null, null, null, 43, null, null, null,
+      41, null, null, null, 40, null, null, null,
+      41, null, null, null, 43, null, null, null,
+      40, null, null, null, 45, null, null, null
+    ]
+  },
+  // Sparse quiet grief piano-like notes
+  ending_b: {
+    stepMs: 520,
+    leadWave: 'sine',
+    bassWave: 'sine',
+    leadGain: 0.065,
+    bassGain: 0.04,
+    leadNotes: [
+      72, null, null, 71, null, null, 69, null,
+      null, 64, null, null, 65, null, null, null,
+      69, null, null, 67, null, null, 64, null,
+      null, 62, null, null, 64, null, null, null
+    ],
+    bassNotes: [
+      45, null, null, null, null, null, 41, null,
+      null, null, 48, null, null, null, 40, null,
+      45, null, null, null, null, null, 43, null,
+      null, null, 41, null, 40, null, null, null
+    ]
+  },
+  // Fallback metadata slot (handled by dedicated polyphonic reverb scheduler)
+  ending_b_requiem: {
+    stepMs: 560,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.06,
+    bassGain: 0.045,
+    leadNotes: [null],
+    bassNotes: [null]
+  }
+};
+
+// Polyphonic score for Ending B sad requiem: 32 steps @ 560ms (~17.9s loop)
+const REQUIEM_CHORDS: readonly (readonly number[] | null)[] = [
+  [45, 52, 60, 64], null, null, null, // Am
+  [41, 48, 57, 64], null, null, null, // Fmaj7
+  [38, 45, 53, 60, 64], null, null, null, // Dm9
+  [40, 47, 57, 62, 64], null, null, null, // E7sus4
+  [45, 52, 60, 64], null, null, null, // Am
+  [43, 50, 59, 64], null, null, null, // G6
+  [41, 48, 57, 64], null, null, null, // Fmaj7
+  [40, 47, 55, 59], null, null, null  // Em
+];
+
+const REQUIEM_MELODY: readonly (number | null)[] = [
+  76, null, 72, null, 71, null, 69, null,
+  65, null, 69, 72, 71, null, null, null,
+  76, null, 79, null, 77, null, 76, 72,
+  71, null, 69, null, 64, null, null, null
+];
+
+/**
+ * Hybrid BGM (MP3 with crossfade & WebAudio synth fallback) & WebAudio SFX engine.
+ */
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private muted = false;
+
+  private currentTrack: BgmTrack = 'none';
+  private stepIndex = 0;
+  private seqTimer: number | null = null;
+  private lastBlipTime = 0;
+
+  private bgmElements = new Map<Exclude<BgmTrack, 'none'>, HTMLAudioElement>();
+  private activeBgmEl: HTMLAudioElement | null = null;
+  private activeBgmTargetVol = 0.36;
+  private activeFadeInMs = 450;
+  private fadingOut = new Map<HTMLAudioElement, number>();
+  private fadeTimer: number | null = null;
+  private lastFadeTick = 0;
+  private playToken = 0;
+  private failedTracks = new Set<Exclude<BgmTrack, 'none'>>();
+
+  constructor() {
+    try {
+      this.muted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    } catch {
+      this.muted = false;
+    }
+  }
+
+  public get isMuted(): boolean {
+    return this.muted;
+  }
+
+  public unlock(): void {
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+    if (
+      this.currentTrack !== 'none' &&
+      !this.muted &&
+      this.activeBgmEl &&
+      this.activeBgmEl.paused
+    ) {
+      this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+      this.ensureFadeLoop();
+    }
+  }
+
+  public toggleMute(): boolean {
+    this.muted = !this.muted;
+    try {
+      window.localStorage.setItem(MUTE_STORAGE_KEY, this.muted ? '1' : '0');
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.85, this.ctx.currentTime, 0.03);
+    }
+
+    if (this.activeBgmEl) {
+      this.activeBgmEl.muted = this.muted;
+      if (!this.muted && this.currentTrack !== 'none') {
+        if (this.activeBgmEl.paused) {
+          this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+        }
+        this.ensureFadeLoop();
+      }
+    }
+    for (const el of this.fadingOut.keys()) {
+      el.muted = this.muted;
+    }
+
+    return this.muted;
+  }
+
+  public playBgm(track: BgmTrack): void {
+    if (track === 'none') {
+      this.stopBgm();
+      return;
+    }
+
+    if (this.currentTrack === track) {
+      if (this.activeBgmEl) {
+        if (!this.muted && this.activeBgmEl.paused) {
+          this.tryPlayElement(this.activeBgmEl, track, this.playToken);
+          this.ensureFadeLoop();
+        }
+        return;
+      }
+      if (this.seqTimer !== null) {
+        return;
+      }
+    }
+
+    const token = ++this.playToken;
+    this.stopSynthSequencer();
+
+    if (this.activeBgmEl) {
+      this.fadingOut.set(this.activeBgmEl, 420);
+      this.activeBgmEl = null;
+    }
+
+    this.currentTrack = track;
+
+    if (this.failedTracks.has(track)) {
+      this.startSynthFallback(track);
+      return;
+    }
+
+    const el = this.getOrCreateBgmElement(track);
+    this.fadingOut.delete(el);
+    try {
+      el.currentTime = 0;
+    } catch {
+      // Ignore seek errors before metadata is ready.
+    }
+    el.volume = 0;
+    el.muted = this.muted;
+
+    this.activeBgmEl = el;
+    this.activeBgmTargetVol = BGM_VOLUMES[track];
+    this.activeFadeInMs =
+      track === 'battle' || track === 'battle_intense' || track === 'battle_phase3' ? 180 : 450;
+
+    this.ensureFadeLoop();
+    this.tryPlayElement(el, track, token);
+  }
+
+  public stopBgm(): void {
+    this.playToken++;
+    this.stopSynthSequencer();
+
+    if (this.activeBgmEl) {
+      const el = this.activeBgmEl;
+      this.activeBgmEl = null;
+      if (el.paused || el.volume <= 0.005) {
+        el.pause();
+        el.volume = 0;
+        try {
+          el.currentTime = 0;
+        } catch {
+          // Ignore seek errors before metadata is ready.
+        }
+      } else {
+        this.fadingOut.set(el, 250);
+        this.ensureFadeLoop();
+      }
+    }
+
+    this.currentTrack = 'none';
+  }
+
+  private getOrCreateBgmElement(track: Exclude<BgmTrack, 'none'>): HTMLAudioElement {
+    const existing = this.bgmElements.get(track);
+    if (existing) {
+      return existing;
+    }
+
+    const el = new Audio(BGM_URLS[track]);
+    el.loop = true;
+    el.preload = 'auto';
+    el.volume = 0;
+    el.muted = this.muted;
+
+    el.addEventListener('error', () => {
+      this.failedTracks.add(track);
+      this.fadingOut.delete(el);
+      if (this.currentTrack === track && this.activeBgmEl === el) {
+        this.activeBgmEl = null;
+        this.startSynthFallback(track);
+      }
+    });
+
+    this.bgmElements.set(track, el);
+    return el;
+  }
+
+  private tryPlayElement(
+    el: HTMLAudioElement,
+    track: Exclude<BgmTrack, 'none'>,
+    token: number
+  ): void {
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch((err: unknown) => {
+        if (token !== this.playToken || this.currentTrack !== track || this.activeBgmEl !== el) {
+          return;
+        }
+        const name = err instanceof Error ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'AbortError') {
+          return;
+        }
+        this.failedTracks.add(track);
+        this.activeBgmEl = null;
+        this.startSynthFallback(track);
+      });
+    }
+  }
+
+  private ensureFadeLoop(): void {
+    if (this.fadeTimer !== null) {
+      return;
+    }
+    this.lastFadeTick = performance.now();
+    this.fadeTimer = window.setInterval(() => {
+      const now = performance.now();
+      const dtMs = Math.max(1, now - this.lastFadeTick);
+      this.lastFadeTick = now;
+
+      let activeDone = true;
+      if (this.activeBgmEl) {
+        const target = this.muted ? 0 : this.activeBgmTargetVol;
+        const current = this.activeBgmEl.volume;
+        const diff = target - current;
+        if (Math.abs(diff) <= 0.005) {
+          this.activeBgmEl.volume = target;
+        } else {
+          const step = (this.activeBgmTargetVol * dtMs) / Math.max(1, this.activeFadeInMs);
+          const next = diff > 0 ? Math.min(target, current + step) : Math.max(target, current - step);
+          this.activeBgmEl.volume = Math.max(0, Math.min(1, next));
+          activeDone = false;
+        }
+      }
+
+      for (const [el, durationMs] of Array.from(this.fadingOut.entries())) {
+        const step = dtMs / Math.max(1, durationMs);
+        const next = el.volume - step;
+        if (next <= 0.005) {
+          el.volume = 0;
+          el.pause();
+          try {
+            el.currentTime = 0;
+          } catch {
+            // Ignore seek errors before metadata is ready.
+          }
+          this.fadingOut.delete(el);
+        } else {
+          el.volume = Math.max(0, Math.min(1, next));
+        }
+      }
+
+      if (activeDone && this.fadingOut.size === 0 && this.fadeTimer !== null) {
+        window.clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+      }
+    }, 30);
+  }
+
+  private stopSynthSequencer(): void {
+    if (this.seqTimer !== null) {
+      window.clearInterval(this.seqTimer);
+      this.seqTimer = null;
+    }
+  }
+
+  private startSynthFallback(track: Exclude<BgmTrack, 'none'>): void {
+    this.stopSynthSequencer();
+    const data = TRACKS[track];
+    this.stepIndex = 0;
+
+    if (track === 'ending_b_requiem') {
+      const tickRequiem = (): void => {
+        if (this.currentTrack !== track) {
+          return;
+        }
+        const ctx = this.ensureContext();
+        if (!ctx || ctx.state !== 'running' || this.muted) {
+          this.stepIndex = (this.stepIndex + 1) % REQUIEM_MELODY.length;
+          return;
+        }
+
+        const idx = this.stepIndex % REQUIEM_MELODY.length;
+        const chord = REQUIEM_CHORDS[idx];
+        const melMidi = REQUIEM_MELODY[idx];
+
+        if (chord) {
+          for (const midi of chord) {
+            this.playPadVoice(midiToFreq(midi), 2.5, 0.024);
+          }
+        }
+        if (melMidi !== null) {
+          this.playPianoNote(midiToFreq(melMidi), 1.85, 0.065);
+        }
+
+        this.stepIndex = (this.stepIndex + 1) % REQUIEM_MELODY.length;
+      };
+
+      tickRequiem();
+      this.seqTimer = window.setInterval(tickRequiem, data.stepMs);
+      return;
+    }
+
+    const tick = (): void => {
+      if (this.currentTrack !== track) {
+        return;
+      }
+      const ctx = this.ensureContext();
+      if (!ctx || ctx.state !== 'running' || this.muted) {
+        this.stepIndex = (this.stepIndex + 1) % data.leadNotes.length;
+        return;
+      }
+
+      const idx = this.stepIndex % data.leadNotes.length;
+      const leadMidi = data.leadNotes[idx];
+      const bassMidi = data.bassNotes[idx];
+      const dur = (data.stepMs / 1000) * 0.9;
+
+      if (leadMidi !== null) {
+        this.playTone(midiToFreq(leadMidi), dur, data.leadWave, data.leadGain);
+      }
+      if (bassMidi !== null) {
+        this.playTone(midiToFreq(bassMidi), dur * 1.15, data.bassWave, data.bassGain);
+      }
+
+      this.stepIndex = (this.stepIndex + 1) % data.leadNotes.length;
+    };
+
+    tick();
+    this.seqTimer = window.setInterval(tick, data.stepMs);
+  }
+
+  public playTextBlip(voice: VoicePitch = 'npc'): void {
+    const now = performance.now();
+    if (now - this.lastBlipTime < 45) {
+      return;
+    }
+    this.lastBlipTime = now;
+
+    const baseFreq =
+      voice === 'surni'
+        ? 590
+        : voice === 'asep'
+          ? 340
+          : voice === 'raphael'
+            ? 235
+            : voice === 'narrator'
+              ? 430
+              : 310;
+    const jitter = (Math.random() - 0.5) * 28;
+    this.playTone(baseFreq + jitter, 0.045, voice === 'raphael' ? 'triangle' : 'sine', 0.032);
+  }
+
+  public playUiClick(): void {
+    this.playTone(540, 0.055, 'triangle', 0.06);
+  }
+
+  public playChoiceConfirm(): void {
+    this.playTone(523.25, 0.07, 'triangle', 0.065, 0);
+    this.playTone(659.25, 0.11, 'triangle', 0.065, 0.055);
+  }
+
+  public playPortalStep(): void {
+    this.playTone(290, 0.08, 'sine', 0.04, 0);
+    this.playTone(390, 0.1, 'sine', 0.035, 0.06);
+  }
+
+  public playSwordClash(): void {
+    this.playNoiseBurst(0.11, 1800, 0.14);
+    this.playTone(1120, 0.12, 'square', 0.055, 0);
+    this.playTone(1680, 0.14, 'triangle', 0.045, 0.02);
+  }
+
+  public playSwordDraw(): void {
+    this.playNoiseBurst(0.12, 3400, 0.08);
+    this.playFreqSweep(900, 2100, 0.14, 'triangle', 0.06);
+    this.playTone(1760, 0.18, 'sine', 0.045, 0.06);
+  }
+
+  public playSlash(): void {
+    this.playNoiseBurst(0.09, 2600, 0.11);
+    this.playFreqSweep(720, 190, 0.09, 'sawtooth', 0.05);
+  }
+
+  public playHeavyImpact(): void {
+    this.playNoiseBurst(0.16, 420, 0.16);
+    this.playFreqSweep(165, 48, 0.22, 'triangle', 0.14);
+  }
+
+  public playHelmetClang(): void {
+    this.playNoiseBurst(0.08, 2200, 0.1);
+    this.playTone(880, 0.24, 'triangle', 0.08, 0);
+    this.playTone(1340, 0.28, 'sine', 0.06, 0.015);
+  }
+
+  public playQtePrompt(): void {
+    this.playTone(660, 0.07, 'triangle', 0.075, 0);
+    this.playTone(990, 0.12, 'triangle', 0.085, 0.06);
+  }
+
+  public playQteSuccess(): void {
+    this.playTone(587.33, 0.07, 'triangle', 0.08, 0);
+    this.playTone(880, 0.09, 'triangle', 0.085, 0.05);
+    this.playTone(1174.66, 0.16, 'sine', 0.08, 0.1);
+  }
+
+  public playQteMiss(): void {
+    this.playTone(240, 0.12, 'sawtooth', 0.065, 0);
+    this.playTone(165, 0.2, 'sawtooth', 0.07, 0.09);
+  }
+
+  public playWeddingBell(): void {
+    // Deep resonant additive bell chime
+    const partials: [number, number, number][] = [
+      [392.0, 2.2, 0.09],
+      [784.0, 1.7, 0.05],
+      [1188.0, 1.2, 0.03]
+    ];
+    for (const [freq, dur, gain] of partials) {
+      this.playTone(freq, dur, 'sine', gain, 0);
+    }
+  }
+
+  public playHeartbeat(): void {
+    // Muffled deep double thump for 1 HP critical Phase 3 survival
+    this.playFreqSweep(58, 36, 0.13, 'sine', 0.13, 0);
+    this.playFreqSweep(52, 34, 0.15, 'sine', 0.11, 0.18);
+  }
+
+  public playSwordPickup(): void {
+    // Metallic floor scrape + rising blade draw + ominous low drone
+    this.playNoiseBurst(0.14, 2400, 0.09);
+    this.playFreqSweep(280, 820, 0.22, 'triangle', 0.065, 0.03);
+    this.playTone(95, 0.45, 'triangle', 0.075, 0.04);
+  }
+
+  public playFinalClashPrompt(): void {
+    // Dramatic slow-mo bass drop + resonant high chime through reverb
+    this.playFreqSweep(140, 42, 0.48, 'triangle', 0.15, 0);
+    this.playPianoNote(1046.5, 1.35, 0.075);
+    this.playPianoNote(1567.98, 1.15, 0.045);
+  }
+
+  public playMutualKillImpact(): void {
+    // Massive steel-pierce clash + heavy sub-bass boom + soft high tinnitus fade
+    this.playSwordClash();
+    this.playHeavyImpact();
+    this.playFreqSweep(110, 32, 0.65, 'triangle', 0.17, 0);
+    this.playTone(1760, 1.4, 'sine', 0.025, 0.06);
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.ctx) {
+      return this.ctx;
+    }
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      return null;
+    }
+    try {
+      const ctx = new AudioCtx();
+      const master = ctx.createGain();
+      master.gain.value = this.muted ? 0 : 0.85;
+      master.connect(ctx.destination);
+
+      // Soft warm reverb/echo bus for melodic/pad voices
+      const send = ctx.createGain();
+      send.gain.value = 0.55;
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = 0.26;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1500;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.38;
+
+      send.connect(delay);
+      delay.connect(filter);
+      filter.connect(feedback);
+      feedback.connect(delay);
+      filter.connect(master);
+
+      this.ctx = ctx;
+      this.masterGain = master;
+      this.reverbSend = send;
+      return ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  private playPadVoice(freq: number, duration: number, peakGain: number): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const start = ctx.currentTime;
+    const attack = 0.35;
+    const end = start + duration;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 920;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    if (this.reverbSend) {
+      gain.connect(this.reverbSend);
+    }
+
+    const voices: [OscillatorType, number][] = [
+      ['sine', -4],
+      ['triangle', 4]
+    ];
+    for (const [type, detune] of voices) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      osc.detune.setValueAtTime(detune, start);
+      osc.connect(filter);
+      osc.start(start);
+      osc.stop(end + 0.04);
+    }
+  }
+
+  private playPianoNote(freq: number, duration: number, peakGain: number): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const start = ctx.currentTime;
+    const end = start + duration;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    gain.connect(this.masterGain);
+    if (this.reverbSend) {
+      gain.connect(this.reverbSend);
+    }
+
+    // Fundamental triangle + quiet 2nd harmonic sine
+    const osc1 = ctx.createOscillator();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, start);
+    osc1.connect(gain);
+    osc1.start(start);
+    osc1.stop(end + 0.03);
+
+    const osc2 = ctx.createOscillator();
+    const h2Gain = ctx.createGain();
+    h2Gain.gain.value = 0.28;
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, start);
+    osc2.connect(h2Gain);
+    h2Gain.connect(gain);
+    osc2.start(start);
+    osc2.stop(end + 0.03);
+  }
+
+  private playTone(
+    freq: number,
+    duration: number,
+    type: OscillatorType,
+    peakGain: number,
+    delay = 0
+  ): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const start = ctx.currentTime + delay;
+    const end = start + Math.max(0.02, duration);
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.014, duration * 0.2));
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(start);
+    osc.stop(end + 0.02);
+  }
+
+  private playFreqSweep(
+    fromFreq: number,
+    toFreq: number,
+    duration: number,
+    type: OscillatorType,
+    peakGain: number,
+    delay = 0
+  ): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const start = ctx.currentTime + delay;
+    const end = start + duration;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(fromFreq, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(25, toFreq), end);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(start);
+    osc.stop(end + 0.02);
+  }
+
+  private playNoiseBurst(duration: number, filterFreq: number, peakGain: number): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      channel[i] = Math.random() * 2 - 1;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = filterFreq;
+    filter.Q.value = 1.4;
+
+    const gain = ctx.createGain();
+    const start = ctx.currentTime;
+    gain.gain.setValueAtTime(peakGain, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(start);
+  }
+}

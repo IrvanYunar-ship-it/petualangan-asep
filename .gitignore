@@ -1,0 +1,18 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-offline/
+.vite/
+*.local
+
+# Python cache
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Internal design docs
+CHARACTER_BIBLE.md
+GAME_DESIGN.md

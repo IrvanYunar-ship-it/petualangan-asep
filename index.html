@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0b14" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Petualangan Asep" />
+    <title>Petualangan Asep — Mahkota yang Tak Pernah Kumiliki</title>
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta property="og:title" content="Petualangan Asep — Mahkota yang Tak Pernah Kumiliki" />
+    <meta
+      property="og:description"
+      content="Game cerita 2D tentang seorang pengawal istana di malam pertunangan Putri Surni."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./og-preview.png" />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="viewport-frame" data-mode="title" aria-label="Layar Permainan Petualangan Asep">
+        <canvas id="game-canvas" width="480" height="270"></canvas>
+
+        <div class="letterbox-bar letterbox-top" aria-hidden="true"></div>
+        <div class="letterbox-bar letterbox-bottom" aria-hidden="true"></div>
+
+        <div id="hud-layer">
+          <div id="location-badge" role="status" aria-live="polite">
+            <div class="badge-text">
+              <span id="location-name">Alun-Alun Kerajaan</span>
+              <span id="location-time">Sore</span>
+            </div>
+            <div id="location-dots" aria-label="Progres lokasi">
+              <span class="dot is-active" data-loc="alun_alun" title="Alun-Alun Kerajaan"></span>
+              <span class="dot" data-loc="taman_istana" title="Taman Istana"></span>
+              <span class="dot" data-loc="koridor_istana" title="Koridor Istana"></span>
+              <span class="dot" data-loc="balairung" title="Balairung Tahta"></span>
+            </div>
+          </div>
+
+          <div id="hud-actions">
+            <div class="hint-pill" aria-hidden="true">A/D · ←/→ Jalan · E Aksi</div>
+            <button
+              id="btn-mute"
+              type="button"
+              aria-pressed="false"
+              title="Nyalakan atau bisukan audio"
+            >
+              🔊
+            </button>
+            <button
+              id="btn-gallery"
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              title="Lihat Galeri Tokoh &amp; CG"
+            >
+              Galeri
+            </button>
+            <button
+              id="btn-toggle-touch"
+              type="button"
+              aria-pressed="false"
+              title="Tampilkan atau sembunyikan tombol sentuh"
+            >
+              Sentuh
+            </button>
+          </div>
+        </div>
+
+        <div id="location-banner" aria-hidden="true">
+          <span id="banner-time">SORE</span>
+          <h1 id="banner-title">Alun-Alun Kerajaan</h1>
+        </div>
+
+        <section id="title-screen" aria-label="Layar Judul">
+          <div class="title-card">
+            <div class="title-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+            <span class="title-kicker">PETUALANGAN ASEP</span>
+            <h1>Mahkota yang Tak Pernah Kumiliki</h1>
+            <p class="title-desc">
+              Malam pertunangan di istana, dan seorang pengawal yang tak bisa tinggal diam.
+            </p>
+            <div id="title-endings-pill" hidden></div>
+            <div class="title-actions">
+              <button id="btn-start-game" class="primary-btn" type="button">Mulai Main</button>
+              <button id="btn-title-gallery" class="secondary-btn" type="button">
+                Galeri Tokoh &amp; CG
+              </button>
+            </div>
+            <div class="title-credit">Dibuat oleh Irvan Yunar</div>
+          </div>
+        </section>
+
+        <section id="prolog-screen" aria-label="Prolog Cerita" hidden>
+          <div class="prolog-card">
+            <span class="prolog-tag">PROLOG</span>
+            <p id="prolog-text"></p>
+            <span id="prolog-next-hint">TAP / [SPACE] LANJUT ▾</span>
+          </div>
+        </section>
+
+        <div id="dialogue-overlay" class="side-left" role="dialog" aria-live="polite" hidden>
+          <div id="vn-stage" aria-hidden="true">
+            <div id="vn-left" class="vn-slot vn-slot-left">
+              <img id="vn-left-img" alt="" />
+            </div>
+            <div id="vn-right" class="vn-slot vn-slot-right">
+              <img id="vn-right-img" alt="" />
+            </div>
+          </div>
+          <div id="dialogue-box">
+            <div class="dialogue-header">
+              <div class="dialogue-speaker-group">
+                <span id="dialogue-speaker">Asep</span>
+                <span id="dialogue-role"></span>
+              </div>
+              <span id="dialogue-next-hint">TAP / [E]</span>
+            </div>
+            <p id="dialogue-text"></p>
+            <div id="dialogue-choices" hidden></div>
+          </div>
+        </div>
+
+        <div id="duel-hud" hidden>
+          <div class="duel-bars">
+            <div class="duel-side duel-side-asep">
+              <span class="duel-name">ASEP</span>
+              <div class="duel-bar duel-bar-hp"><div id="duel-asep-hp" class="duel-bar-fill"></div></div>
+              <div class="duel-bar duel-bar-resolve">
+                <div id="duel-resolve-fill" class="duel-bar-fill"></div>
+                <span id="duel-resolve-label">JURUS 0%</span>
+              </div>
+            </div>
+            <div id="duel-phase">FASE 1</div>
+            <div class="duel-side duel-side-raphael">
+              <span class="duel-name">RAPHAEL</span>
+              <div class="duel-bar duel-bar-hp is-boss">
+                <div id="duel-raphael-hp" class="duel-bar-fill"></div>
+                <i class="duel-phase-mark"></i>
+              </div>
+            </div>
+          </div>
+          <div id="duel-banner" aria-live="polite"></div>
+          <div id="duel-keyhint" aria-hidden="true">
+            A/D Gerak · J/Spasi Tebas · K/Shift Tangkis · L/C Dash · U/E Jurus (saat 100%)
+          </div>
+        </div>
+
+        <div id="cutin-overlay" hidden aria-hidden="true">
+          <div class="cutin-flash"></div>
+          <div class="cutin-slash-line"></div>
+          <div class="cutin-band">
+            <img id="cutin-portrait" alt="" />
+            <div class="cutin-speedlines"></div>
+            <div class="cutin-vignette"></div>
+            <div class="cutin-text">
+              <span id="cutin-title">TEBASAN PENENTU</span>
+              <span id="cutin-shout"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="duel-defeat" role="dialog" aria-label="Kekalahan" hidden>
+          <div class="defeat-card">
+            <span class="defeat-kicker">ASEP TERJATUH</span>
+            <p>Golok terlepas dari tangan. Asep hampir tak sanggup berdiri lagi.</p>
+            <div class="defeat-actions">
+              <button id="btn-duel-retry" class="primary-btn" type="button">[1] Ulangi Duel</button>
+              <button id="btn-duel-accept" class="secondary-btn" type="button">[2] Menyerah</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="final-clash-prompt" hidden>
+          <button id="btn-final-clash" type="button" aria-label="Tebas Terakhir">
+            <span class="clash-kicker">MOMEN PENENTU</span>
+            <span class="clash-main">TEBAS TERAKHIR</span>
+            <span class="clash-key">[J / SPASI / TAP]</span>
+          </button>
+        </div>
+
+        <div id="ending-a-hug-panel" hidden aria-hidden="true">
+          <div class="hug-impact-flash"></div>
+          <div class="hug-panel-wrap">
+            <div class="hug-panel-frame">
+              <img id="ending-a-hug-img" alt="" />
+              <div class="hug-panel-speedlines"></div>
+              <div class="hug-panel-vignette"></div>
+              <div class="hug-panel-tears"></div>
+            </div>
+            <svg
+              class="hug-seam-svg"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="hug-seam-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#e4f2ff" stop-opacity="0.95" />
+                  <stop offset="48%" stop-color="#ffe29c" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#b8dcff" stop-opacity="0.95" />
+                </linearGradient>
+              </defs>
+              <line class="hug-seam-glow" x1="2" y1="0" x2="22" y2="100" />
+              <line
+                class="hug-seam-core"
+                x1="2"
+                y1="0"
+                x2="22"
+                y2="100"
+                stroke="url(#hug-seam-grad)"
+              />
+              <line class="hug-seam-inner" x1="5" y1="0" x2="25" y2="100" />
+              <line class="hug-seam-slash" pathLength="100" x1="2" y1="0" x2="22" y2="100" />
+            </svg>
+          </div>
+          <div id="ending-a-subtitle" hidden>
+            <span id="ending-a-sub-speaker"></span>
+            <p id="ending-a-sub-text"></p>
+          </div>
+        </div>
+
+        <div id="ending-crawl-overlay" hidden aria-live="polite">
+          <div class="crawl-viewport">
+            <div id="ending-crawl-track"></div>
+          </div>
+          <span id="ending-crawl-hint">TAHAN [SPACE] / LAYAR UNTUK PERCEPAT</span>
+          <span id="ending-crawl-continue" hidden>TAP / [SPACE] LANJUT ▾</span>
+        </div>
+
+        <div id="cg-overlay" data-cg="a" hidden aria-hidden="true">
+          <div class="cg-bg"></div>
+          <div class="cg-castle"></div>
+          <img id="cg-img-a" class="cg-img cg-img-a" alt="" />
+          <img id="cg-img-b" class="cg-img cg-img-b" alt="" />
+          <div class="cg-petals"></div>
+          <div class="cg-vignette"></div>
+          <div class="cg-impact"></div>
+          <div class="cg-caption">
+            <span id="cg-tag">ENDING 1 / 2</span>
+            <h2 id="cg-title">Bayangan di Balik Altar</h2>
+            <span class="cg-skip-hint">TAP / [SPACE] LANJUT ▾</span>
+          </div>
+        </div>
+        <section id="epilogue-screen" aria-label="Epilog dan Credits" hidden>
+          <div class="epilogue-card">
+            <span id="epilogue-badge">AKHIR 1 / 2</span>
+            <h2 id="epilogue-title">Pergi Tanpa Pamit</h2>
+            <p id="epilogue-subtitle"></p>
+            <p id="epilogue-summary"></p>
+            <div class="epilogue-credits">
+              <span class="credits-heading">KREDIT</span>
+              <span class="credits-author">Dibuat oleh <strong>Irvan Yunar</strong></span>
+              <span class="credits-thanks">Terima kasih sudah memainkan Petualangan Asep.</span>
+            </div>
+            <div class="epilogue-actions">
+              <button id="btn-other-ending" class="primary-btn" type="button">
+                Coba Pilihan Lain
+              </button>
+              <button id="btn-replay-game" class="secondary-btn" type="button">Kembali ke Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <div id="scene-fade-curtain" aria-hidden="true"></div>
+
+        <div id="gallery-modal" role="dialog" aria-modal="true" aria-labelledby="gallery-title" hidden>
+          <div class="gallery-dialog">
+            <div class="gallery-header">
+              <div>
+                <div class="gallery-title-row">
+                  <h2 id="gallery-title">Galeri Tokoh &amp; CG</h2>
+                  <span id="gallery-progress" class="gallery-progress-pill">1 / 11 Terbuka</span>
+                </div>
+                <p class="gallery-subtitle">
+                  Kenali para tokoh dan kumpulkan ilustrasi adegan penting di sepanjang Petualangan Asep.
+                </p>
+              </div>
+              <button id="btn-close-gallery" type="button" aria-label="Tutup Galeri">✕</button>
+            </div>
+            <div class="gallery-tabs" role="tablist" aria-label="Kategori Galeri">
+              <button
+                id="tab-gallery-characters"
+                class="gallery-tab is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+              >
+                Tokoh <span id="tab-count-characters" class="gallery-tab-count">1/6</span>
+              </button>
+              <button
+                id="tab-gallery-cgs"
+                class="gallery-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+              >
+                CG Adegan <span id="tab-count-cgs" class="gallery-tab-count">0/5</span>
+              </button>
+            </div>
+            <div id="gallery-content"></div>
+          </div>
+
+          <div id="gallery-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+            <div class="lightbox-card">
+              <button id="btn-close-lightbox" type="button" aria-label="Tutup Detail">✕</button>
+              <div id="lightbox-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="gallery-toast" role="status" aria-live="polite" hidden>
+          <span class="gallery-toast-icon" aria-hidden="true">✦</span>
+          <div class="gallery-toast-text">
+            <span class="gallery-toast-kicker">Galeri Terbuka</span>
+            <strong id="gallery-toast-label"></strong>
+          </div>
+        </div>
+
+        <div id="touch-controls" aria-label="Kontrol Sentuh">
+          <div class="touch-dpad">
+            <button
+              id="btn-left"
+              class="touch-btn touch-dir"
+              type="button"
+              aria-label="Jalan ke kiri"
+            >
+              ◀
+            </button>
+            <button
+              id="btn-right"
+              class="touch-btn touch-dir"
+              type="button"
+              aria-label="Jalan ke kanan"
+            >
+              ▶
+            </button>
+          </div>
+
+          <div class="touch-action">
+            <button
+              id="btn-action"
+              class="touch-btn touch-act"
+              type="button"
+              aria-label="Interaksi atau pindah lokasi"
+            >
+              AKSI
+            </button>
+          </div>
+          <div class="duel-actions">
+            <button id="btn-duel-parry" class="touch-btn duel-btn" type="button" aria-label="Tangkis">
+              TANGKIS
+            </button>
+            <button id="btn-duel-dash" class="touch-btn duel-btn" type="button" aria-label="Dash">
+              DASH
+            </button>
+            <button id="btn-duel-special" class="touch-btn duel-btn duel-btn-special is-charging" type="button" aria-label="Jurus Spesial">
+              JURUS 0%
+            </button>
+            <button id="btn-duel-attack" class="touch-btn duel-btn duel-btn-attack" type="button" aria-label="Tebas">
+              TEBAS
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="orientation-overlay" role="alert">
+        <div class="rotate-card">
+          <svg
+            class="rotate-icon"
+            viewBox="0 0 64 64"
+            width="64"
+            height="64"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="18"
+              y="8"
+              width="28"
+              height="48"
+              rx="4"
+              stroke="currentColor"
+              stroke-width="2.5"
+            />
+            <circle cx="32" cy="49" r="2" fill="currentColor" />
+            <path
+              d="M49 20 C55 24, 57 33, 52 40"
+              stroke="#e5b869"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M50 36 L52 41 L57 39"
+              stroke="#e5b869"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <h2>Putar HP ke Mode Landscape</h2>
+          <p>Game ini dirancang untuk tampilan layar mendatar (16:9)</p>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

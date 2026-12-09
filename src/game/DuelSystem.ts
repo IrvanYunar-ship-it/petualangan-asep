@@ -1,0 +1,907 @@
+/**
+ * Pure real-time duel logic (Asep vs Raphael). No DOM / canvas access here:
+ * BattleController feeds input, reads state for rendering and reacts to events.
+ */
+
+export const ARENA_MIN_X = 110;
+export const ARENA_MAX_X = 590;
+
+export const ASEP_MAX_HP = 100;
+export const RAPHAEL_MAX_HP = 100;
+export const RAPHAEL_P3_MAX_HP = 75;
+export const RESOLVE_MAX = 100;
+export const RAPHAEL_PHASE_BREAK_HP = 50;
+export const RAPHAEL_CRITICAL_HP = 12;
+
+export const PARRY_ACTIVE = 0.24;
+const PARRY_TOTAL = 0.5;
+export const RIPOSTE_TIME = 0.3;
+const RIPOSTE_HIT_AT = 0.06;
+export const DASH_TIME = 0.17;
+const DASH_SPEED = 380;
+const DASH_COOLDOWN = 0.6;
+const ASEP_SPEED = 92;
+export const SPECIAL_TIME = 1.38;
+export const TEKAD_BUFF_DURATION = 6.0;
+const SPECIAL_DASH_END = 0.2;
+const SPECIAL_HIT_TIMES = [0.22, 0.34, 0.46, 0.58, 0.7] as const;
+const SPECIAL_FINISHER_AT = 1.02;
+
+export interface ComboStep {
+  windup: number;
+  active: number;
+  recover: number;
+  range: number;
+  damage: number;
+  lunge: number;
+  knockback: number;
+}
+
+export const COMBO: readonly ComboStep[] = [
+  { windup: 0.07, active: 0.09, recover: 0.16, range: 38, damage: 5, lunge: 10, knockback: 30 },
+  { windup: 0.07, active: 0.09, recover: 0.16, range: 38, damage: 5, lunge: 10, knockback: 30 },
+  { windup: 0.12, active: 0.12, recover: 0.34, range: 48, damage: 11, lunge: 18, knockback: 110 }
+];
+
+export interface DuelInput {
+  move: number;
+  attack: boolean;
+  parry: boolean;
+  dash: boolean;
+  special: boolean;
+}
+
+export type AsepState =
+  | 'idle'
+  | 'attack'
+  | 'parry'
+  | 'riposte'
+  | 'dash'
+  | 'hurt'
+  | 'special'
+  | 'down';
+export type RaphaelState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
+export type RaphaelAttackKind =
+  | 'p1_cleave'
+  | 'p2_combo1'
+  | 'p2_combo2'
+  | 'p2_slam'
+  | 'p2_lunge'
+  | 'p3_leap'
+  | 'p3_frenzy';
+
+export type DuelFlowEvent = 'phase_break' | 'climax' | 'asep_down' | 'phase3_finisher_prompt';
+
+export type DuelFx =
+  | { type: 'swing'; step: number; x: number; dir: number; hit: boolean }
+  | { type: 'riposte'; x: number; dir: number }
+  | { type: 'special_dash'; fromX: number; toX: number; dir: number; armorBreak: boolean }
+  | { type: 'special_hit'; hitNum: number; x: number; dir: number; damage: number }
+  | { type: 'special_finisher'; x: number; hitX: number; dir: number; damage: number }
+  | { type: 'tekad_buff_start'; x: number }
+  | { type: 'hit_raphael'; x: number; damage: number; heavy: boolean; dir: number }
+  | { type: 'hit_asep'; x: number; damage: number; dir: number }
+  | { type: 'asep_critical_1hp'; x: number }
+  | { type: 'parry'; x: number; dir: number }
+  | { type: 'evade'; x: number; dir: number }
+  | { type: 'dash'; x: number; dir: number }
+  | { type: 'windup'; lunge: boolean; leap?: boolean; kind: RaphaelAttackKind }
+  | { type: 'strike'; x: number; dir: number; kind: RaphaelAttackKind }
+  | { type: 'resolve_ready' };
+
+export interface AsepFighter {
+  x: number;
+  facing: number;
+  hp: number;
+  resolve: number;
+  state: AsepState;
+  t: number;
+  step: number;
+  buffered: boolean;
+  hitDone: boolean;
+  moving: boolean;
+  kbVx: number;
+  dashDir: number;
+  dashCd: number;
+  invuln: number;
+  evadeCounted: boolean;
+  /** Remaining duration (seconds) of the Tekad Membara empowered buff. */
+  buffTimer: number;
+  /** Internal tracking for the Amarah Pengawal 5-hit rush + finisher. */
+  specialStartX: number;
+  specialTargetX: number;
+  specialHitsDone: number;
+  specialFinisherDone: boolean;
+}
+
+export interface RaphaelFighter {
+  x: number;
+  facing: number;
+  hp: number;
+  state: RaphaelState;
+  t: number;
+  thinkTimer: number;
+  kbVx: number;
+  hitIndex: number;
+  comboLen: number;
+  lunge: boolean;
+  leap: boolean;
+  frenzy: boolean;
+  hitDone: boolean;
+  staggerDur: number;
+  hurtDur: number;
+  moving: boolean;
+}
+
+export interface DuelResetOptions {
+  phase: 1 | 2 | 3;
+  asepX: number;
+  raphaelX: number;
+  raphaelHp: number;
+  resolve: number;
+}
+
+export class DuelSystem {
+  public readonly asep: AsepFighter = DuelSystem.makeAsep(0);
+  public readonly raphael: RaphaelFighter = DuelSystem.makeRaphael(0);
+  public phase: 1 | 2 | 3 = 1;
+  public time = 0;
+  public pending: DuelFlowEvent | null = null;
+
+  private locked = false;
+  private readonly emit: (fx: DuelFx) => void;
+
+  constructor(emit: (fx: DuelFx) => void) {
+    this.emit = emit;
+  }
+
+  private static makeAsep(x: number): AsepFighter {
+    return {
+      x,
+      facing: 1,
+      hp: ASEP_MAX_HP,
+      resolve: 0,
+      state: 'idle',
+      t: 0,
+      step: 0,
+      buffered: false,
+      hitDone: false,
+      moving: false,
+      kbVx: 0,
+      dashDir: 1,
+      dashCd: 0,
+      invuln: 0,
+      evadeCounted: false,
+      buffTimer: 0,
+      specialStartX: x,
+      specialTargetX: x,
+      specialHitsDone: 0,
+      specialFinisherDone: false
+    };
+  }
+
+  private static makeRaphael(x: number): RaphaelFighter {
+    return {
+      x,
+      facing: -1,
+      hp: RAPHAEL_MAX_HP,
+      state: 'idle',
+      t: 0,
+      thinkTimer: 0.9,
+      kbVx: 0,
+      hitIndex: 0,
+      comboLen: 1,
+      lunge: false,
+      leap: false,
+      frenzy: false,
+      hitDone: false,
+      staggerDur: 0,
+      hurtDur: 0.16,
+      moving: false
+    };
+  }
+
+  public reset(opts: DuelResetOptions): void {
+    Object.assign(this.asep, DuelSystem.makeAsep(opts.asepX));
+    Object.assign(this.raphael, DuelSystem.makeRaphael(opts.raphaelX));
+    this.asep.resolve = opts.resolve;
+    this.raphael.hp = opts.raphaelHp;
+    this.phase = opts.phase;
+    this.pending = null;
+    this.locked = false;
+    this.time = 0;
+    this.raphael.thinkTimer = opts.phase === 1 ? 1.1 : opts.phase === 2 ? 0.6 : 0.45;
+  }
+
+  /** Called by the controller once a flow event (phase break etc.) has been handled. */
+  public resumeAfterEvent(): void {
+    this.pending = null;
+    this.locked = false;
+  }
+
+  public beginPhase2(): void {
+    this.phase = 2;
+    this.raphael.state = 'idle';
+    this.raphael.t = 0;
+    this.raphael.thinkTimer = 0.7;
+    this.raphael.kbVx = 0;
+    this.asep.state = 'idle';
+    this.asep.invuln = 0.8;
+    this.asep.resolve = Math.max(this.asep.resolve, 35);
+    this.resumeAfterEvent();
+  }
+
+  public beginPhase3(asepX: number, raphaelX: number): void {
+    this.phase = 3;
+    this.asep.x = clampX(asepX);
+    this.asep.hp = Math.max(65, this.asep.hp);
+    this.asep.resolve = 45;
+    this.asep.buffTimer = 0;
+    this.asep.state = 'idle';
+    this.asep.t = 0;
+    this.asep.kbVx = 0;
+    this.asep.invuln = 0.8;
+    this.asep.facing = raphaelX >= asepX ? 1 : -1;
+
+    this.raphael.x = clampX(raphaelX);
+    this.raphael.hp = RAPHAEL_P3_MAX_HP;
+    this.raphael.state = 'idle';
+    this.raphael.t = 0;
+    this.raphael.thinkTimer = 0.45;
+    this.raphael.kbVx = 0;
+    this.raphael.lunge = false;
+    this.raphael.leap = false;
+    this.raphael.frenzy = false;
+    this.raphael.facing = asepX >= raphaelX ? 1 : -1;
+
+    this.resumeAfterEvent();
+  }
+
+  public get resolveReady(): boolean {
+    return this.asep.resolve >= RESOLVE_MAX;
+  }
+
+  public canSpecial(): boolean {
+    const s = this.asep.state;
+    return (
+      !this.locked &&
+      this.resolveReady &&
+      (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
+    );
+  }
+
+  public performSpecial(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const fromX = a.x;
+    const dir = fromX <= r.x ? 1 : -1;
+    const targetX = clampX(r.x - dir * 32);
+    const armorBreak = r.state === 'windup' || r.state === 'strike';
+
+    a.resolve = 0;
+    a.state = 'special';
+    a.t = 0;
+    a.invuln = SPECIAL_TIME + 0.45;
+    a.facing = dir;
+    a.kbVx = 0;
+    a.specialStartX = fromX;
+    a.specialTargetX = targetX;
+    a.specialHitsDone = 0;
+    a.specialFinisherDone = false;
+
+    // Immediate Armor Break: cancels Raphael's windup/strike & locks him in stagger during the rush.
+    r.state = 'stagger';
+    r.t = 0;
+    r.kbVx = 0;
+    r.staggerDur = SPECIAL_TIME + 0.6;
+    r.hitDone = true;
+
+    this.emit({ type: 'special_dash', fromX, toX: targetX, dir, armorBreak });
+  }
+
+  public update(dt: number, input: DuelInput): void {
+    if (this.locked) {
+      return;
+    }
+    this.time += dt;
+    this.updateAsep(dt, input);
+    if (this.locked) {
+      return;
+    }
+    this.updateRaphael(dt);
+    this.separate();
+  }
+
+  // ---------------------------------------------------------------- Asep
+
+  private updateAsep(dt: number, input: DuelInput): void {
+    const a = this.asep;
+    const r = this.raphael;
+
+    const buffed = a.buffTimer > 0;
+    const p3Rage = this.phase === 3;
+    const atkTimeMult = (buffed ? 1.22 : 1) * (p3Rage ? 1.14 : 1);
+    a.t += a.state === 'attack' ? dt * atkTimeMult : dt;
+    a.dashCd = Math.max(0, a.dashCd - dt);
+    a.invuln = Math.max(0, a.invuln - dt);
+    a.buffTimer = Math.max(0, a.buffTimer - dt);
+    a.moving = false;
+
+    if (a.state !== 'dash' && a.state !== 'down' && a.state !== 'special') {
+      a.facing = r.x >= a.x ? 1 : -1;
+    }
+
+    a.x = clampX(a.x + a.kbVx * dt);
+    a.kbVx *= Math.exp(-9 * dt);
+
+    switch (a.state) {
+      case 'idle': {
+        if (input.move !== 0) {
+          a.moving = true;
+          const speed = ASEP_SPEED * (buffed ? 1.28 : 1) * (p3Rage ? 1.14 : 1);
+          a.x = clampX(a.x + input.move * speed * dt);
+        }
+        if (input.dash && a.dashCd <= 0) {
+          this.startDash(input.move);
+        } else if (input.parry) {
+          this.startParry();
+        } else if (input.attack) {
+          this.startAttack(1);
+        }
+        break;
+      }
+
+      case 'attack': {
+        const s = COMBO[a.step - 1];
+        const activeStart = s.windup;
+        const activeEnd = s.windup + s.active;
+
+        if (input.attack && a.t >= s.windup) {
+          a.buffered = true;
+        }
+
+        if (a.t >= activeStart && a.t <= activeEnd) {
+          a.x = clampX(a.x + a.facing * (s.lunge / s.active) * dt);
+          if (!a.hitDone) {
+            a.hitDone = true;
+            this.resolveAsepSwing(s);
+          }
+        }
+
+        if (a.t >= activeEnd) {
+          if (input.dash && a.dashCd <= 0) {
+            this.startDash(input.move);
+            break;
+          }
+          if (input.parry) {
+            this.startParry();
+            break;
+          }
+        }
+
+        if (a.t >= activeEnd + s.recover) {
+          if (a.buffered && a.step < COMBO.length) {
+            this.startAttack(a.step + 1);
+          } else {
+            a.state = 'idle';
+            a.step = 0;
+            a.t = 0;
+          }
+        }
+        break;
+      }
+
+      case 'parry': {
+        if (a.t >= PARRY_TOTAL) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'riposte': {
+        if (!a.hitDone && a.t >= RIPOSTE_HIT_AT) {
+          a.hitDone = true;
+          a.x = clampX(a.x + a.facing * 14);
+          this.emit({ type: 'riposte', x: a.x, dir: a.facing });
+          this.damageRaphael(14, 125, true, true, a.facing);
+          if (!this.locked) {
+            r.state = 'stagger';
+            r.t = 0;
+            r.staggerDur = this.phase === 1 ? 1.25 : 1.0;
+          }
+        }
+        if (a.t >= RIPOSTE_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'dash': {
+        a.x = clampX(a.x + a.dashDir * DASH_SPEED * dt);
+        if (a.t >= DASH_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'hurt': {
+        if (a.t >= 0.32) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'special': {
+        // Stage 1: Blazing dash-in to melee range
+        if (a.t <= SPECIAL_DASH_END) {
+          const u = Math.min(1, a.t / SPECIAL_DASH_END);
+          const eased = 1 - Math.pow(1 - u, 3);
+          a.x = clampX(a.specialStartX + (a.specialTargetX - a.specialStartX) * eased);
+        } else {
+          // Stay glued at melee distance during the 5-hit flurry
+          if (!a.specialFinisherDone) {
+            const desiredX = clampX(r.x - a.facing * 30);
+            a.x += (desiredX - a.x) * Math.min(1, dt * 18);
+          }
+        }
+
+        // Stage 2: 5 Rapid Flurry Hits (non-lethal to phase threshold so finisher gets the glory!)
+        while (
+          a.specialHitsDone < SPECIAL_HIT_TIMES.length &&
+          a.t >= SPECIAL_HIT_TIMES[a.specialHitsDone]
+        ) {
+          a.specialHitsDone += 1;
+          const dmg = 4;
+          const floorHp =
+            this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
+          const applied = Math.max(0, Math.min(dmg, r.hp - floorHp));
+          if (applied > 0) {
+            r.hp -= applied;
+          }
+          r.kbVx = a.facing * 26;
+          this.emit({
+            type: 'special_hit',
+            hitNum: a.specialHitsDone,
+            x: r.x,
+            dir: a.facing,
+            damage: applied > 0 ? applied : dmg
+          });
+        }
+
+        // Stage 3: Grand Finisher Cleave + Tekad Membara 6s Buff!
+        if (!a.specialFinisherDone && a.t >= SPECIAL_FINISHER_AT) {
+          a.specialFinisherDone = true;
+          a.x = clampX(a.x + a.facing * 12);
+          const finisherDmg = 16;
+          this.emit({
+            type: 'special_finisher',
+            x: a.x,
+            hitX: r.x,
+            dir: a.facing,
+            damage: finisherDmg
+          });
+          this.damageRaphael(finisherDmg, 215, true, true, a.facing);
+          if (!this.locked) {
+            r.state = 'stagger';
+            r.t = 0;
+            r.staggerDur = 1.45;
+          }
+          a.buffTimer = TEKAD_BUFF_DURATION;
+          this.emit({ type: 'tekad_buff_start', x: a.x });
+        }
+
+        if (a.t >= SPECIAL_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'down':
+        break;
+    }
+  }
+
+  private startAttack(step: number): void {
+    const a = this.asep;
+    a.state = 'attack';
+    a.step = step;
+    a.t = 0;
+    a.buffered = false;
+    a.hitDone = false;
+    a.facing = this.raphael.x >= a.x ? 1 : -1;
+  }
+
+  private startParry(): void {
+    this.asep.state = 'parry';
+    this.asep.t = 0;
+    this.asep.step = 0;
+  }
+
+  private startDash(move: number): void {
+    const a = this.asep;
+    const toward = this.raphael.x >= a.x ? 1 : -1;
+    // Dash where you push; otherwise back away from Raphael.
+    a.dashDir = move !== 0 ? move : -toward;
+    a.state = 'dash';
+    a.t = 0;
+    a.step = 0;
+    a.dashCd = a.buffTimer > 0 ? DASH_COOLDOWN * 0.7 : DASH_COOLDOWN;
+    a.invuln = Math.max(a.invuln, DASH_TIME + 0.06);
+    a.evadeCounted = false;
+    this.emit({ type: 'dash', x: a.x, dir: a.dashDir });
+  }
+
+  private resolveAsepSwing(s: ComboStep): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const reach = (r.x - a.x) * a.facing;
+    const hit = reach >= -8 && reach <= s.range;
+    this.emit({ type: 'swing', step: a.step, x: a.x, dir: a.facing, hit });
+    if (hit) {
+      const heavy = a.step === COMBO.length;
+      this.damageRaphael(s.damage, s.knockback, false, heavy, a.facing);
+      const resolveBase = heavy ? 10 : 6;
+      this.addResolve(this.phase === 3 ? Math.round(resolveBase * 1.35) : resolveBase);
+    }
+  }
+
+  private addResolve(amount: number): void {
+    const a = this.asep;
+    const before = a.resolve;
+    a.resolve = Math.min(RESOLVE_MAX, a.resolve + amount);
+    if (before < RESOLVE_MAX && a.resolve >= RESOLVE_MAX) {
+      this.emit({ type: 'resolve_ready' });
+    }
+  }
+
+  private damageRaphael(
+    amount: number,
+    knockback: number,
+    fromSpecial: boolean,
+    heavy = true,
+    hitDir?: number
+  ): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const dir = hitDir ?? a.facing;
+
+    const bonus = r.state === 'stagger' ? 1.5 : 1;
+    const buffMult = !fromSpecial && a.buffTimer > 0 ? 1.35 : 1;
+    const dmg = Math.round(amount * bonus * buffMult);
+    r.hp -= dmg;
+    this.emit({ type: 'hit_raphael', x: r.x, damage: dmg, heavy, dir });
+
+    const armored = r.state === 'windup' || r.state === 'strike';
+    r.kbVx = dir * knockback * (armored ? 0.25 : 1);
+
+    if (!armored && r.state !== 'stagger' && !fromSpecial) {
+      r.state = 'hurt';
+      r.t = 0;
+      r.hurtDur = knockback > 60 ? 0.34 : 0.16;
+      r.hitDone = true;
+    }
+
+    if (this.phase === 1 && r.hp <= RAPHAEL_PHASE_BREAK_HP) {
+      r.hp = RAPHAEL_PHASE_BREAK_HP;
+      this.pending = 'phase_break';
+      this.locked = true;
+    } else if (this.phase === 2 && r.hp <= RAPHAEL_CRITICAL_HP) {
+      r.hp = RAPHAEL_CRITICAL_HP;
+      this.pending = 'climax';
+      this.locked = true;
+    } else if (this.phase === 3 && r.hp <= 1) {
+      r.hp = 1;
+      this.pending = 'phase3_finisher_prompt';
+      this.locked = true;
+    }
+  }
+
+  public getRaphaelAttackKind(): RaphaelAttackKind {
+    const r = this.raphael;
+    if (r.leap) {
+      return 'p3_leap';
+    }
+    if (r.frenzy) {
+      return 'p3_frenzy';
+    }
+    if (r.lunge) {
+      return 'p2_lunge';
+    }
+    if (this.phase === 1) {
+      return 'p1_cleave';
+    }
+    if (r.hitIndex === 0) {
+      return 'p2_combo1';
+    }
+    if (r.hitIndex === 1 && r.comboLen >= 3) {
+      return 'p2_combo2';
+    }
+    return r.comboLen >= 2 && r.hitIndex === r.comboLen - 1 ? 'p2_slam' : 'p2_combo2';
+  }
+
+  // ------------------------------------------------------------ Raphael
+
+  private updateRaphael(dt: number): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const phase2 = this.phase >= 2;
+    const phase3 = this.phase === 3;
+
+    r.t += dt;
+    r.moving = false;
+    r.x = clampX(r.x + r.kbVx * dt);
+    r.kbVx *= Math.exp(-9 * dt);
+
+    const dx = a.x - r.x;
+    const dist = Math.abs(dx);
+
+    switch (r.state) {
+      case 'idle': {
+        r.facing = dx >= 0 ? 1 : -1;
+        r.thinkTimer -= dt;
+        const speed = phase3 ? 96 : phase2 ? 84 : 54;
+
+        if (dist > 50) {
+          r.x = clampX(r.x + r.facing * speed * dt);
+          r.moving = true;
+        } else if (dist < 22) {
+          r.x = clampX(r.x - r.facing * 36 * dt);
+          r.moving = true;
+        }
+
+        if (r.thinkTimer <= 0 && a.state !== 'down') {
+          if (dist <= (phase3 ? 64 : 62)) {
+            this.startRaphaelAttack('close');
+          } else if (phase3 && dist >= 72 && dist <= 165) {
+            this.startRaphaelAttack(Math.random() < 0.55 ? 'leap' : 'lunge');
+          } else if (phase2 && dist >= 78 && dist <= 150 && Math.random() < 0.5) {
+            this.startRaphaelAttack('lunge');
+          } else {
+            r.thinkTimer = phase3 ? 0.08 : 0.12;
+          }
+        }
+        break;
+      }
+
+      case 'windup': {
+        // Keep tracking the player while telegraphing (until committed).
+        if (!r.lunge && !r.leap && r.t < 0.12) {
+          r.facing = dx >= 0 ? 1 : -1;
+        }
+        const windup = this.raphaelWindupTime();
+        if (r.t >= windup) {
+          r.state = 'strike';
+          r.t = 0;
+          r.hitDone = false;
+          this.emit({ type: 'strike', x: r.x, dir: r.facing, kind: this.getRaphaelAttackKind() });
+        }
+        break;
+      }
+
+      case 'strike': {
+        const active = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
+        const lungeDist = r.leap ? 115 : r.lunge ? 105 : 24;
+        r.x = clampX(r.x + r.facing * (lungeDist / active) * dt);
+
+        if (!r.hitDone) {
+          this.resolveRaphaelStrike();
+        }
+        if (r.t >= active) {
+          r.state = 'recover';
+          r.t = 0;
+        }
+        break;
+      }
+
+      case 'recover': {
+        if (r.t >= this.raphaelRecoverTime()) {
+          r.hitIndex += 1;
+          if (r.hitIndex < r.comboLen) {
+            r.state = 'windup';
+            r.t = 0;
+            r.facing = dx >= 0 ? 1 : -1;
+            this.emit({ type: 'windup', lunge: false, leap: false, kind: this.getRaphaelAttackKind() });
+          } else {
+            r.state = 'idle';
+            r.t = 0;
+            r.thinkTimer = phase3
+              ? 0.18 + Math.random() * 0.2
+              : phase2
+                ? 0.25 + Math.random() * 0.3
+                : 0.5 + Math.random() * 0.45;
+          }
+        }
+        break;
+      }
+
+      case 'hurt': {
+        if (r.t >= r.hurtDur) {
+          r.state = 'idle';
+          r.t = 0;
+          r.thinkTimer = Math.min(r.thinkTimer, phase3 ? 0.22 : 0.3);
+        }
+        break;
+      }
+
+      case 'stagger': {
+        if (r.t >= r.staggerDur) {
+          r.state = 'idle';
+          r.t = 0;
+          r.thinkTimer = phase3 ? 0.25 : 0.35;
+        }
+        break;
+      }
+    }
+  }
+
+  private startRaphaelAttack(mode: 'close' | 'lunge' | 'leap'): void {
+    const r = this.raphael;
+    r.lunge = mode === 'lunge';
+    r.leap = mode === 'leap';
+    r.frenzy = false;
+    r.hitIndex = 0;
+    if (r.lunge || r.leap) {
+      r.comboLen = 1;
+    } else if (this.phase === 1) {
+      r.comboLen = 1;
+    } else if (this.phase === 3 && Math.random() < 0.4) {
+      r.frenzy = true;
+      r.comboLen = 3;
+    } else {
+      const roll = Math.random();
+      r.comboLen = roll < 0.4 ? 1 : roll < 0.75 ? 2 : 3;
+    }
+    r.state = 'windup';
+    r.t = 0;
+    r.hitDone = false;
+    this.emit({ type: 'windup', lunge: r.lunge, leap: r.leap, kind: this.getRaphaelAttackKind() });
+  }
+
+  public raphaelWindupTime(): number {
+    const r = this.raphael;
+    if (r.leap) {
+      return 0.44;
+    }
+    if (r.lunge) {
+      return 0.45;
+    }
+    if (r.frenzy) {
+      return r.hitIndex === 0 ? 0.3 : 0.2;
+    }
+    if (this.phase === 1) {
+      return 0.6;
+    }
+    return r.hitIndex === 0 ? 0.38 : 0.24;
+  }
+
+  private raphaelRecoverTime(): number {
+    const r = this.raphael;
+    if (r.leap) {
+      return 0.56;
+    }
+    if (r.lunge) {
+      return 0.65;
+    }
+    if (r.frenzy) {
+      return r.hitIndex >= r.comboLen - 1 ? 0.48 : 0.08;
+    }
+    if (this.phase === 1) {
+      return 0.7;
+    }
+    return r.hitIndex >= r.comboLen - 1 ? 0.55 : 0.1;
+  }
+
+  private raphaelStrikeDamage(): number {
+    const r = this.raphael;
+    if (r.leap) {
+      return 16;
+    }
+    if (r.lunge) {
+      return 15;
+    }
+    if (r.frenzy) {
+      return 11;
+    }
+    if (this.phase === 1) {
+      return 12;
+    }
+    return r.hitIndex === r.comboLen - 1 && r.comboLen > 1 ? 14 : 10;
+  }
+
+  private resolveRaphaelStrike(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const reach = r.leap ? 64 : r.lunge ? 60 : this.phase === 1 ? 54 : 56;
+    const dist = (a.x - r.x) * r.facing;
+
+    if (dist < -10 || dist > reach || a.state === 'down') {
+      return;
+    }
+
+    if (a.state === 'parry' && a.t <= PARRY_ACTIVE) {
+      r.hitDone = true;
+      this.onPerfectParry();
+      return;
+    }
+
+    if (a.state === 'dash' || a.state === 'special' || a.state === 'riposte' || a.invuln > 0) {
+      if (a.state === 'dash' && !a.evadeCounted) {
+        a.evadeCounted = true;
+        this.addResolve(6);
+        this.emit({ type: 'evade', x: a.x, dir: a.dashDir });
+      }
+      return;
+    }
+
+    r.hitDone = true;
+    this.damageAsep(this.raphaelStrikeDamage());
+  }
+
+  private onPerfectParry(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const dir = r.x >= a.x ? 1 : -1;
+    this.emit({ type: 'parry', x: (a.x + r.x) / 2, dir });
+    this.addResolve(25);
+    r.state = 'stagger';
+    r.t = 0;
+    r.staggerDur = this.phase === 1 ? 1.25 : 1.0;
+    r.kbVx = -r.facing * 45;
+    a.facing = dir;
+    a.state = 'riposte';
+    a.t = 0;
+    a.hitDone = false;
+    a.invuln = RIPOSTE_TIME + 0.2;
+  }
+
+  private damageAsep(amount: number): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const dir = a.x >= r.x ? 1 : -1;
+    if (this.phase === 3) {
+      a.hp = Math.max(1, a.hp - amount);
+    } else {
+      a.hp -= amount;
+    }
+    this.addResolve(this.phase === 3 ? 6 : 4);
+    this.emit({ type: 'hit_asep', x: a.x, damage: amount, dir });
+
+    a.state = 'hurt';
+    a.t = 0;
+    a.step = 0;
+    a.buffered = false;
+    a.kbVx = dir * 150;
+    a.invuln = this.phase === 3 && a.hp <= 1 ? 0.9 : 0.75;
+
+    if (this.phase === 3 && a.hp <= 1) {
+      this.emit({ type: 'asep_critical_1hp', x: a.x });
+    } else if (a.hp <= 0) {
+      a.hp = 0;
+      a.state = 'down';
+      a.t = 0;
+      this.pending = 'asep_down';
+      this.locked = true;
+    }
+  }
+
+  private separate(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const gap = Math.abs(a.x - r.x);
+    if (gap < 14 && a.state !== 'dash') {
+      const push = (14 - gap) / 2;
+      const dir = a.x >= r.x ? 1 : -1;
+      a.x = clampX(a.x + dir * push);
+      r.x = clampX(r.x - dir * push);
+    }
+  }
+}
+
+function clampX(x: number): number {
+  return Math.max(ARENA_MIN_X, Math.min(ARENA_MAX_X, x));
+}

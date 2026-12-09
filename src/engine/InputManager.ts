@@ -1,0 +1,247 @@
+﻿import { InputState } from '../types';
+
+export interface InputElements {
+  leftButton: HTMLButtonElement;
+  rightButton: HTMLButtonElement;
+  actionButton: HTMLButtonElement;
+  toggleTouchButton: HTMLButtonElement;
+  touchControls: HTMLElement;
+  duelAttackButton?: HTMLButtonElement;
+  duelParryButton?: HTMLButtonElement;
+  duelDashButton?: HTMLButtonElement;
+  duelSpecialButton?: HTMLButtonElement;
+}
+
+export class InputManager {
+  private readonly keysDown = new Set<string>();
+  private readonly pointerRoles = new Map<number, 'left' | 'right' | 'action'>();
+  private readonly elements: InputElements;
+  private touchOverride: 'auto' | 'show' | 'hide' = 'auto';
+
+  private _state: InputState = {
+    left: false,
+    right: false,
+    interactPressed: false,
+    interactHeld: false,
+    attackPressed: false,
+    parryPressed: false,
+    dashPressed: false,
+    specialPressed: false
+  };
+
+  constructor(elements: InputElements) {
+    this.elements = elements;
+    this.bindKeyboard();
+    this.bindPointerButtons();
+    this.bindToggleButton();
+    this.bindWindowSafety();
+  }
+
+  public get state(): Readonly<InputState> {
+    return this._state;
+  }
+
+  public endFrame(): void {
+    this._state.interactPressed = false;
+    this._state.attackPressed = false;
+    this._state.parryPressed = false;
+    this._state.dashPressed = false;
+    this._state.specialPressed = false;
+  }
+
+  public setActionAvailable(available: boolean): void {
+    this.elements.actionButton.classList.toggle('is-available', available);
+  }
+
+  private bindKeyboard(): void {
+    window.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (this.isMovementOrActionKey(event.code)) {
+        event.preventDefault();
+      }
+
+      const wasDown = this.keysDown.has(event.code);
+      this.keysDown.add(event.code);
+
+      if (!wasDown && this.isInteractKey(event.code)) {
+        this._state.interactPressed = true;
+      }
+      if (!wasDown) {
+        this.registerDuelKey(event.code);
+      }
+
+      this.syncState();
+    });
+
+    window.addEventListener('keyup', (event: KeyboardEvent) => {
+      this.keysDown.delete(event.code);
+      this.syncState();
+    });
+  }
+
+  private bindPointerButtons(): void {
+    this.bindButton(this.elements.leftButton, 'left');
+    this.bindButton(this.elements.rightButton, 'right');
+    this.bindButton(this.elements.actionButton, 'action');
+    this.bindDuelButton(this.elements.duelAttackButton, 'attackPressed');
+    this.bindDuelButton(this.elements.duelParryButton, 'parryPressed');
+    this.bindDuelButton(this.elements.duelDashButton, 'dashPressed');
+    this.bindDuelButton(this.elements.duelSpecialButton, 'specialPressed');
+  }
+
+  private bindDuelButton(
+    button: HTMLButtonElement | undefined,
+    flag: 'attackPressed' | 'parryPressed' | 'dashPressed' | 'specialPressed'
+  ): void {
+    if (!button) {
+      return;
+    }
+    button.addEventListener('pointerdown', (event: PointerEvent) => {
+      event.preventDefault();
+      this._state[flag] = true;
+      button.classList.add('is-pressed');
+    });
+    const release = (): void => {
+      button.classList.remove('is-pressed');
+    };
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('pointerleave', release);
+  }
+
+  private registerDuelKey(code: string): void {
+    if (code === 'KeyJ' || code === 'Space') {
+      this._state.attackPressed = true;
+    } else if (code === 'KeyK' || code === 'ShiftLeft' || code === 'ShiftRight') {
+      this._state.parryPressed = true;
+    } else if (code === 'KeyL' || code === 'KeyC') {
+      this._state.dashPressed = true;
+    } else if (code === 'KeyU' || code === 'KeyE') {
+      this._state.specialPressed = true;
+    }
+  }
+
+  private bindButton(button: HTMLButtonElement, role: 'left' | 'right' | 'action'): void {
+    button.addEventListener('pointerdown', (event: PointerEvent) => {
+      event.preventDefault();
+      if (button.setPointerCapture) {
+        try {
+          button.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if pointer capture is unavailable in synthetic events.
+        }
+      }
+
+      const alreadyHeld = this.hasPointerRole(role);
+      this.pointerRoles.set(event.pointerId, role);
+      button.classList.add('is-pressed');
+
+      if (role === 'action' && !alreadyHeld) {
+        this._state.interactPressed = true;
+      }
+
+      this.syncState();
+    });
+
+    const release = (event: PointerEvent): void => {
+      if (this.pointerRoles.get(event.pointerId) === role) {
+        this.pointerRoles.delete(event.pointerId);
+      }
+      if (!this.hasPointerRole(role)) {
+        button.classList.remove('is-pressed');
+      }
+      this.syncState();
+    };
+
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+  }
+
+  private bindToggleButton(): void {
+    const isCoarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    this.elements.toggleTouchButton.setAttribute('aria-pressed', isCoarsePointer ? 'true' : 'false');
+
+    this.elements.toggleTouchButton.addEventListener('click', () => {
+      const currentlyVisible =
+        this.touchOverride === 'show' || (this.touchOverride === 'auto' && isCoarsePointer);
+
+      if (currentlyVisible) {
+        this.touchOverride = 'hide';
+        this.elements.touchControls.classList.remove('force-show');
+        this.elements.touchControls.classList.add('force-hide');
+        this.elements.toggleTouchButton.setAttribute('aria-pressed', 'false');
+      } else {
+        this.touchOverride = 'show';
+        this.elements.touchControls.classList.remove('force-hide');
+        this.elements.touchControls.classList.add('force-show');
+        this.elements.toggleTouchButton.setAttribute('aria-pressed', 'true');
+      }
+    });
+  }
+
+  private bindWindowSafety(): void {
+    const clearAll = (): void => {
+      this.keysDown.clear();
+      this.pointerRoles.clear();
+      this.elements.leftButton.classList.remove('is-pressed');
+      this.elements.rightButton.classList.remove('is-pressed');
+      this.elements.actionButton.classList.remove('is-pressed');
+      this.syncState();
+    };
+
+    window.addEventListener('blur', clearAll);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearAll();
+      }
+    });
+  }
+
+  private syncState(): void {
+    const left =
+      this.keysDown.has('ArrowLeft') ||
+      this.keysDown.has('KeyA') ||
+      this.hasPointerRole('left');
+    const right =
+      this.keysDown.has('ArrowRight') ||
+      this.keysDown.has('KeyD') ||
+      this.hasPointerRole('right');
+    const interactHeld =
+      this.keysDown.has('KeyE') ||
+      this.keysDown.has('Space') ||
+      this.keysDown.has('Enter') ||
+      this.hasPointerRole('action');
+
+    this._state.left = left;
+    this._state.right = right;
+    this._state.interactHeld = interactHeld;
+  }
+
+  private hasPointerRole(role: 'left' | 'right' | 'action'): boolean {
+    for (const activeRole of this.pointerRoles.values()) {
+      if (activeRole === role) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private isInteractKey(code: string): boolean {
+    return code === 'KeyE' || code === 'Space' || code === 'Enter';
+  }
+
+  private isMovementOrActionKey(code: string): boolean {
+    return (
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight' ||
+      code === 'KeyA' ||
+      code === 'KeyD' ||
+      code === 'KeyJ' ||
+      code === 'KeyK' ||
+      code === 'KeyL' ||
+      code === 'KeyU' ||
+      code === 'KeyC' ||
+      this.isInteractKey(code)
+    );
+  }
+}

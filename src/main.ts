@@ -1,0 +1,134 @@
+import './styles.css';
+import { InputManager } from './engine/InputManager';
+import { AssetManager } from './game/AssetManager';
+import { Game } from './game/Game';
+
+function getElement<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) {
+    throw new Error(`Elemen DOM #${id} tidak ditemukan.`);
+  }
+  return element as T;
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  const canvas = getElement<HTMLCanvasElement>('game-canvas');
+
+  const input = new InputManager({
+    leftButton: getElement<HTMLButtonElement>('btn-left'),
+    rightButton: getElement<HTMLButtonElement>('btn-right'),
+    actionButton: getElement<HTMLButtonElement>('btn-action'),
+    toggleTouchButton: getElement<HTMLButtonElement>('btn-toggle-touch'),
+    touchControls: getElement<HTMLElement>('touch-controls'),
+    duelAttackButton: getElement<HTMLButtonElement>('btn-duel-attack'),
+    duelParryButton: getElement<HTMLButtonElement>('btn-duel-parry'),
+    duelDashButton: getElement<HTMLButtonElement>('btn-duel-dash'),
+    duelSpecialButton: getElement<HTMLButtonElement>('btn-duel-special')
+  });
+
+  const assets = new AssetManager();
+  await assets.preload();
+
+  const game = new Game(
+    canvas,
+    input,
+    {
+      viewportFrame: getElement<HTMLElement>('viewport-frame'),
+      locationName: getElement<HTMLElement>('location-name'),
+      locationTime: getElement<HTMLElement>('location-time'),
+      locationDots: getElement<HTMLElement>('location-dots'),
+      locationBanner: getElement<HTMLElement>('location-banner'),
+      bannerTime: getElement<HTMLElement>('banner-time'),
+      bannerTitle: getElement<HTMLElement>('banner-title'),
+      sceneFadeCurtain: getElement<HTMLElement>('scene-fade-curtain'),
+      muteButton: getElement<HTMLButtonElement>('btn-mute'),
+      galleryButton: getElement<HTMLButtonElement>('btn-gallery'),
+      galleryModal: getElement<HTMLElement>('gallery-modal'),
+      galleryProgress: getElement<HTMLElement>('gallery-progress'),
+      galleryTabCharacters: getElement<HTMLButtonElement>('tab-gallery-characters'),
+      galleryTabCgs: getElement<HTMLButtonElement>('tab-gallery-cgs'),
+      galleryCountCharacters: getElement<HTMLElement>('tab-count-characters'),
+      galleryCountCgs: getElement<HTMLElement>('tab-count-cgs'),
+      galleryContent: getElement<HTMLElement>('gallery-content'),
+      galleryCloseButton: getElement<HTMLButtonElement>('btn-close-gallery'),
+      galleryLightbox: getElement<HTMLElement>('gallery-lightbox'),
+      galleryLightboxBody: getElement<HTMLElement>('lightbox-body'),
+      galleryLightboxClose: getElement<HTMLButtonElement>('btn-close-lightbox'),
+      galleryToast: getElement<HTMLElement>('gallery-toast'),
+      galleryToastLabel: getElement<HTMLElement>('gallery-toast-label'),
+      titleScreen: getElement<HTMLElement>('title-screen'),
+      titleEndingsPill: getElement<HTMLElement>('title-endings-pill'),
+      startGameButton: getElement<HTMLButtonElement>('btn-start-game'),
+      titleGalleryButton: getElement<HTMLButtonElement>('btn-title-gallery'),
+      prologScreen: getElement<HTMLElement>('prolog-screen'),
+      prologText: getElement<HTMLElement>('prolog-text'),
+      prologNextHint: getElement<HTMLElement>('prolog-next-hint'),
+      epilogueScreen: getElement<HTMLElement>('epilogue-screen'),
+      epilogueBadge: getElement<HTMLElement>('epilogue-badge'),
+      epilogueTitle: getElement<HTMLElement>('epilogue-title'),
+      epilogueSubtitle: getElement<HTMLElement>('epilogue-subtitle'),
+      epilogueSummary: getElement<HTMLElement>('epilogue-summary'),
+      otherEndingButton: getElement<HTMLButtonElement>('btn-other-ending'),
+      replayGameButton: getElement<HTMLButtonElement>('btn-replay-game'),
+      dialogue: {
+        overlay: getElement<HTMLElement>('dialogue-overlay'),
+        box: getElement<HTMLElement>('dialogue-box'),
+        stageLeft: getElement<HTMLElement>('vn-left'),
+        stageLeftImg: getElement<HTMLImageElement>('vn-left-img'),
+        stageRight: getElement<HTMLElement>('vn-right'),
+        stageRightImg: getElement<HTMLImageElement>('vn-right-img'),
+        speaker: getElement<HTMLElement>('dialogue-speaker'),
+        role: getElement<HTMLElement>('dialogue-role'),
+        text: getElement<HTMLElement>('dialogue-text'),
+        nextHint: getElement<HTMLElement>('dialogue-next-hint'),
+        choices: getElement<HTMLElement>('dialogue-choices')
+      },
+      battle: {
+        duel: {
+          root: getElement<HTMLElement>('duel-hud'),
+          asepHpFill: getElement<HTMLElement>('duel-asep-hp'),
+          resolveFill: getElement<HTMLElement>('duel-resolve-fill'),
+          resolveLabel: getElement<HTMLElement>('duel-resolve-label'),
+          raphaelHpFill: getElement<HTMLElement>('duel-raphael-hp'),
+          phaseLabel: getElement<HTMLElement>('duel-phase'),
+          banner: getElement<HTMLElement>('duel-banner'),
+          defeatPanel: getElement<HTMLElement>('duel-defeat'),
+          retryButton: getElement<HTMLButtonElement>('btn-duel-retry'),
+          acceptButton: getElement<HTMLButtonElement>('btn-duel-accept'),
+          specialButton: getElement<HTMLButtonElement>('btn-duel-special')
+        },
+        cutin: {
+          overlay: getElement<HTMLElement>('cutin-overlay'),
+          portrait: getElement<HTMLImageElement>('cutin-portrait'),
+          title: getElement<HTMLElement>('cutin-title'),
+          shout: getElement<HTMLElement>('cutin-shout')
+        },
+        cg: {
+          overlay: getElement<HTMLElement>('cg-overlay'),
+          imgA: getElement<HTMLImageElement>('cg-img-a'),
+          imgB: getElement<HTMLImageElement>('cg-img-b'),
+          tag: getElement<HTMLElement>('cg-tag'),
+          title: getElement<HTMLElement>('cg-title')
+        },
+        finalClashPrompt: getElement<HTMLElement>('final-clash-prompt'),
+        finalClashButton: getElement<HTMLButtonElement>('btn-final-clash'),
+        endingCrawl: {
+          overlay: getElement<HTMLElement>('ending-crawl-overlay'),
+          track: getElement<HTMLElement>('ending-crawl-track'),
+          hint: getElement<HTMLElement>('ending-crawl-hint'),
+          continueHint: getElement<HTMLElement>('ending-crawl-continue')
+        },
+        endingAHug: {
+          overlay: getElement<HTMLElement>('ending-a-hug-panel'),
+          img: getElement<HTMLImageElement>('ending-a-hug-img'),
+          subtitle: getElement<HTMLElement>('ending-a-subtitle'),
+          speaker: getElement<HTMLElement>('ending-a-sub-speaker'),
+          text: getElement<HTMLElement>('ending-a-sub-text')
+        }
+      }
+    },
+    assets
+  );
+
+  game.start();
+});

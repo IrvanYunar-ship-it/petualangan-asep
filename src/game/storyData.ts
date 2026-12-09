@@ -1,0 +1,756 @@
+import { DialogueLine, EndingId, StoryFlags } from '../types';
+
+export function createInitialFlags(): StoryFlags {
+  return {
+    heardAlunRumor: false,
+    spokeToPenjaga: false,
+    talkedToSurni: false,
+    confessedInGarden: false,
+    spokeToPelayan: false,
+    passedKoridorGuard: false,
+    raphaelUnmasked: false,
+    qteSuccessCount: 0
+  };
+}
+
+export const PROLOG_LINES: readonly string[] = [
+  'Namaku Asep. Cuma pengawal rendahan yang biasa jaga di sudut istana.',
+  'Sudah tiga tahun aku mengawal Putri Surni dari belakang. Cukup dekat untuk tahu kapan dia sedang cemas, tapi tak pernah cukup dekat untuk ikut campur.',
+  'Sore ini lonceng alun-alun berbunyi mendadak. Kabarnya, malam ini pertunangan Putri Surni dan Panglima Raphael langsung diumumkan.'
+];
+
+export function getNpcDialogue(
+  npcId: string,
+  flags: StoryFlags,
+  onSelectEnding?: (ending: EndingId) => void
+): DialogueLine[] {
+  switch (npcId) {
+    case 'warga_alun':
+      return [
+        {
+          speaker: 'Warga',
+          roleTitle: 'Penduduk Alun-Alun',
+          portrait: 'npc_warga',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Lentera istana dipasang mendadak begini. Kemarin perasaan belum ada kabar pesta apa-apa.'
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_normal',
+          side: 'left',
+          voicePitch: 'asep',
+          text: 'Katanya malam ini pengumuman pertunangan Putri Surni sama Panglima Raphael, Pak.'
+        },
+        {
+          speaker: 'Warga',
+          roleTitle: 'Penduduk Alun-Alun',
+          portrait: 'npc_warga',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Cepat amat. Biasanya keluarga Putri Surni selalu kabari orang kampung dulu. Sekarang gerbangnya malah dijaga ketat.'
+        }
+      ];
+
+    case 'pedagang_sore':
+      return [
+        {
+          speaker: 'Pedagang',
+          roleTitle: 'Pedagang Pasar',
+          portrait: 'npc_warga',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Eh, Asep. Sini sebentar... semalam aku lihat kereta ayah Putri Surni digiring pengawal ke dalam istana. Tengah malam persis.'
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_tegas',
+          side: 'left',
+          voicePitch: 'asep',
+          text: 'Tengah malam? Memangnya ada perkara apa?'
+        },
+        {
+          speaker: 'Pedagang',
+          roleTitle: 'Pedagang Pasar',
+          portrait: 'npc_warga',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Dituduh pengkhianat, katanya ada surat bersegel. Tapi anak buahku di gudang bilang segel itu malah mirip punya ruang kerja Panglima Raphael.',
+          onEnter: () => {
+            flags.heardAlunRumor = true;
+          }
+        },
+        {
+          speaker: 'Asep',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Pantas saja pertunangannya mendadak. Raphael menyandera nama keluarga Surni.)'
+        }
+      ];
+
+    case 'penjaga_gerbang':
+      return flags.spokeToPenjaga
+        ? [
+            {
+              speaker: 'Penjaga Gerbang',
+              roleTitle: 'Rekan Pengawal',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: 'Gerbang taman belum kukunci. Kalau mau ketemu Putri Surni, cepetan mumpung belum gelap.'
+            }
+          ]
+        : [
+            {
+              speaker: 'Penjaga Gerbang',
+              roleTitle: 'Rekan Pengawal',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: 'Sep? Jadwal jaga kita kan masih jam delapan. Mau ngapain ke taman?'
+            },
+            {
+              speaker: 'Asep',
+              roleTitle: 'Pengawal Istana',
+              portrait: 'asep_normal',
+              side: 'left',
+              voicePitch: 'asep',
+              text: flags.heardAlunRumor
+                ? 'Aku dengar kabar nggak beres soal ayah Putri Surni. Aku cuma mau cek keadaan beliau sebentar.'
+                : 'Tadi aku lihat Putri Surni jalan sendirian ke taman. Aku mau pastikan beliau baik-baik saja.'
+            },
+            {
+              speaker: 'Penjaga Gerbang',
+              roleTitle: 'Rekan Pengawal',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: 'Ya sudah, masuk sana. Tiga tahun kerja bareng, aku hafal kok kenapa kamu selalu repot soal dia. Hati-hati saja.',
+              onEnter: () => {
+                flags.spokeToPenjaga = true;
+              }
+            }
+          ];
+
+    case 'putri_surni_taman':
+      return [
+        {
+          speaker: 'Putri Surni',
+          roleTitle: 'Putri Bangsawan',
+          portrait: 'surni_lembut',
+          side: 'right',
+          voicePitch: 'surni',
+          text: 'Asep? Sudah hampir magrib. Bukannya semua pengawal disuruh kumpul di aula depan?'
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_normal',
+          side: 'left',
+          voicePitch: 'asep',
+          text: 'Putri... tangan Anda dingin sekali. Pertunangan malam ini benar-benar mau Anda sendiri?'
+        },
+        {
+          speaker: 'Putri Surni',
+          roleTitle: 'Putri Bangsawan',
+          portrait: 'surni_sedih',
+          side: 'right',
+          voicePitch: 'surni',
+          text: 'Jangan tanya begitu, Sep. Raphael pegang surat yang bisa bikin ayahku dihukum mati besok pagi. Kalau aku menolak, keluargaku habis.'
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: 'Jadi kabar di luar itu benar... Kenapa Anda diam saja? Selama ini aku...'
+        },
+        {
+          speaker: 'Putri Surni',
+          roleTitle: 'Putri Bangsawan',
+          portrait: 'surni_cemas',
+          side: 'right',
+          voicePitch: 'surni',
+          text: 'Asep? Kamu kenapa? Suaramu sampai gemetar begitu.'
+        },
+        {
+          speaker: 'Asep',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Kalau tidak sekarang, mungkin aku tak akan pernah punya kesempatan lagi.)',
+          choices: [
+            {
+              id: 'confess',
+              text: 'Akui perasaanmu ke Surni.',
+              onSelect: () => {
+                flags.confessedInGarden = true;
+                flags.talkedToSurni = true;
+              },
+              nextLines: [
+                {
+                  speaker: 'Asep',
+                  roleTitle: 'Pengawal Istana',
+                  portrait: 'asep_sedih',
+                  side: 'left',
+                  voicePitch: 'asep',
+                  text: 'Tiga tahun aku berdiri di depan pintu kamar Anda, itu bukan cuma karena tugas. Aku mencintai Anda, Surni. Meski aku tahu diri siapa aku.'
+                },
+                {
+                  speaker: 'Putri Surni',
+                  roleTitle: 'Putri Bangsawan',
+                  portrait: 'surni_sedih',
+                  side: 'right',
+                  voicePitch: 'surni',
+                  text: 'Kenapa baru bilang sekarang, Sep? Besok aku sudah harus berdiri di samping orang lain...'
+                },
+                {
+                  speaker: 'Asep',
+                  roleTitle: 'Pengawal Istana',
+                  portrait: 'asep_tegas',
+                  side: 'left',
+                  voicePitch: 'asep',
+                  text: 'Aku nggak minta balasan apa-apa. Aku cuma nggak terima Anda dipaksa nikah sama orang licik kayak Raphael.'
+                },
+                {
+                  speaker: 'Putri Surni',
+                  roleTitle: 'Putri Bangsawan',
+                  portrait: 'surni_cemas',
+                  side: 'right',
+                  voicePitch: 'surni',
+                  text: 'Dengar... lonceng aula sudah bunyi. Pengawal Raphael pasti sudah nyari aku. Aku harus masuk ke Balairung sekarang, Sep. Tolong jangan nekat.'
+                }
+              ]
+            },
+            {
+              id: 'hold_back',
+              text: 'Tahan dulu. Jangan bikin dia makin berat.',
+              onSelect: () => {
+                flags.confessedInGarden = false;
+                flags.talkedToSurni = true;
+              },
+              nextLines: [
+                {
+                  speaker: 'Asep',
+                  roleTitle: 'Pengawal Istana',
+                  portrait: 'asep_normal',
+                  side: 'left',
+                  voicePitch: 'asep',
+                  text: 'Bukan apa-apa, Putri. Sebagai pengawal, melihat Anda ditekan begini jelas bikin saya nggak tenang.'
+                },
+                {
+                  speaker: 'Putri Surni',
+                  roleTitle: 'Putri Bangsawan',
+                  portrait: 'surni_sedih',
+                  side: 'right',
+                  voicePitch: 'surni',
+                  text: 'Kamu selalu bilang begitu, Sep. Bilang nggak apa-apa, padahal mukamu nggak pernah bisa bohong.'
+                },
+                {
+                  speaker: 'Putri Surni',
+                  roleTitle: 'Putri Bangsawan',
+                  portrait: 'surni_cemas',
+                  side: 'right',
+                  voicePitch: 'surni',
+                  text: 'Lonceng aula sudah bunyi. Aku harus masuk ke Balairung sekarang sebelum Raphael curiga. Pulanglah, Sep. Jangan ikut campur.'
+                }
+              ]
+            }
+          ]
+        }
+      ];
+
+    case 'pelayan_istana':
+      return [
+        {
+          speaker: 'Pelayan Istana',
+          roleTitle: 'Pelayan Keraton',
+          portrait: 'npc_pelayan',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Mas Asep? Jangan keras-keras... barusan Putri Surni baru saja lewat sini diantar pengawal.'
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_tegas',
+          side: 'left',
+          voicePitch: 'asep',
+          text: 'Langsung dibawa ke Balairung?'
+        },
+        {
+          speaker: 'Pelayan Istana',
+          roleTitle: 'Pelayan Keraton',
+          portrait: 'npc_pelayan',
+          side: 'right',
+          voicePitch: 'npc',
+          text: 'Iya, wajah beliau pucat sekali. Panglima Raphael juga nyuruh semua pengawal luar ditarik dari sayap timur. Mas jangan cari gara-gara ya.',
+          onEnter: () => {
+            flags.spokeToPelayan = true;
+          }
+        }
+      ];
+
+    case 'pengawal_malam':
+      return flags.passedKoridorGuard
+        ? [
+            {
+              speaker: 'Pengawal Dalam',
+              roleTitle: 'Penjaga Balairung',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: 'Pintunya di ujung kanan. Sekali kamu buka, nggak ada jalan balik lagi.'
+            }
+          ]
+        : [
+            {
+              speaker: 'Pengawal Dalam',
+              roleTitle: 'Penjaga Balairung',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: 'Stop, Sep. Perintah Panglima Raphael jelas, nggak boleh ada yang masuk Balairung malam ini.'
+            },
+            {
+              speaker: 'Asep',
+              roleTitle: 'Pengawal Istana',
+              portrait: 'asep_tegas',
+              side: 'left',
+              voicePitch: 'asep',
+              text: 'Minggir. Surat yang dipakai buat mengancam keluarga Putri Surni itu palsu. Aku nggak mau ribut sama kamu.'
+            },
+            {
+              speaker: 'Pengawal Dalam',
+              roleTitle: 'Penjaga Balairung',
+              portrait: 'npc_penjaga',
+              side: 'right',
+              voicePitch: 'npc',
+              text: '...Kamu cuma bawa golok dinas lawan panglima istana. Kalau memang sudah bulat, lewat saja. Aku nggak lihat apa-apa.',
+              onEnter: () => {
+                flags.passedKoridorGuard = true;
+              }
+            }
+          ];
+
+    case 'panglima_raphael':
+    case 'putri_surni_balairung':
+      if (onSelectEnding) {
+        return getBattleFinalChoiceLines(flags, onSelectEnding);
+      }
+      return [];
+
+    default:
+      return [];
+  }
+}
+
+export function getBattleIntroLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Berani juga pengawal kelas bawah nyelonong masuk ke acara pertunanganku. Salah pintu, Asep?'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Asep, berhenti! Dia pakai zirah lengkap, kamu nggak bakal kuat melawannya!'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Lepaskan Surni dan serahkan surat palsu itu, Raphael. Kamu cuma memanfaatkan nyawa ayahnya.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Cerewet. Kalau segitu ingin merebutnya dari sini, cabut golokmu.'
+    }
+  ];
+}
+
+export function getBattleUnmaskLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Helmnya pecah...!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_angkuh',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Lumayan juga. Nggak kusangka pengawal berkacamata macam kamu bisa baca gerakanku.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Aku sudah janji nggak bakal diam saja lihat Surni kamu tekan begini.'
+        : 'Sudah cukup, Raphael. Hentikan permainan kotor ini.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_marah',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Jangan besar kepala! Surat itu masih ada di sakuku. Sekali kukasih ke raja, keluarga Surni tamat malam ini juga!'
+    }
+  ];
+}
+
+export function getBattleFinalChoiceLines(
+  flags: StoryFlags,
+  onSelectEnding: (ending: EndingId) => void
+): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text:
+        flags.qteSuccessCount >= 2
+          ? '(Golokku tepat di depan lehernya. Satu tebasan lagi dia tumbang... tapi surat itu masih di sakunya.)'
+          : '(Tanganku mulai gemetar, tapi celahnya terbuka tepat di depanku. Kalau dia jatuh sekarang, gimana nasib keluarga Surni?)',
+      choices: [
+        {
+          id: 'ending_a',
+          text: 'Jatuhkan golok.',
+          onSelect: () => onSelectEnding('ending_a')
+        },
+        {
+          id: 'ending_b',
+          text: 'Tebas Raphael.',
+          onSelect: () => onSelectEnding('ending_b')
+        }
+      ]
+    }
+  ];
+}
+
+export function getEndingABalairungLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_sedih',
+      side: 'left',
+      voicePitch: 'asep',
+      text: '...Kalau menang di sini artinya keluargamu habis besok pagi, aku mundur saja.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_sedih',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Asep! Jangan turunkan senjatamu! Jangan ngalah cuma gara-gara aku!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_angkuh',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Bagus, masih punya akal rupanya. Pengawal! Buang dia ke luar perbatasan dan pastikan dia nggak pernah balik lagi.'
+    }
+  ];
+}
+
+export interface EndingADepartSubtitles {
+  surniLine: string;
+  asepLine: string;
+}
+
+export function getEndingADepartSubtitles(flags: StoryFlags): EndingADepartSubtitles {
+  return {
+    surniLine: flags.confessedInGarden
+      ? 'Asep... jangan pergi... tolong jangan tinggalin aku...'
+      : 'Asep... jangan pergi...',
+    asepLine: flags.confessedInGarden
+      ? 'Maafkan aku, Surni... hiduplah dengan selamat.'
+      : 'Maafkan aku, Putri Surni... hanya ini jalan agar keluargamu selamat.'
+  };
+}
+
+export function getEndingAHillLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Beberapa bulan lewat sejak malam itu. Dari bukit berkabut di luar perbatasan, menara istana cuma kelihatan samar.'
+    },
+    {
+      speaker: 'Asep',
+      side: 'center',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Loncengnya bunyi juga akhirnya. Semoga dari jendela atas sana, kamu sempat lihat ke arah sini, Surni.'
+        : 'Lonceng pernikahannya kedengaran sampai sini. Setidaknya keluargamu selamat, dan kamu masih aman di sana.'
+    },
+    {
+      speaker: 'Asep',
+      side: 'center',
+      voicePitch: 'asep',
+      text: 'Selamat tinggal, Putri Surni.'
+    }
+  ];
+}
+
+export function getEndingBClashLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Cukup, Raphael! Hidup Surni bukan milikmu!'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'ASEP, JANGAN!!'
+    }
+  ];
+}
+
+export function getEndingBSurniDeathLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_sedih',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Surni... kenapa kamu lari ke depan?! Lihat aku, tolong jangan pejamkan mata...!'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_sedih',
+      side: 'right',
+      voicePitch: 'surni',
+      text: flags.confessedInGarden
+        ? 'Bodoh... aku cuma nggak mau kamu jadi pembunuh... gara-gara aku. Sekarang... tanganku dingin banget, Sep...'
+        : 'Nggak sakit... kok. Cuma capek... makasih ya, Sep... sudah sempat datang...'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_sedih',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Surni?! Surni, dengar aku... jangan tinggalin aku sendirian di sini...'
+    }
+  ];
+}
+
+export function getEndingBPhase3WakeLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_marah',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Lucu sekali. Kau sendiri yang menghabisinya, lalu sekarang menangis di lantai? Bangun, pengawal. Urusan kita belum selesai!'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: '...Diam kau. Malam ini tidak ada satu pun dari kita yang keluar dari ruangan ini hidup-hidup.'
+    }
+  ];
+}
+
+export interface CreatorCrawlBlock {
+  lines: readonly string[];
+  isSignature?: boolean;
+}
+
+export const ENDING_A_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
+  {
+    lines: [
+      'Di balik pintu Balairung yang pelan-pelan menjauh,',
+      'tak ada darah yang kembali tumpah —',
+      'tapi ada sesuatu yang retak dan tak pernah utuh lagi.'
+    ]
+  },
+  {
+    lines: [
+      'Asep memilih kalah demi menyelamatkan keluarga orang yang ia cintai.',
+      'Ia meninggalkan goloknya, jabatannya,',
+      'dan satu-satunya rumah yang pernah ia kenal.'
+    ]
+  },
+  {
+    lines: [
+      'Di belakangnya, Putri Surni hanya bisa menangis',
+      'dalam dekapan orang yang tak pernah ia pilih —',
+      'menyaksikan punggung Asep lenyap ditelan malam.'
+    ]
+  },
+  {
+    lines: [
+      'Raphael mungkin mendapatkan kembali istana dan mahkotanya,',
+      'tapi di balik pelukan penuh luka itu,',
+      'ia tahu ada satu hal yang tak pernah bisa ia menangkan.'
+    ]
+  },
+  {
+    lines: [
+      'Beberapa bulan kemudian, lonceng pernikahan akhirnya berbunyi.',
+      'Dari bukit berkabut di luar perbatasan, Asep mendengarnya dalam diam,',
+      'lalu melangkah pergi tanpa pernah menoleh lagi.'
+    ]
+  },
+  {
+    lines: [
+      'Jujur, sebagai orang yang menulis cerita ini,',
+      'kadang akhir tanpa kematian justru terasa paling sunyi.',
+      'Semua orang tetap hidup, tapi tak satu pun yang benar-benar bahagia.'
+    ]
+  },
+  {
+    lines: [
+      'Mungkin memang ada cinta yang bentuk tertingginya bukan memiliki,',
+      'melainkan merelakan dari kejauhan —',
+      'dan menanggung sepinya sendirian.'
+    ]
+  },
+  {
+    isSignature: true,
+    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+  }
+];
+
+export const ENDING_B_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
+  {
+    lines: [
+      'Di lantai marmer Balairung, suara besi berhenti.',
+      'Tiga orang tergeletak di ruangan yang sama,',
+      'tapi tidak ada satu pun yang benar-benar menang malam itu.'
+    ]
+  },
+  {
+    lines: [
+      'Putri Surni cuma ingin tidak ada lagi darah yang tumpah atas namanya.',
+      'Ironisnya, justru tubuhnya sendiri yang memutus tebasan itu.'
+    ]
+  },
+  {
+    lines: [
+      'Raphael mengira kekuasaan dan surat palsu bisa membeli segalanya.',
+      'Sampai akhir, ia bahkan tidak mau mengakui bahwa ia kalah.'
+    ]
+  },
+  {
+    lines: [
+      'Dan Asep — pengawal rendahan yang tiga tahun menjaga dari belakang —',
+      'akhirnya berani melangkah ke depan,',
+      'hanya untuk kehilangan satu-satunya orang yang ingin ia lindungi.'
+    ]
+  },
+  {
+    lines: [
+      'Jujur, sebagai orang yang menulis cerita ini,',
+      'aku sempat ragu membiarkan mereka bertiga berakhir seperti ini.',
+      'Rasanya kejam menaruh akhir seberat ini di atas bahu karakter sendiri.'
+    ]
+  },
+  {
+    lines: [
+      'Tapi di luar tembok istana, malam tetap berjalan seperti biasa.',
+      'Angin bukit masih dingin, lampu alun-alun masih menyala,',
+      'dan langit tetap penuh bintang tanpa peduli siapa yang gugur di dalam.'
+    ]
+  },
+  {
+    lines: [
+      'Mungkin memang itu harga dari pilihan yang sudah terlanjur diayunkan.',
+      'Istirahatlah, Asep. Istirahatlah, Surni.'
+    ]
+  },
+  {
+    isSignature: true,
+    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+  }
+];
+
+export interface EpilogueInfo {
+  badge: string;
+  title: string;
+  subtitle: string;
+  summary: string;
+}
+
+export const EPILOGUE_DATA: Record<EndingId, EpilogueInfo> = {
+  ending_a: {
+    badge: 'AKHIR 1 / 2',
+    title: 'Pergi Tanpa Pamit',
+    subtitle: 'Mengalah agar keluarga Surni tetap selamat',
+    summary:
+      'Asep memilih menjatuhkan goloknya dan menerima pengasingan. Dari balik bukit berkabut, ia mendengar lonceng pernikahan istana dari kejauhan. Surni selamat bersama keluarganya, tapi keduanya tak pernah bertemu lagi.'
+  },
+  ending_b: {
+    badge: 'AKHIR 2 / 2',
+    title: 'Malam Tanpa Pemenang',
+    subtitle: 'Tiga nyawa padam di lantai marmer Balairung',
+    summary:
+      'Surni gugur saat menahan tebasan Asep, memicu bangkitnya Raphael untuk pertarungan hidup-mati terakhir. Di ujung malam, Asep dan Raphael saling menebas hingga keduanya tumbang. Tak ada yang selamat dari Balairung malam itu.'
+  }
+};
+
+export function getDefeatLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Golok Asep terpental ke lantai marmer. Lututnya menghantam karpet Balairung, tak sanggup bangkit lagi.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_sedih',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Sudah! Tolong hentikan... Raphael, aku turuti semua maumu. Jangan sakiti dia lagi!'
+    }
+  ];
+}

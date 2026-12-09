@@ -1,0 +1,25 @@
+{
+  "name": "Petualangan Asep — Mahkota yang Tak Pernah Kumiliki",
+  "short_name": "Petualangan Asep",
+  "description": "Game cerita 2D tentang seorang pengawal istana di malam pertunangan Putri Surni.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d0b14",
+  "theme_color": "#0d0b14",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

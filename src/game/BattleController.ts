@@ -1,0 +1,3734 @@
+import { AudioEngine } from '../engine/AudioEngine';
+import { Camera } from '../engine/Camera';
+import { Transition } from '../engine/Transition';
+import {
+  BattleVfxState,
+  BgmTrack,
+  CgId,
+  CutsceneActor,
+  DroppedPropKind,
+  EndingId,
+  InputState,
+  StoryFlags
+} from '../types';
+import { AssetManager } from './AssetManager';
+import { DialogueManager } from './DialogueManager';
+import {
+  ARENA_MAX_X,
+  ARENA_MIN_X,
+  ASEP_MAX_HP,
+  COMBO,
+  DASH_TIME,
+  DuelFx,
+  DuelInput,
+  DuelSystem,
+  PARRY_ACTIVE,
+  RAPHAEL_MAX_HP,
+  RAPHAEL_P3_MAX_HP,
+  RAPHAEL_PHASE_BREAK_HP,
+  RESOLVE_MAX,
+  RIPOSTE_TIME
+} from './DuelSystem';
+import {
+  CreatorCrawlBlock,
+  ENDING_A_CREATOR_CRAWL,
+  ENDING_B_CREATOR_CRAWL,
+  getBattleFinalChoiceLines,
+  getBattleIntroLines,
+  getBattleUnmaskLines,
+  getDefeatLines,
+  getEndingABalairungLines,
+  getEndingADepartSubtitles,
+  getEndingAHillLines,
+  getEndingBClashLines,
+  getEndingBPhase3WakeLines,
+  getEndingBSurniDeathLines
+} from './storyData';
+
+export interface DuelHudElements {
+  root: HTMLElement;
+  asepHpFill: HTMLElement;
+  resolveFill: HTMLElement;
+  resolveLabel: HTMLElement;
+  raphaelHpFill: HTMLElement;
+  phaseLabel: HTMLElement;
+  banner: HTMLElement;
+  defeatPanel: HTMLElement;
+  retryButton: HTMLButtonElement;
+  acceptButton: HTMLButtonElement;
+  specialButton: HTMLButtonElement;
+}
+
+export interface CutInElements {
+  overlay: HTMLElement;
+  portrait: HTMLImageElement;
+  title: HTMLElement;
+  shout: HTMLElement;
+}
+
+export interface CgElements {
+  overlay: HTMLElement;
+  imgA: HTMLImageElement;
+  imgB: HTMLImageElement;
+  tag: HTMLElement;
+  title: HTMLElement;
+}
+
+export interface EndingCrawlElements {
+  overlay: HTMLElement;
+  track: HTMLElement;
+  hint: HTMLElement;
+  continueHint: HTMLElement;
+}
+
+export interface EndingAHugElements {
+  overlay: HTMLElement;
+  img: HTMLImageElement;
+  subtitle: HTMLElement;
+  speaker: HTMLElement;
+  text: HTMLElement;
+}
+
+export interface BattleElements {
+  duel: DuelHudElements;
+  cutin: CutInElements;
+  cg: CgElements;
+  finalClashPrompt: HTMLElement;
+  finalClashButton: HTMLButtonElement;
+  endingCrawl: EndingCrawlElements;
+  endingAHug: EndingAHugElements;
+}
+
+type BattlePhase =
+  | 'idle'
+  | 'approach'
+  | 'draw_sword'
+  | 'intro_dialogue'
+  | 'fight_banner'
+  | 'fight'
+  | 'cutin_special'
+  | 'cutin_helm'
+  | 'unmask_act'
+  | 'unmask_dialogue'
+  | 'phase2_banner'
+  | 'phase3_banner'
+  | 'climax'
+  | 'final_choice_dialogue'
+  | 'defeat_wait'
+  | 'defeat_panel'
+  | 'defeat_dialogue'
+  | 'ending_a_balairung'
+  | 'ending_a_depart'
+  | 'ending_a_cg'
+  | 'ending_a_hill_dialogue'
+  | 'ending_a_cinematic_crawl'
+  | 'ending_b_clash_dialogue'
+  | 'ending_b_strike'
+  | 'ending_b_collapse'
+  | 'ending_b_kneel'
+  | 'ending_b_surni_dialogue'
+  | 'ending_b_raphael_wake'
+  | 'ending_b_asep_counter'
+  | 'ending_b_phase3_dialogue'
+  | 'ending_b_finisher_prompt'
+  | 'ending_b_mutual_kill'
+  | 'ending_b_cinematic_crawl';
+
+export interface BattleCallbacks {
+  onEnterCinematic: () => void;
+  onEnterEndingMode: () => void;
+  onEndingComplete: (ending: EndingId) => void;
+  onDuelActiveChange: (active: boolean) => void;
+  onCgShown?: (cgId: CgId) => void;
+}
+
+interface CutInSpec {
+  cg: CgId;
+  title: string;
+  shout: string;
+  side: 'left' | 'right';
+  theme: 'azure' | 'gold' | 'crimson';
+}
+
+const SURNI_X = 645;
+const SURNI_CLIMAX_X = 580;
+const FINAL_ASEP_X = 415;
+const FINAL_RAPHAEL_X = 468;
+const FINAL_RAPHAEL_KNEEL_X = 498;
+const BALAIRUNG_FLOOR_Y = 230;
+const CUTIN_SPECIAL_TIME = 1.5;
+const CUTIN_HELM_TIME = 2.3;
+const APPROACH_TIME = 1.35;
+const DRAW_SWORD_TIME = 0.65;
+const UNMASK_ACT_TIME = 1.45;
+const CLIMAX_CHARGE_TIME = 1.35;
+const CLIMAX_TOTAL_TIME = 3.4;
+const DEFEAT_WAIT_TIME = 1.6;
+const ENDING_A_DEPART_TIME = 12.2;
+const ENDING_B_STRIKE_TIME = 1.35;
+const ENDING_B_COLLAPSE_TIME = 1.35;
+const ENDING_B_KNEEL_TIME = 1.95;
+const ENDING_B_RAPHAEL_WAKE_TIME = 2.15;
+const ENDING_B_ASEP_COUNTER_TIME = 1.25;
+const ENDING_B_MUTUAL_KILL_TIME = 4.8;
+const ENDING_A_CRAWL_DURATION = 58.0;
+const ENDING_B_CRAWL_DURATION = 58.0;
+const CG_TIME = 5.0;
+
+/**
+ * Orchestrates the Balairung real-time duel (2 phases), Battle Cut-Ins, the narrative
+ * defeat option, the Absolute Cinema climax, and both Sad Endings with full-screen CGs.
+ */
+export class BattleController {
+  private readonly dialogue: DialogueManager;
+  private readonly camera: Camera;
+  private readonly transition: Transition;
+  private readonly audio: AudioEngine;
+  private readonly assets: AssetManager;
+  private readonly els: BattleElements;
+  private readonly callbacks: BattleCallbacks;
+  private readonly duel: DuelSystem;
+
+  private phase: BattlePhase = 'idle';
+  private phaseTimer = 0;
+  private hitStopTimer = 0;
+  private bannerTimer = 0;
+  private elapsed = 0;
+  private afterimageAccum = 0;
+  private skidDustAccum = 0;
+  private cutsceneDustAccum = 0;
+
+  private flags!: StoryFlags;
+  private checkpointPhase: 1 | 2 = 1;
+  private approachFromX = 300;
+
+  private cgShown = false;
+  private drawSwordSfxPlayed = false;
+  private climaxFromAsep = 0;
+  private climaxFromRaphael = 0;
+  private climaxClashed = false;
+  private climaxSwordDropped = false;
+  private climaxRaphaelLandingDone = false;
+  private climaxSurniFromX = SURNI_X;
+  private unmaskFromX = 515;
+  private unmaskRoarBurstDone = false;
+  private defeatGolokDropped = false;
+  private defeatLandingDustDone = false;
+  private defeatFromRaphaelX = 515;
+  private departFromAsepX = FINAL_ASEP_X;
+  private departFromSurniX = SURNI_CLIMAX_X;
+  private departFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
+  private departAsepStartX = FINAL_ASEP_X;
+  private departAsepPauseX = FINAL_ASEP_X - 125;
+  private departAsepExitX = FINAL_ASEP_X - 265;
+  private departSurniKneelX = 468;
+  private departRaphaelStartX = FINAL_RAPHAEL_KNEEL_X;
+  private departCamFocusX = 475;
+  private departZoomTriggered = false;
+  private departPanelShown = false;
+  private departTransitionStarted = false;
+  private departSubtitleStep = 0;
+  private cgFadeOutTimer = 0;
+  private departRaphaelRiseDustDone = false;
+  private departSurniKneelDustDone = false;
+  private departRaphaelSwordDropped = false;
+  private departFootstepTimer = 0;
+  private endingAFromDefeat = false;
+  private endingBFromAsepX = FINAL_ASEP_X;
+  private endingBFromSurniX = SURNI_CLIMAX_X;
+  private endingBGolokDropped = false;
+  private endingBLandingDustDone = false;
+  private raphaelSwordPickedUp = false;
+  private asepGolokPickedUp = false;
+  private asepCounterParryDone = false;
+  private wakeFromRaphaelX = 530;
+  private mutualKillFromAsepX = FINAL_ASEP_X;
+  private mutualKillFromRaphaelX = 495;
+  private mutualKillRaphSwordDropped = false;
+  private mutualKillAsepGolokDropped = false;
+  private mutualKillRaphDustDone = false;
+  private mutualKillAsepStartX = 430;
+  private heartbeatTimer = 0;
+  private crawlProgress = 0;
+  private crawlSpeedMult = 1;
+  private crawlDone = false;
+  private crawlSpeedUpKey = false;
+  private crawlSpeedUpPointer = false;
+
+  // Presses that arrive during hit-stop are kept so inputs never feel dropped.
+  private readonly buffered = { attack: false, parry: false, dash: false, special: false };
+
+  private lastAsepHp = -1;
+  private lastRaphaelHp = -1;
+  private lastResolve = -1;
+  private lastResolveReady = false;
+  private lastPhaseLabel = '';
+
+  private asepActor!: CutsceneActor;
+  private raphaelActor!: CutsceneActor;
+  private surniActor!: CutsceneActor;
+
+  public readonly vfx: BattleVfxState = {
+    active: false,
+    flashAlpha: 0,
+    flashColor: '#ffffff',
+    impactFlashFrames: 0,
+    impactFlashColor: '#fff7e0',
+    speedlinesAlpha: 0,
+    letterboxAlpha: 0,
+    spotlightAlpha: 0,
+    spotlightX: 455,
+    slashes: [],
+    sparks: [],
+    dusts: [],
+    rings: [],
+    groundCracks: [],
+    afterimages: [],
+    props: [],
+    texts: [],
+    customScene: 'none',
+    actorOverrides: null,
+    criticalPulse: 0,
+    phase3Atmosphere: false,
+    endingAPanProgress: 0,
+    endingBPanProgress: 0
+  };
+
+  constructor(
+    dialogue: DialogueManager,
+    camera: Camera,
+    transition: Transition,
+    audio: AudioEngine,
+    assets: AssetManager,
+    els: BattleElements,
+    callbacks: BattleCallbacks
+  ) {
+    this.dialogue = dialogue;
+    this.camera = camera;
+    this.transition = transition;
+    this.audio = audio;
+    this.assets = assets;
+    this.els = els;
+    this.callbacks = callbacks;
+    this.duel = new DuelSystem((fx) => this.handleFx(fx));
+
+    els.duel.retryButton.addEventListener('click', () => {
+      this.audio.unlock();
+      this.retryDuel();
+    });
+    els.duel.acceptButton.addEventListener('click', () => {
+      this.audio.unlock();
+      this.acceptDefeat();
+    });
+    els.cg.overlay.addEventListener('pointerdown', () => this.skipCg());
+
+    const triggerClash = (): void => {
+      if (this.phase === 'ending_b_finisher_prompt') {
+        this.audio.unlock();
+        this.triggerEndingBMutualKill();
+      }
+    };
+    els.finalClashButton.addEventListener('click', triggerClash);
+    els.finalClashPrompt.addEventListener('pointerdown', (e) => {
+      if (e.target === els.finalClashPrompt) {
+        triggerClash();
+      }
+    });
+
+    els.endingCrawl.overlay.addEventListener('pointerdown', () => {
+      if (this.phase !== 'ending_a_cinematic_crawl' && this.phase !== 'ending_b_cinematic_crawl') {
+        return;
+      }
+      this.audio.unlock();
+      if (this.crawlDone) {
+        this.audio.playChoiceConfirm();
+        this.finishEnding(this.phase === 'ending_a_cinematic_crawl' ? 'ending_a' : 'ending_b');
+        return;
+      }
+      this.crawlSpeedUpPointer = true;
+    });
+    const releaseCrawlPointer = (): void => {
+      this.crawlSpeedUpPointer = false;
+    };
+    els.endingCrawl.overlay.addEventListener('pointerup', releaseCrawlPointer);
+    els.endingCrawl.overlay.addEventListener('pointercancel', releaseCrawlPointer);
+    els.endingCrawl.overlay.addEventListener('pointerleave', releaseCrawlPointer);
+  }
+
+  public get isActive(): boolean {
+    return this.phase !== 'idle';
+  }
+
+  public getExpectedBgm(): BgmTrack {
+    if (this.phase === 'idle') {
+      return 'none';
+    }
+    if (
+      this.phase === 'ending_a_balairung' ||
+      this.phase === 'ending_a_depart' ||
+      this.phase === 'ending_a_cg' ||
+      this.phase === 'ending_a_hill_dialogue' ||
+      this.phase === 'ending_a_cinematic_crawl'
+    ) {
+      return 'ending_a';
+    }
+    if (this.phase === 'ending_b_cinematic_crawl') {
+      return 'ending_b_requiem';
+    }
+    if (
+      this.phase === 'ending_b_collapse' ||
+      this.phase === 'ending_b_kneel' ||
+      this.phase === 'ending_b_surni_dialogue' ||
+      this.phase === 'ending_b_raphael_wake' ||
+      this.phase === 'ending_b_asep_counter' ||
+      this.phase === 'ending_b_phase3_dialogue' ||
+      this.phase === 'ending_b_mutual_kill' ||
+      this.phase === 'defeat_wait' ||
+      this.phase === 'defeat_panel' ||
+      this.phase === 'defeat_dialogue'
+    ) {
+      return 'none';
+    }
+    if (this.duel.phase === 3 || this.phase === 'phase3_banner' || this.phase === 'ending_b_finisher_prompt') {
+      return 'battle_phase3';
+    }
+    if (this.duel.phase === 2 || this.phase === 'phase2_banner') {
+      return 'battle_intense';
+    }
+    return 'battle';
+  }
+
+  public reset(): void {
+    this.phase = 'idle';
+    this.phaseTimer = 0;
+    this.hitStopTimer = 0;
+    this.bannerTimer = 0;
+    this.cgShown = false;
+    this.endingAFromDefeat = false;
+    this.departZoomTriggered = false;
+    this.departTransitionStarted = false;
+    this.cgFadeOutTimer = 0;
+    this.heartbeatTimer = 0;
+    this.crawlProgress = 0;
+    this.crawlSpeedMult = 1;
+    this.crawlDone = false;
+    this.crawlSpeedUpKey = false;
+    this.crawlSpeedUpPointer = false;
+    this.clearBuffered();
+    this.els.duel.root.hidden = true;
+    this.els.duel.defeatPanel.hidden = true;
+    this.els.duel.banner.className = '';
+    this.els.duel.banner.textContent = '';
+    this.els.finalClashPrompt.hidden = true;
+    this.els.endingCrawl.overlay.hidden = true;
+    this.els.endingCrawl.overlay.removeAttribute('data-ending');
+    this.els.endingCrawl.track.innerHTML = '';
+    this.els.endingCrawl.track.style.transform = '';
+    this.hideEndingAHugPanel();
+    this.hideCutIn();
+    this.hideCg();
+    if (this.surniActor) {
+      this.surniActor.hidden = false;
+    }
+    if (this.asepActor) {
+      this.asepActor.alpha = undefined;
+    }
+    this.vfx.active = false;
+    this.vfx.flashAlpha = 0;
+    this.vfx.impactFlashFrames = 0;
+    this.vfx.speedlinesAlpha = 0;
+    this.vfx.letterboxAlpha = 0;
+    this.vfx.spotlightAlpha = 0;
+    this.vfx.spotlightX = 455;
+    this.vfx.slashes = [];
+    this.vfx.sparks = [];
+    this.vfx.dusts = [];
+    this.vfx.rings = [];
+    this.vfx.groundCracks = [];
+    this.vfx.afterimages = [];
+    this.vfx.props = [];
+    this.vfx.texts = [];
+    this.vfx.customScene = 'none';
+    this.vfx.actorOverrides = null;
+    this.vfx.criticalPulse = 0;
+    this.vfx.phase3Atmosphere = false;
+    this.vfx.endingAPanProgress = 0;
+    this.vfx.endingBPanProgress = 0;
+    this.vfx.endingBAsepX = undefined;
+    this.vfx.endingBSurniX = undefined;
+    this.vfx.endingBRaphaelX = undefined;
+    this.invalidateHudCache();
+    this.callbacks.onDuelActiveChange(false);
+  }
+
+  public startDuel(flags: StoryFlags, startPlayerX: number): void {
+    this.flags = flags;
+    this.flags.raphaelUnmasked = false;
+    this.flags.qteSuccessCount = 0;
+    this.checkpointPhase = 1;
+    this.endingAFromDefeat = false;
+    this.approachFromX = Math.max(260, Math.min(340, startPlayerX));
+
+    this.setupActors(this.approachFromX, 515, SURNI_X, false);
+    this.asepActor.anim = { sheet: 'asep_explore_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.drawSwordSfxPlayed = false;
+    this.vfx.active = true;
+    this.vfx.customScene = 'none';
+    this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+
+    this.callbacks.onEnterCinematic();
+    this.audio.playBgm('battle');
+
+    this.phase = 'approach';
+    this.phaseTimer = 0;
+  }
+
+  public jumpToFinalChoice(flags: StoryFlags): void {
+    this.reset();
+    this.duel.reset({
+      phase: 2,
+      asepX: FINAL_ASEP_X,
+      raphaelX: FINAL_RAPHAEL_KNEEL_X,
+      raphaelHp: 12,
+      resolve: 0
+    });
+    this.flags = flags;
+    this.flags.raphaelUnmasked = true;
+    this.endingAFromDefeat = false;
+
+    this.setupActors(FINAL_ASEP_X, FINAL_RAPHAEL_KNEEL_X, SURNI_CLIMAX_X, true);
+    this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = SURNI_CLIMAX_X;
+    this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.vfx.active = true;
+    this.vfx.customScene = 'none';
+    this.vfx.speedlinesAlpha = 0.25;
+    this.vfx.props = [];
+    this.spawnProp('raphael_sword', FINAL_RAPHAEL_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
+    this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+
+    this.camera.snap(455, 860);
+    this.callbacks.onEnterCinematic();
+    this.audio.playBgm('battle');
+
+    this.openFinalChoiceDialogue();
+  }
+
+  public handleKey(code: string): boolean {
+    if (this.phase === 'defeat_panel') {
+      if (code === 'Digit1' || code === 'Enter' || code === 'Space') {
+        this.retryDuel();
+      } else if (code === 'Digit2') {
+        this.acceptDefeat();
+      }
+      return true;
+    }
+    if (this.phase === 'ending_b_finisher_prompt') {
+      if (code === 'KeyJ' || code === 'Space' || code === 'Enter' || code === 'KeyE') {
+        this.triggerEndingBMutualKill();
+        return true;
+      }
+      return true;
+    }
+    if (this.phase === 'ending_a_cinematic_crawl' || this.phase === 'ending_b_cinematic_crawl') {
+      if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
+        if (this.crawlDone) {
+          this.audio.playChoiceConfirm();
+          this.finishEnding(this.phase === 'ending_a_cinematic_crawl' ? 'ending_a' : 'ending_b');
+        } else if (code === 'Space' || code === 'Enter') {
+          this.crawlSpeedUpKey = true;
+        }
+        return true;
+      }
+      return false;
+    }
+    if (this.phase === 'ending_a_cg' && this.cgShown) {
+      if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
+        this.skipCg();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public handleKeyUp(code: string): void {
+    if (code === 'Space' || code === 'Enter') {
+      this.crawlSpeedUpKey = false;
+    }
+  }
+
+  public update(dt: number, input: Readonly<InputState>): void {
+    if (this.phase === 'idle') {
+      return;
+    }
+
+    this.elapsed += dt;
+    if (this.cgFadeOutTimer > 0) {
+      this.cgFadeOutTimer -= dt;
+      if (this.cgFadeOutTimer <= 0) {
+        this.hideCg();
+      }
+    }
+    this.updateVfx(dt);
+    this.updateBanner(dt);
+    this.updateLetterbox(dt);
+
+    if (this.vfx.impactFlashFrames > 0) {
+      this.vfx.impactFlashFrames -= 1;
+    }
+
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+      if (this.phase === 'fight') {
+        this.bufferInput(input);
+      }
+      return;
+    }
+
+    this.updateCamera(dt);
+
+    switch (this.phase) {
+      case 'approach': {
+        this.phaseTimer += dt;
+        const p = Math.min(1, this.phaseTimer / APPROACH_TIME);
+        const eased = this.easeInOutSine(p);
+        this.asepActor.x = this.approachFromX + eased * (385 - this.approachFromX);
+        this.asepActor.facing = 'right';
+        this.raphaelActor.anim = {
+          sheet: 'raphael_p1_idle',
+          frame: Math.floor(this.elapsed * 4.5) % 4,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        this.surniActor.anim = {
+          sheet: 'surni_idle_battle',
+          frame: Math.floor(this.elapsed * 4.5) % 4,
+          frameWidth: 64,
+          frameHeight: 64
+        };
+        if (p < 0.94) {
+          this.applyCutsceneRun(this.asepActor, dt, 11, 0.14, '#cfc3b0', 'explore');
+        } else {
+          this.asepActor.pose = 'idle';
+          this.asepActor.yOffset = 0;
+          this.asepActor.lean = 0;
+          this.asepActor.scaleX = 1;
+          this.asepActor.scaleY = 1;
+          this.asepActor.anim = { sheet: 'asep_explore_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+        }
+        if (p >= 1) {
+          this.neutralizeAnim();
+          this.asepActor.anim = { sheet: 'asep_draw', frame: 0, frameWidth: 64, frameHeight: 64 };
+          this.drawSwordSfxPlayed = false;
+          this.phase = 'draw_sword';
+          this.phaseTimer = 0;
+        }
+        break;
+      }
+
+      case 'draw_sword': {
+        this.phaseTimer += dt;
+        const p = Math.min(1, this.phaseTimer / DRAW_SWORD_TIME);
+        this.raphaelActor.anim = {
+          sheet: 'raphael_p1_idle',
+          frame: Math.floor(this.elapsed * 4.5) % 4,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        this.surniActor.anim = {
+          sheet: 'surni_idle_battle',
+          frame: Math.floor(this.elapsed * 4.5) % 4,
+          frameWidth: 64,
+          frameHeight: 64
+        };
+        this.asepActor.pose = 'idle';
+        this.asepActor.facing = 'right';
+        this.asepActor.yOffset = 0;
+        this.asepActor.lean = 0;
+        this.asepActor.scaleX = 1;
+        this.asepActor.scaleY = 1;
+        this.asepActor.anim = {
+          sheet: 'asep_draw',
+          frame: Math.min(5, Math.floor(p * 6)),
+          frameWidth: 64,
+          frameHeight: 64
+        };
+
+        if (!this.drawSwordSfxPlayed && p >= 0.35) {
+          this.drawSwordSfxPlayed = true;
+          this.audio.playSwordDraw();
+          this.spawnSparks(this.asepActor.x + 8, 200, '#e8f4ff', 6);
+        }
+
+        if (p >= 0.4 && p <= 0.72) {
+          this.asepActor.glint = {
+            color: '#e8f4ff',
+            intensity: Math.sin(((p - 0.4) / 0.32) * Math.PI) * 0.85,
+            offsetX: 16,
+            offsetY: -28
+          };
+        } else {
+          this.asepActor.glint = undefined;
+        }
+
+        if (p >= 1) {
+          this.neutralizeAnim();
+          this.phase = 'intro_dialogue';
+          this.applyDialogueAliveState();
+          this.dialogue.start(getBattleIntroLines(), () => this.beginFight(1));
+        }
+        break;
+      }
+
+      case 'fight_banner': {
+        this.phaseTimer += dt;
+        this.syncActors();
+        this.updateHud();
+        if (this.phaseTimer >= 0.95) {
+          this.phase = 'fight';
+        }
+        break;
+      }
+
+      case 'fight': {
+        this.updateFight(dt, input);
+        break;
+      }
+
+      case 'cutin_special': {
+        this.phaseTimer += dt;
+        if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
+          this.hideCutIn();
+          this.executeSpecial();
+        }
+        break;
+      }
+
+      case 'cutin_helm': {
+        this.phaseTimer += dt;
+        if (this.phaseTimer >= CUTIN_HELM_TIME) {
+          this.hideCutIn();
+          this.startUnmaskAct();
+        }
+        break;
+      }
+
+      case 'unmask_act': {
+        this.updateUnmaskAct(dt);
+        break;
+      }
+
+      case 'phase2_banner':
+      case 'phase3_banner': {
+        this.phaseTimer += dt;
+        this.syncActors();
+        this.updateHud();
+        if (this.phaseTimer >= 1.1) {
+          this.phase = 'fight';
+        }
+        break;
+      }
+
+      case 'climax': {
+        this.updateClimax(dt);
+        break;
+      }
+
+      case 'defeat_wait': {
+        this.updateDefeatWait(dt);
+        break;
+      }
+
+      case 'ending_a_depart': {
+        this.updateEndingADepart(dt);
+        break;
+      }
+
+      case 'ending_a_cg': {
+        if (this.cgShown) {
+          this.phaseTimer += dt;
+          if (this.phaseTimer >= CG_TIME) {
+            this.finishCg();
+          }
+        }
+        break;
+      }
+
+      case 'ending_a_cinematic_crawl': {
+        this.updateEndingACinematicCrawl(dt);
+        break;
+      }
+
+      case 'ending_b_strike': {
+        this.updateEndingBStrike(dt);
+        break;
+      }
+
+      case 'ending_b_collapse': {
+        this.updateEndingBCollapse(dt);
+        break;
+      }
+
+      case 'ending_b_kneel': {
+        this.updateEndingBKneel(dt);
+        break;
+      }
+
+      case 'ending_b_raphael_wake': {
+        this.updateEndingBRaphaelWake(dt);
+        break;
+      }
+
+      case 'ending_b_asep_counter': {
+        this.updateEndingBAsepCounter(dt);
+        break;
+      }
+
+      case 'ending_b_mutual_kill': {
+        this.updateEndingBMutualKill(dt);
+        break;
+      }
+
+      case 'ending_b_cinematic_crawl': {
+        this.updateEndingBCinematicCrawl(dt);
+        break;
+      }
+
+      case 'intro_dialogue':
+      case 'unmask_dialogue':
+      case 'final_choice_dialogue':
+      case 'defeat_dialogue':
+      case 'ending_a_balairung':
+      case 'ending_b_clash_dialogue': {
+        this.applyDialogueAliveState();
+        break;
+      }
+
+      case 'ending_b_surni_dialogue':
+      case 'ending_b_phase3_dialogue':
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ setup
+
+  private setupActors(
+    asepX: number,
+    raphaelX: number,
+    surniX: number,
+    unmasked: boolean
+  ): void {
+    this.asepActor = {
+      id: 'asep',
+      visual: 'asep',
+      pose: 'idle',
+      anim: { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 },
+      x: asepX,
+      facing: 'right'
+    };
+    this.raphaelActor = {
+      id: 'raphael',
+      visual: 'raphael',
+      pose: unmasked ? 'unmasked' : 'idle',
+      anim: {
+        sheet: unmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        frame: 0,
+        frameWidth: 80,
+        frameHeight: 64
+      },
+      x: raphaelX,
+      facing: 'left'
+    };
+    this.surniActor = {
+      id: 'surni',
+      visual: 'surni',
+      pose: 'idle',
+      anim: { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 },
+      x: surniX,
+      facing: 'left'
+    };
+  }
+
+  private neutralizeAnim(): void {
+    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+      actor.anim = undefined;
+      actor.lean = 0;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+      actor.shiftX = 0;
+      actor.flash = 0;
+      actor.glint = undefined;
+      actor.darkAura = false;
+      actor.tekadAura = false;
+      actor.alert = false;
+      actor.alpha = undefined;
+      actor.yOffset = 0;
+    }
+  }
+
+  private bufferInput(input: Readonly<InputState>): void {
+    this.buffered.attack ||= input.attackPressed;
+    this.buffered.parry ||= input.parryPressed;
+    this.buffered.dash ||= input.dashPressed;
+    this.buffered.special ||= input.specialPressed;
+  }
+
+  private clearBuffered(): void {
+    this.buffered.attack = false;
+    this.buffered.parry = false;
+    this.buffered.dash = false;
+    this.buffered.special = false;
+  }
+
+  // ------------------------------------------------------------------ duel flow
+
+  private beginFight(phase: 1 | 2): void {
+    this.checkpointPhase = phase;
+    this.duel.reset({
+      phase,
+      asepX: Math.max(250, Math.min(480, this.asepActor.x)),
+      raphaelX: phase === 1 ? 515 : Math.max(250, Math.min(540, this.raphaelActor.x)),
+      raphaelHp: phase === 1 ? RAPHAEL_MAX_HP : RAPHAEL_PHASE_BREAK_HP,
+      resolve: phase === 1 ? 0 : 35
+    });
+    this.neutralizeAnim();
+    this.clearBuffered();
+    this.vfx.speedlinesAlpha = 0;
+    this.invalidateHudCache();
+    this.setHudVisible(true);
+    this.callbacks.onDuelActiveChange(true);
+    this.phase = 'fight_banner';
+    this.phaseTimer = 0;
+    this.popBanner(phase === 1 ? 'DUEL DIMULAI!' : 'FASE 2 — RAPHAEL MENGAMUK', 'big');
+    this.audio.playBgm(phase === 1 ? 'battle' : 'battle_intense');
+    this.audio.playQtePrompt();
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private beginPhaseTwo(): void {
+    this.checkpointPhase = 2;
+    this.duel.beginPhase2();
+    this.raphaelActor.pose = 'unmasked';
+    this.neutralizeAnim();
+    this.clearBuffered();
+    this.invalidateHudCache();
+    this.setHudVisible(true);
+    this.callbacks.onDuelActiveChange(true);
+    this.phase = 'phase2_banner';
+    this.phaseTimer = 0;
+    this.popBanner('FASE 2 — RAPHAEL MENGAMUK', 'big');
+    this.audio.playBgm('battle_intense');
+    this.audio.playQtePrompt();
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private beginPhaseThree(): void {
+    this.duel.beginPhase3(this.asepActor.x, this.raphaelActor.x);
+    this.raphaelActor.pose = 'unmasked';
+    this.neutralizeAnim();
+    this.clearBuffered();
+    this.heartbeatTimer = 0;
+    this.vfx.criticalPulse = 0;
+    this.vfx.phase3Atmosphere = true;
+    this.vfx.spotlightAlpha = 0;
+    this.vfx.speedlinesAlpha = 0.2;
+    this.invalidateHudCache();
+    this.callbacks.onEnterCinematic();
+    this.setHudVisible(true);
+    this.callbacks.onDuelActiveChange(true);
+    this.phase = 'phase3_banner';
+    this.phaseTimer = 0;
+    this.popBanner('FASE 3 — AMARAH DUKA', 'big');
+    this.audio.playBgm('battle_phase3');
+    this.audio.playQtePrompt();
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private updateFight(dt: number, input: Readonly<InputState>): void {
+    this.bufferInput(input);
+    const duelInput: DuelInput = {
+      move: (input.right ? 1 : 0) - (input.left ? 1 : 0),
+      attack: this.buffered.attack,
+      parry: this.buffered.parry,
+      dash: this.buffered.dash,
+      special: this.buffered.special
+    };
+    this.clearBuffered();
+
+    if (duelInput.special) {
+      if (this.duel.canSpecial()) {
+        this.startSpecialCutIn();
+        return;
+      }
+      if (!this.duel.resolveReady) {
+        this.audio.playUiClick();
+        const pct = Math.round((this.duel.asep.resolve / RESOLVE_MAX) * 100);
+        this.pushText(this.duel.asep.x, 158, `JURUS ${pct}%`, '#ffd875', 8);
+      }
+    }
+
+    this.duel.update(dt, duelInput);
+
+    // Phase 3 semi-scripted 1 HP survival heartbeat & crimson vignette
+    if (this.duel.phase === 3 && this.duel.asep.hp <= 1) {
+      this.heartbeatTimer -= dt;
+      if (this.heartbeatTimer <= 0) {
+        this.heartbeatTimer = 0.85;
+        this.vfx.criticalPulse = 0.95;
+        this.audio.playHeartbeat();
+      } else {
+        this.vfx.criticalPulse = Math.max(0.38, (this.vfx.criticalPulse ?? 0.38) - dt * 0.9);
+      }
+    }
+
+    this.syncActors();
+    this.emitContinuousMotionVfx(dt);
+    this.updateHud();
+
+    const pending = this.duel.pending;
+    if (pending === 'phase_break') {
+      this.startPhaseBreak();
+    } else if (pending === 'climax') {
+      this.startClimax();
+    } else if (pending === 'asep_down') {
+      this.startDefeat();
+    } else if (pending === 'phase3_finisher_prompt') {
+      this.startEndingBFinisherPrompt();
+    }
+  }
+
+  private startSpecialCutIn(): void {
+    this.phase = 'cutin_special';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    const isPhase3 = this.duel.phase === 3;
+    this.vfx.speedlinesAlpha = 0.8;
+    this.vfx.flashAlpha = 0.7;
+    this.vfx.flashColor = isPhase3 ? '#ff8a94' : '#fff3c4';
+    this.audio.playQteSuccess();
+    this.audio.playSwordClash();
+    this.showCutIn({
+      cg: 'cutin_tekad',
+      title: isPhase3 ? 'DENDAM DUKA' : 'AMARAH PENGAWAL',
+      shout: isPhase3 ? 'INI UNTUK SURNI, RAPHAEL!!' : 'LEPASKAN SURNI, RAPHAEL!!',
+      side: 'left',
+      theme: isPhase3 ? 'crimson' : 'azure'
+    });
+  }
+
+  private executeSpecial(): void {
+    this.duel.performSpecial();
+    this.phase = 'fight';
+    this.setHudVisible(true);
+    this.vfx.speedlinesAlpha = 0.45;
+    this.vfx.spotlightAlpha = 0.52;
+    this.vfx.spotlightX = this.duel.raphael.x;
+    this.camera.pulseZoom(1.1, 1.15);
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private startPhaseBreak(): void {
+    this.phase = 'cutin_helm';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.flags.raphaelUnmasked = true;
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.alert = false;
+    this.raphaelActor.flash = 0;
+    this.audio.playHelmetClang();
+    this.audio.playHeavyImpact();
+    this.vfx.flashAlpha = 1;
+    this.vfx.flashColor = '#ffe6dc';
+    this.vfx.speedlinesAlpha = 0.7;
+    this.hitStopTimer = 0.18;
+    this.camera.shake(7, 0.5);
+    this.spawnSparks(this.duel.raphael.x, 180, '#ffd875', 30);
+    this.showCutIn({
+      cg: 'cutin_helm_pecah',
+      title: 'HELM PECAH!',
+      shout: 'KURANG AJAR... KAU PECAHKAN HELMKU?!',
+      side: 'right',
+      theme: 'crimson'
+    });
+  }
+
+  private startUnmaskAct(): void {
+    this.phase = 'unmask_act';
+    this.phaseTimer = 0;
+    this.unmaskRoarBurstDone = false;
+    this.vfx.speedlinesAlpha = 0;
+    this.neutralizeAnim();
+    this.unmaskFromX = this.duel.raphael.x;
+    this.raphaelActor.x = this.unmaskFromX;
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.darkAura = true;
+    this.asepActor.x = this.duel.asep.x;
+    this.asepActor.facing = this.raphaelActor.x >= this.asepActor.x ? 'right' : 'left';
+    this.raphaelActor.facing = this.asepActor.facing === 'right' ? 'left' : 'right';
+
+    // Shattered helmet pieces scatter onto the Balairung marble
+    const dir = this.raphaelActor.facing === 'left' ? 1 : -1;
+    this.spawnProp('helmet_shard', this.unmaskFromX, 184, dir * 75, -155, 11);
+    this.spawnProp('helmet_shard', this.unmaskFromX + 4, 186, dir * 42, -190, -14);
+    this.spawnProp('helmet_shard', this.unmaskFromX - 4, 188, -dir * 38, -135, 9);
+    this.spawnDust(this.unmaskFromX, 224, dir, 6, '#9e1124');
+    this.camera.pulseZoom(1.06, 0.45);
+    this.audio.playHelmetClang();
+  }
+
+  private updateUnmaskAct(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / UNMASK_ACT_TIME);
+    const slideP = Math.min(1, p / 0.45);
+    const eased = this.easeOutCubic(slideP);
+    const pushDir = this.raphaelActor.facing === 'left' ? 1 : -1;
+    const targetX = Math.max(ARENA_MIN_X + 20, Math.min(ARENA_MAX_X - 20, this.unmaskFromX + pushDir * 28));
+
+    this.raphaelActor.x = this.unmaskFromX + (targetX - this.unmaskFromX) * eased;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.darkAura = true;
+    this.raphaelActor.anim = {
+      sheet: 'raphael_p2_enrage',
+      frame: Math.min(5, Math.floor(p * 6)),
+      frameWidth: 80,
+      frameHeight: 64
+    };
+
+    if (!this.unmaskRoarBurstDone && p >= 0.5) {
+      this.unmaskRoarBurstDone = true;
+      this.audio.playHeavyImpact();
+      this.spawnRing(this.raphaelActor.x, 194, 8, 58, '#ff3b4a', 3.5, 0.36);
+      this.spawnDust(this.raphaelActor.x, 224, pushDir, 10, '#7a1b2c');
+      this.vfx.flashAlpha = 0.42;
+      this.vfx.flashColor = '#ff3b4a';
+      this.camera.shake(6, 0.35);
+    }
+
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.anim = {
+      sheet: 'asep_idle_battle',
+      frame: Math.floor(this.elapsed * 5.5) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (p >= 1) {
+      this.duel.raphael.x = this.raphaelActor.x;
+      this.phase = 'unmask_dialogue';
+      this.raphaelActor.lean = 0;
+      this.raphaelActor.scaleX = 1;
+      this.raphaelActor.scaleY = 1;
+      this.dialogue.start(getBattleUnmaskLines(this.flags), () => this.beginPhaseTwo());
+    }
+  }
+
+  private startClimax(): void {
+    this.phase = 'climax';
+    this.phaseTimer = 0;
+    this.climaxClashed = false;
+    this.climaxSwordDropped = false;
+    this.climaxRaphaelLandingDone = false;
+    this.climaxFromAsep = this.asepActor.x;
+    this.climaxFromRaphael = this.raphaelActor.x;
+    this.climaxSurniFromX = this.surniActor.x;
+    this.flags.raphaelUnmasked = true;
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.vfx.speedlinesAlpha = 0.75;
+    this.audio.playQtePrompt();
+    this.neutralizeAnim();
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.darkAura = true;
+    this.popBanner('ADU PEDANG PENENTU...', 'big');
+  }
+
+  private updateClimax(dt: number): void {
+    this.phaseTimer += dt;
+
+    if (!this.climaxClashed) {
+      const p = Math.min(1, this.phaseTimer / CLIMAX_CHARGE_TIME);
+      const eased = this.easeInOutSine(p);
+
+      this.asepActor.x = this.climaxFromAsep + (FINAL_ASEP_X - this.climaxFromAsep) * eased;
+      this.raphaelActor.x =
+        this.climaxFromRaphael + (FINAL_RAPHAEL_X - this.climaxFromRaphael) * eased;
+      this.asepActor.facing = 'right';
+      this.raphaelActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      if (p < 0.92) {
+        this.applyCutsceneRun(this.asepActor, dt, 13, 0.16, '#e2d7c5');
+        this.applyCutsceneRun(this.raphaelActor, dt, 12, 0.16, '#9e1124');
+      } else {
+        this.asepActor.yOffset = 0;
+        this.asepActor.lean = 0;
+        this.asepActor.scaleX = 1;
+        this.asepActor.scaleY = 1;
+        this.asepActor.anim = { sheet: 'asep_atk3', frame: 3, frameWidth: 64, frameHeight: 64 };
+        this.raphaelActor.yOffset = 0;
+        this.raphaelActor.lean = 0;
+        this.raphaelActor.scaleX = 1;
+        this.raphaelActor.scaleY = 1;
+        this.raphaelActor.anim = { sheet: 'raphael_p2_slam', frame: 3, frameWidth: 80, frameHeight: 64 };
+      }
+
+      if (p >= 1) {
+        this.climaxClashed = true;
+        this.asepActor.yOffset = 0;
+        this.asepActor.lean = 0;
+        this.asepActor.anim = { sheet: 'asep_atk3', frame: 4, frameWidth: 64, frameHeight: 64 };
+        this.raphaelActor.yOffset = 0;
+        this.raphaelActor.lean = 0;
+        this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 0, frameWidth: 80, frameHeight: 64 };
+        this.audio.playSwordClash();
+        this.audio.playHeavyImpact();
+        this.audio.playHelmetClang();
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ffffff';
+        this.vfx.flashAlpha = 0.9;
+        this.vfx.flashColor = '#ffffff';
+        this.spawnArcSlash(442, 192, 36, 26, -1.2, 0.9, '#ffd875', '#ffffff', 7, 1, 0.28);
+        this.spawnArcSlash(442, 192, 34, 24, -1.1, 0.9, '#ff6a74', '#ffffff', 6, -1, 0.28);
+        this.spawnRing(442, 192, 6, 48, '#fff7d6', 3, 0.3);
+        this.spawnSparks(442, 192, '#ffd875', 42);
+        this.spawnDust(442, 224, 1, 6, '#e2d7c5');
+        this.camera.pulseZoom(1.1, 0.38);
+        this.camera.shake(7, 0.45);
+        this.hitStopTimer = 0.22;
+        this.vfx.speedlinesAlpha = 0.22;
+      }
+      return;
+    }
+
+    // Stage 2: Raphael staggers back, drops his sword, and collapses onto one knee while Surni rushes closer
+    const postT = this.phaseTimer - CLIMAX_CHARGE_TIME;
+    const postDur = CLIMAX_TOTAL_TIME - CLIMAX_CHARGE_TIME;
+    const p2 = Math.min(1, postT / postDur);
+
+    if (!this.climaxSwordDropped && postT >= 0.08) {
+      this.climaxSwordDropped = true;
+      this.audio.playHelmetClang();
+      this.spawnProp('raphael_sword', FINAL_RAPHAEL_X + 8, 196, 86, -145, 13);
+    }
+
+    // Raphael is thrown backward and lands flat supine on the marble floor
+    const staggerP = Math.min(1, postT / 0.85);
+    const staggerEase = this.easeOutCubic(staggerP);
+    this.raphaelActor.x = FINAL_RAPHAEL_X + (FINAL_RAPHAEL_KNEEL_X - FINAL_RAPHAEL_X) * staggerEase;
+    const fallP = Math.max(0, Math.min(1, (postT - 0.12) / 0.88));
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = {
+      sheet: 'raphael_p2_down',
+      frame: Math.min(4, Math.floor(fallP * 5)),
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.raphaelActor.darkAura = postT < 0.7;
+    if (!this.climaxRaphaelLandingDone && fallP >= 0.52) {
+      this.climaxRaphaelLandingDone = true;
+      this.audio.playHeavyImpact();
+      this.spawnDust(this.raphaelActor.x, 224, 1, 8, '#d4c9b8');
+      this.camera.shake(3.2, 0.2);
+    }
+
+    // Surni runs smoothly closer in concern
+    const surniP = Math.max(0, Math.min(1, (postT - 0.25) / 1.45));
+    const surniEase = this.easeInOutSine(surniP);
+    this.surniActor.x = this.climaxSurniFromX + (SURNI_CLIMAX_X - this.climaxSurniFromX) * surniEase;
+    this.surniActor.facing = 'left';
+    if (surniP > 0 && surniP < 0.94) {
+      this.applyCutsceneRun(this.surniActor, dt, 13, 0.11, '#dfd6c8');
+    } else {
+      this.surniActor.yOffset = 0;
+      this.surniActor.lean = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    // Asep catches his breath facing Raphael
+    this.asepActor.x = FINAL_ASEP_X;
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim = {
+      sheet: 'asep_idle_battle',
+      frame: Math.floor(this.elapsed * 6) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.vfx.speedlinesAlpha = Math.max(0.15, 0.22 * (1 - p2));
+
+    if (this.phaseTimer >= CLIMAX_TOTAL_TIME) {
+      this.openFinalChoiceDialogue();
+    }
+  }
+
+  private startDefeat(): void {
+    this.phase = 'defeat_wait';
+    this.phaseTimer = 0;
+    this.defeatGolokDropped = false;
+    this.defeatLandingDustDone = false;
+    this.defeatFromRaphaelX = this.duel.raphael.x;
+    this.audio.stopBgm();
+    this.audio.playHeavyImpact();
+    this.vfx.flashAlpha = 0.6;
+    this.vfx.flashColor = '#ff5a4a';
+    this.hitStopTimer = 0.2;
+    this.camera.shake(6, 0.4);
+    this.popBanner('ASEP TERJATUH', 'miss');
+  }
+
+  private updateDefeatWait(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / DEFEAT_WAIT_TIME);
+
+    if (!this.defeatGolokDropped && this.phaseTimer >= 0.14) {
+      this.defeatGolokDropped = true;
+      this.audio.playHelmetClang();
+      this.spawnProp('asep_golok', this.asepActor.x + 4, 204, -36, -110, -10);
+    }
+
+    // Asep is thrown back and collapses flat supine onto the marble floor
+    const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.85));
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim = {
+      sheet: 'asep_down',
+      frame: Math.min(4, Math.floor(fallEase * 5)),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    if (!this.defeatLandingDustDone && fallEase >= 0.55) {
+      this.defeatLandingDustDone = true;
+      this.spawnDust(this.asepActor.x, 224, -1, 7, '#d4c9b8');
+      this.camera.shake(2.5, 0.16);
+    }
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    // Raphael takes two calm, imposing steps forward
+    const stepP = Math.max(0, Math.min(1, (this.phaseTimer - 0.35) / 0.9));
+    const stepEase = this.easeInOutSine(stepP);
+    const dir = this.asepActor.x >= this.defeatFromRaphaelX ? 1 : -1;
+    const targetRX = Math.max(ARENA_MIN_X + 20, Math.min(ARENA_MAX_X - 20, this.defeatFromRaphaelX + dir * 24));
+    this.raphaelActor.x = this.defeatFromRaphaelX + (targetRX - this.defeatFromRaphaelX) * stepEase;
+    this.raphaelActor.facing = dir >= 0 ? 'right' : 'left';
+    this.raphaelActor.alert = false;
+    this.raphaelActor.glint = undefined;
+    this.raphaelActor.flash = 0;
+    if (stepP > 0 && stepP < 0.92) {
+      this.applyCutsceneRun(this.raphaelActor, dt, 9, 0.08, '#cfc3b0');
+    } else {
+      this.raphaelActor.yOffset = 0;
+      this.raphaelActor.lean = 0;
+      this.raphaelActor.scaleX = 1;
+      this.raphaelActor.scaleY = 1;
+      this.raphaelActor.anim = {
+        sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    if (p >= 1) {
+      this.phase = 'defeat_panel';
+      this.setHudVisible(false);
+      this.callbacks.onDuelActiveChange(false);
+      this.els.duel.defeatPanel.hidden = false;
+      this.els.duel.retryButton.focus({ preventScroll: true });
+    }
+  }
+
+  private retryDuel(): void {
+    if (this.phase !== 'defeat_panel') {
+      return;
+    }
+    this.els.duel.defeatPanel.hidden = true;
+    this.audio.playChoiceConfirm();
+    const phase = this.checkpointPhase;
+    this.vfx.props = [];
+    this.vfx.spotlightAlpha = 0;
+    this.asepActor.x = 380;
+    this.raphaelActor.x = 520;
+    this.raphaelActor.pose = phase === 2 ? 'unmasked' : 'idle';
+    this.neutralizeAnim();
+    this.beginFight(phase);
+  }
+
+  private acceptDefeat(): void {
+    if (this.phase !== 'defeat_panel') {
+      return;
+    }
+    this.els.duel.defeatPanel.hidden = true;
+    this.audio.playChoiceConfirm();
+    this.endingAFromDefeat = true;
+    this.phase = 'defeat_dialogue';
+    this.neutralizeAnim();
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.anim = { sheet: 'asep_down', frame: 4, frameWidth: 64, frameHeight: 64 };
+    this.dialogue.start(getDefeatLines(), () => this.startEndingA());
+  }
+
+  // ------------------------------------------------------------------ actor sync
+
+  private syncActors(): void {
+    const a = this.duel.asep;
+    const r = this.duel.raphael;
+    const t = this.elapsed;
+
+    // --- Asep
+    const ac = this.asepActor;
+    ac.x = a.x;
+    ac.facing = a.facing >= 0 ? 'right' : 'left';
+    ac.pose = 'idle';
+    ac.anim = undefined;
+    ac.lean = 0;
+    ac.scaleX = 1;
+    ac.scaleY = 1;
+    ac.shiftX = 0;
+    ac.flash = 0;
+    ac.flashColor = '#ffffff';
+    ac.glint = undefined;
+    ac.darkAura = false;
+    ac.tekadAura = a.buffTimer > 0;
+    ac.alpha = undefined;
+    ac.yOffset = 0;
+
+    switch (a.state) {
+      case 'idle':
+        if (a.moving) {
+          ac.anim = {
+            sheet: 'asep_run',
+            frame: Math.floor(t * (a.buffTimer > 0 ? 13 : 10)) % 6,
+            frameWidth: 64,
+            frameHeight: 64
+          };
+        } else {
+          ac.anim = {
+            sheet: 'asep_idle_battle',
+            frame: Math.floor(t * (a.buffTimer > 0 ? 7.5 : 5.5)) % 4,
+            frameWidth: 64,
+            frameHeight: 64
+          };
+        }
+        break;
+      case 'attack': {
+        const s = COMBO[Math.max(0, a.step - 1)];
+        const total = s.windup + s.active + s.recover;
+        const p = Math.min(0.999, a.t / Math.max(0.01, total));
+        const isHeavy = a.step === COMBO.length;
+        const sheet = a.step === 1 ? 'asep_atk1' : a.step === 2 ? 'asep_atk2' : 'asep_atk3';
+        const frames = isHeavy ? 8 : 6;
+        ac.anim = { sheet, frame: Math.floor(p * frames), frameWidth: 64, frameHeight: 64 };
+
+        // Subtle pixel-safe punch (the sprite sheet already carries full body poses & smears!)
+        if (a.t >= s.windup && a.t < s.windup + s.active) {
+          ac.shiftX = isHeavy ? 4 : 2;
+          ac.scaleX = isHeavy ? 1.05 : 1.03;
+          ac.scaleY = isHeavy ? 0.96 : 0.98;
+        }
+        break;
+      }
+      case 'parry': {
+        const active = a.t <= PARRY_ACTIVE;
+        const p = Math.min(0.999, a.t / 0.5);
+        ac.anim = { sheet: 'asep_parry', frame: active ? (a.t < 0.08 ? 0 : 1) : 2 + Math.floor(p * 2), frameWidth: 64, frameHeight: 64 };
+        ac.flash = active ? 0.18 + 0.14 * Math.sin(t * 40) : 0;
+        ac.flashColor = '#ffe08a';
+        break;
+      }
+      case 'riposte': {
+        const p = Math.min(0.999, a.t / RIPOSTE_TIME);
+        ac.anim = { sheet: 'asep_riposte', frame: Math.floor(p * 6), frameWidth: 64, frameHeight: 64 };
+        ac.shiftX = p < 0.2 ? 0 : 4 * (1 - p * 0.5);
+        ac.flash = p < 0.35 ? 0.28 : 0;
+        ac.flashColor = '#fff3c4';
+        break;
+      }
+      case 'dash': {
+        const p = Math.min(0.999, a.t / DASH_TIME);
+        ac.anim = { sheet: 'asep_dash', frame: Math.floor(p * 4), frameWidth: 64, frameHeight: 64 };
+        ac.alpha = 0.85;
+        break;
+      }
+      case 'hurt': {
+        const p = Math.min(0.999, a.t / 0.32);
+        ac.anim = { sheet: 'asep_hurt', frame: Math.floor(p * 4), frameWidth: 64, frameHeight: 64 };
+        ac.flash = 0.65 * (1 - p * 0.6);
+        break;
+      }
+      case 'special': {
+        // 10-frame choreography synced to Dash-In (0), 5-Hit Flurry (1..5), Coil (6), Finisher (7..8), Rise (9)
+        let frame = 0;
+        if (a.t < 0.2) {
+          frame = 0;
+        } else if (a.t < 0.84) {
+          frame = Math.min(5, 1 + Math.floor(((a.t - 0.2) / 0.64) * 5));
+        } else if (a.t < 1.02) {
+          frame = 6;
+        } else if (a.t < 1.18) {
+          frame = 7;
+        } else if (a.t < 1.29) {
+          frame = 8;
+        } else {
+          frame = 9;
+        }
+        ac.anim = { sheet: 'asep_special', frame, frameWidth: 64, frameHeight: 64 };
+        ac.shiftX = frame === 7 ? 5 : frame >= 1 && frame <= 5 ? 3 : 0;
+        ac.flash = frame === 7 ? 0.38 : frame >= 1 && frame <= 5 ? 0.14 : 0;
+        ac.flashColor = frame === 7 ? '#fff3c4' : '#9ec8ff';
+        break;
+      }
+      case 'down': {
+        const p = Math.min(0.999, a.t / 0.6);
+        ac.anim = { sheet: 'asep_down', frame: Math.min(4, Math.floor(p * 5)), frameWidth: 64, frameHeight: 64 };
+        break;
+      }
+    }
+    if (a.invuln > 0 && (a.state === 'idle' || a.state === 'hurt' || a.state === 'attack')) {
+      ac.alpha = Math.floor(t * 18) % 2 === 0 ? 0.5 : 1;
+    }
+
+    // --- Raphael
+    const rc = this.raphaelActor;
+    const isPhase2 = this.duel.phase >= 2 || this.flags.raphaelUnmasked;
+    const isPhase3 = this.duel.phase === 3;
+    const attackKind = this.duel.getRaphaelAttackKind();
+    rc.x = r.x;
+    rc.facing = r.facing >= 0 ? 'right' : 'left';
+    rc.pose = isPhase2 ? 'unmasked' : 'idle';
+    rc.anim = undefined;
+    rc.lean = 0;
+    rc.scaleX = 1;
+    rc.scaleY = 1;
+    rc.shiftX = 0;
+    rc.flash = 0;
+    rc.flashColor = '#ffffff';
+    rc.glint = undefined;
+    rc.darkAura = isPhase2;
+    rc.alert = false;
+    rc.alpha = undefined;
+    rc.yOffset = 0;
+
+    switch (r.state) {
+      case 'idle':
+        if (r.moving) {
+          rc.anim = {
+            sheet: isPhase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
+            frame: Math.floor(t * (isPhase3 ? 11.5 : isPhase2 ? 10 : 7)) % 6,
+            frameWidth: 80,
+            frameHeight: 64
+          };
+        } else {
+          rc.anim = {
+            sheet: isPhase2 ? 'raphael_p2_idle' : 'raphael_p1_idle',
+            frame: Math.floor(t * (isPhase3 ? 7.2 : isPhase2 ? 6 : 4.5)) % 4,
+            frameWidth: 80,
+            frameHeight: 64
+          };
+        }
+        break;
+
+      case 'windup': {
+        const windupDur = this.duel.raphaelWindupTime();
+        const p = Math.min(0.999, r.t / Math.max(0.05, windupDur));
+        if (attackKind === 'p3_leap') {
+          rc.anim = { sheet: 'raphael_p3_leap', frame: Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p3_frenzy') {
+          const wFrame = r.hitIndex === 0 ? 0 : r.hitIndex === 1 ? 2 : 4;
+          rc.anim = { sheet: 'raphael_p3_frenzy', frame: wFrame, frameWidth: 80, frameHeight: 64 };
+        } else {
+          const isSlam = attackKind === 'p2_slam';
+          const sheet =
+            attackKind === 'p1_cleave'
+              ? 'raphael_p1_cleave'
+              : attackKind === 'p2_lunge'
+                ? 'raphael_p2_lunge'
+                : isSlam
+                  ? 'raphael_p2_slam'
+                  : attackKind === 'p2_combo2'
+                    ? 'raphael_p2_combo2'
+                    : 'raphael_p2_combo1';
+          const windupFrames = isSlam ? 3 : 2;
+          rc.anim = { sheet, frame: Math.min(windupFrames - 1, Math.floor(p * windupFrames)), frameWidth: 80, frameHeight: 64 };
+        }
+        rc.flash = 0.16 + 0.24 * Math.abs(Math.sin(t * 32));
+        rc.flashColor = isPhase2 ? '#d92638' : '#ffd875';
+        rc.glint = {
+          color: isPhase2 ? '#ff3b4a' : '#ffe08a',
+          intensity: 0.45 + 0.55 * p,
+          offsetX: attackKind === 'p2_lunge' ? 14 : -10,
+          offsetY: attackKind === 'p2_lunge' ? -22 : -46
+        };
+        break;
+      }
+
+      case 'strike': {
+        const activeDur = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
+        const p = Math.min(0.999, r.t / activeDur);
+        if (attackKind === 'p3_leap') {
+          rc.anim = { sheet: 'raphael_p3_leap', frame: 2 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 5;
+        } else if (attackKind === 'p3_frenzy') {
+          const sFrame = r.hitIndex === 0 ? 1 : r.hitIndex === 1 ? 3 : 5;
+          rc.anim = { sheet: 'raphael_p3_frenzy', frame: sFrame, frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 4;
+        } else {
+          const isSlam = attackKind === 'p2_slam';
+          const sheet =
+            attackKind === 'p1_cleave'
+              ? 'raphael_p1_cleave'
+              : attackKind === 'p2_lunge'
+                ? 'raphael_p2_lunge'
+                : isSlam
+                  ? 'raphael_p2_slam'
+                  : attackKind === 'p2_combo2'
+                    ? 'raphael_p2_combo2'
+                    : 'raphael_p2_combo1';
+          const strikeStart = isSlam ? 3 : 2;
+          rc.anim = { sheet, frame: strikeStart + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = r.lunge ? 5 : 3;
+        }
+        rc.scaleX = r.lunge || r.leap ? 1.06 : 1.03;
+        rc.scaleY = r.lunge || r.leap ? 0.95 : 0.98;
+        break;
+      }
+
+      case 'recover': {
+        if (attackKind === 'p3_leap') {
+          rc.anim = { sheet: 'raphael_p3_leap', frame: 6, frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p3_frenzy') {
+          const rFrame = r.hitIndex === 0 ? 2 : r.hitIndex === 1 ? 4 : 6 + Math.floor(Math.min(0.999, r.t / 0.48) * 2);
+          rc.anim = { sheet: 'raphael_p3_frenzy', frame: Math.min(7, rFrame), frameWidth: 80, frameHeight: 64 };
+        } else {
+          const isSlam = attackKind === 'p2_slam';
+          const sheet =
+            attackKind === 'p1_cleave'
+              ? 'raphael_p1_cleave'
+              : attackKind === 'p2_lunge'
+                ? 'raphael_p2_lunge'
+                : isSlam
+                  ? 'raphael_p2_slam'
+                  : attackKind === 'p2_combo2'
+                    ? 'raphael_p2_combo2'
+                    : 'raphael_p2_combo1';
+          const recStart = isSlam ? 5 : 4;
+          const recCount = isSlam ? 3 : 2;
+          const p = Math.min(0.999, r.t / 0.55);
+          rc.anim = { sheet, frame: recStart + Math.floor(p * recCount), frameWidth: 80, frameHeight: 64 };
+        }
+        break;
+      }
+
+      case 'hurt':
+        rc.anim = {
+          sheet: isPhase2 ? 'raphael_p2_stagger' : 'raphael_p1_stagger',
+          frame: 0,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        rc.lean = 0;
+        rc.flash = 0.65;
+        break;
+
+      case 'stagger': {
+        const p = Math.min(0.999, r.t / Math.max(0.1, r.staggerDur));
+        rc.anim = {
+          sheet: isPhase2 ? 'raphael_p2_stagger' : 'raphael_p1_stagger',
+          frame: Math.min(3, Math.floor(p * 4)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        rc.lean = 0;
+        rc.flash = Math.floor(t * 12) % 2 === 0 ? 0.32 : 0;
+        rc.flashColor = '#9ec8ff';
+        break;
+      }
+    }
+
+    // --- Surni (watches the duel anxiously in Phase 1-2; lies lifeless in Phase 3)
+    if (isPhase3) {
+      this.surniActor.anim = {
+        sheet: 'surni_dying',
+        frame: 5,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else {
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(t * 4.5) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+  }
+
+  private emitContinuousMotionVfx(dt: number): void {
+    const a = this.duel.asep;
+    const r = this.duel.raphael;
+
+    // Keep spotlight centered on duelists during Amarah Pengawal, then fade cleanly
+    if (a.state === 'special') {
+      this.vfx.spotlightX = (a.x + r.x) * 0.5;
+      this.vfx.spotlightAlpha = Math.min(0.55, this.vfx.spotlightAlpha + dt * 2.5);
+    } else if (this.phase === 'fight') {
+      if (this.vfx.spotlightAlpha > 0) {
+        this.vfx.spotlightAlpha = Math.max(0, this.vfx.spotlightAlpha - dt * 1.8);
+      }
+      if (this.vfx.speedlinesAlpha > 0) {
+        this.vfx.speedlinesAlpha = Math.max(0, this.vfx.speedlinesAlpha - dt * 2.0);
+      }
+    }
+
+    // Afterimages on Asep Dash, Amarah Pengawal, Tekad Membara, and Raphael Crimson Thrust
+    this.afterimageAccum += dt;
+    if (this.afterimageAccum >= 0.032) {
+      if (a.state === 'dash') {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.asepActor, a.buffTimer > 0 ? '#ffd875' : '#5e7fd4', 0.52, 0.18);
+      } else if (a.state === 'special') {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.asepActor, a.t > 0.95 ? '#ffd875' : '#5e9cff', 0.58, 0.22);
+      } else if (a.buffTimer > 0 && (a.moving || a.state === 'attack')) {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.asepActor, '#6cb4ff', 0.32, 0.14);
+      } else if (r.state === 'strike' && (r.lunge || r.leap)) {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.raphaelActor, '#9e1124', 0.58, 0.22);
+      }
+    }
+
+    // Ground skid dust when fighters slide from heavy knockback or braking dash
+    this.skidDustAccum += dt;
+    if (this.skidDustAccum >= 0.045) {
+      if (Math.abs(a.kbVx) > 55) {
+        this.skidDustAccum = 0;
+        this.spawnDust(a.x, 220, -Math.sign(a.kbVx), 2, '#d4c9b8');
+      } else if (Math.abs(r.kbVx) > 55) {
+        this.skidDustAccum = 0;
+        this.spawnDust(r.x, 220, -Math.sign(r.kbVx), 2, '#d4c9b8');
+      } else if (a.state === 'dash' && a.t > DASH_TIME * 0.65) {
+        this.skidDustAccum = 0;
+        this.spawnDust(a.x, 220, -a.dashDir, 2, '#cfd8ff');
+      }
+    }
+  }
+
+  private updateCamera(dt: number): void {
+    if (this.phase === 'ending_a_depart') {
+      this.camera.follow(this.departCamFocusX, 'right', 860, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_b_raphael_wake' && this.raphaelActor) {
+      this.camera.follow(this.raphaelActor.x - 24, 'right', 860, dt);
+      return;
+    }
+
+    if (
+      (this.phase === 'ending_b_strike' ||
+        this.phase === 'ending_b_collapse' ||
+        this.phase === 'ending_b_kneel' ||
+        this.phase === 'ending_b_surni_dialogue' ||
+        this.phase === 'ending_b_mutual_kill') &&
+      this.asepActor &&
+      this.surniActor
+    ) {
+      const focusX = (this.asepActor.x + this.surniActor.x) / 2;
+      this.camera.follow(focusX, 'right', 860, dt);
+      return;
+    }
+
+    const inDuel =
+      this.phase === 'approach' ||
+      this.phase === 'draw_sword' ||
+      this.phase === 'fight' ||
+      this.phase === 'fight_banner' ||
+      this.phase === 'phase2_banner' ||
+      this.phase === 'phase3_banner' ||
+      this.phase === 'cutin_special' ||
+      this.phase === 'cutin_helm' ||
+      this.phase === 'unmask_act' ||
+      this.phase === 'defeat_wait' ||
+      this.phase === 'defeat_panel' ||
+      this.phase === 'ending_b_asep_counter' ||
+      this.phase === 'ending_b_phase3_dialogue' ||
+      this.phase === 'ending_b_finisher_prompt' ||
+      this.phase === 'climax';
+
+    if (inDuel && this.asepActor && this.raphaelActor) {
+      const mid = (this.asepActor.x + this.raphaelActor.x) / 2;
+      this.camera.follow(mid, 'right', 860, dt);
+    } else {
+      this.camera.follow(455, 'right', 860, dt);
+    }
+  }
+
+  // ------------------------------------------------------------------ duel FX
+
+  private handleFx(fx: DuelFx): void {
+    switch (fx.type) {
+      case 'swing': {
+        this.audio.playSlash();
+        const x = fx.x;
+        const d = fx.dir;
+        if (fx.step === 1) {
+          // Horizontal waist slash crescent
+          this.spawnArcSlash(x + d * 12, 196, 30, 14, -0.95, 0.75, '#fff7d6', '#ffffff', 4, d, 0.19);
+          this.spawnDust(x - d * 6, 220, -d, 3, '#cfc3b0');
+        } else if (fx.step === 2) {
+          // Upward backhand crescent
+          this.spawnArcSlash(x + d * 12, 194, 30, 22, 0.85, -1.15, '#fff7d6', '#ffffff', 4.5, d, 0.2);
+          this.spawnDust(x + d * 6, 220, -d, 3, '#cfc3b0');
+        } else {
+          // Combo 3: Heavy overhead cleave
+          this.spawnArcSlash(x + d * 16, 194, 38, 30, -1.6, 0.75, '#ffd875', '#ffffff', 7.5, d, 0.26);
+          this.spawnDust(x + d * 24, 220, d, 7, '#e2d7c5');
+          this.spawnGroundCrack(x + d * 28, 221, 30, '#ffd875', 1.4);
+          this.camera.kick(d * 4, 2);
+        }
+        break;
+      }
+
+      case 'riposte': {
+        // Blasphemous auto-riposte counter-slash
+        const x = fx.x;
+        const d = fx.dir;
+        this.audio.playSlash();
+        this.audio.playHeavyImpact();
+        this.spawnArcSlash(x + d * 16, 192, 42, 26, -1.25, 0.95, '#ffd875', '#ffffff', 8, d, 0.28);
+        this.spawnDirectionalSparks(x + d * 22, 194, d, '#ffe89c', 22);
+        this.spawnDust(x + d * 8, 220, -d, 6, '#e8dcc8');
+        this.spawnRing(x + d * 22, 194, 6, 38, '#fff3c4', 2.5, 0.26);
+        this.camera.kick(d * 7, -1);
+        this.camera.shake(6, 0.28);
+        this.hitStopTimer = Math.max(this.hitStopTimer, 0.12);
+        this.pushText(x + d * 18, 152, 'BALAS!', '#ffe08a', 11);
+        break;
+      }
+
+      case 'special_dash': {
+        this.audio.playPortalStep();
+        this.audio.playSlash();
+        this.spawnDust(fx.fromX, 220, -fx.dir, 8, '#cfd8ff');
+        this.spawnSlash(fx.fromX, 196, fx.toX, 194, '#9ec8ff', 3);
+        if (fx.armorBreak) {
+          this.audio.playHelmetClang();
+          this.spawnRing(fx.toX + fx.dir * 20, 192, 6, 44, '#ffd875', 3, 0.28);
+          this.pushText(fx.toX + fx.dir * 16, 148, 'ARMOR BREAK!', '#ffd875', 11);
+        }
+        break;
+      }
+
+      case 'special_hit': {
+        const { hitNum, x, dir, damage } = fx;
+        this.audio.playSlash();
+        this.audio.playSwordClash();
+        const isGold = hitNum % 2 === 0;
+        const arcColor = isGold ? '#ffd875' : '#7ec4ff';
+        const angles: [number, number][] = [
+          [-1.0, 0.8],
+          [0.9, -1.2],
+          [-1.3, 0.9],
+          [1.1, -1.3],
+          [-0.4, 0.4]
+        ];
+        const [a0, a1] = angles[(hitNum - 1) % angles.length];
+        this.spawnArcSlash(x - dir * 8, 192, 36 + hitNum * 2, 20 + (hitNum % 2) * 8, a0, a1, arcColor, '#ffffff', 6.5, dir, 0.22);
+        this.spawnDirectionalSparks(x, 192, dir, arcColor, 14);
+        this.pushText(x + (hitNum % 2 === 0 ? 10 : -10), 162 - hitNum * 4, `-${damage}`, arcColor, 10);
+        this.pushText(x - dir * 18, 146, `${hitNum} HIT!`, '#ffffff', 9);
+        this.hitStopTimer = 0.038;
+        this.camera.kick(dir * 3.5, hitNum % 2 === 0 ? -1.5 : 1.5);
+        this.camera.shake(3.5, 0.14);
+        break;
+      }
+
+      case 'special_finisher': {
+        const { x, hitX, dir, damage } = fx;
+        this.audio.playSlash();
+        this.audio.playHeavyImpact();
+        this.audio.playSwordClash();
+        this.spawnArcSlash(hitX - dir * 6, 190, 52, 34, -1.55, 0.95, '#ffd875', '#ffffff', 11, dir, 0.36);
+        this.spawnArcSlash(hitX - dir * 4, 192, 42, 26, -1.3, 0.8, '#7ec4ff', '#ffffff', 6, dir, 0.3);
+        this.spawnDirectionalSparks(hitX, 192, dir, '#ffd875', 46);
+        this.spawnDust(hitX, 220, dir, 12, '#f0e4d0');
+        this.spawnDust(x, 220, -dir, 6, '#cfd8ff');
+        this.spawnRing(hitX, 192, 8, 60, '#fff3c4', 4, 0.36);
+        this.spawnGroundCrack(hitX, 221, 56, '#ffd875', 2.4);
+        this.pushText(hitX, 150, `-${damage}!!`, '#ffe08a', 13);
+
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#fff7e0';
+        this.vfx.flashAlpha = 0.88;
+        this.vfx.flashColor = '#fff7d6';
+        this.hitStopTimer = 0.2;
+        this.camera.pulseZoom(1.14, 0.3);
+        this.camera.kick(dir * 10, 3);
+        this.camera.shake(9.5, 0.45);
+        break;
+      }
+
+      case 'tekad_buff_start': {
+        this.audio.playQteSuccess();
+        this.spawnRing(fx.x, 196, 6, 42, '#7ec4ff', 2.5, 0.32);
+        this.popBanner('TEKAD MEMBARA! (6 DETIK)', 'gold');
+        break;
+      }
+
+      case 'hit_raphael': {
+        if (fx.heavy) {
+          this.audio.playHeavyImpact();
+        } else {
+          this.audio.playSwordClash();
+        }
+        this.spawnDirectionalSparks(fx.x, 196, fx.dir, '#ffd875', fx.heavy ? 20 : 10);
+        this.pushText(fx.x, 168, `-${fx.damage}`, fx.heavy ? '#ffe08a' : '#ffffff', fx.heavy ? 11 : 9);
+        this.hitStopTimer = Math.max(this.hitStopTimer, fx.heavy ? 0.1 : 0.05);
+        this.camera.kick(fx.dir * (fx.heavy ? 5 : 2), 0);
+        this.camera.shake(fx.heavy ? 5 : 2, 0.18);
+        if (fx.heavy) {
+          this.vfx.impactFlashFrames = Math.max(this.vfx.impactFlashFrames, 1);
+          this.vfx.impactFlashColor = '#fff7e0';
+          this.spawnRing(fx.x, 196, 4, 28, '#ffd875', 2, 0.22);
+        }
+        this.vfx.flashAlpha = Math.max(this.vfx.flashAlpha, fx.heavy ? 0.28 : 0.1);
+        this.vfx.flashColor = '#fff7d6';
+        break;
+      }
+
+      case 'hit_asep': {
+        this.audio.playHeavyImpact();
+        this.spawnDirectionalSparks(fx.x, 196, fx.dir, '#ff595e', 16);
+        this.spawnDust(fx.x, 220, fx.dir, 5, '#d4c9b8');
+        this.pushText(fx.x, 168, `-${fx.damage}`, '#ff8a7a', 10);
+        this.vfx.flashAlpha = 0.48;
+        this.vfx.flashColor = '#ff7373';
+        this.hitStopTimer = Math.max(this.hitStopTimer, 0.09);
+        this.camera.kick(fx.dir * 6, 1);
+        this.camera.shake(5.5, 0.26);
+        break;
+      }
+
+      case 'asep_critical_1hp': {
+        this.audio.playHeartbeat();
+        this.heartbeatTimer = 0.85;
+        this.vfx.criticalPulse = 1;
+        this.pushText(fx.x, 152, 'BERTAHAN!', '#ff6b78', 11);
+        break;
+      }
+
+      case 'parry': {
+        this.audio.playSwordClash();
+        this.audio.playQteSuccess();
+        this.spawnSparks(fx.x, 192, '#ffe9a8', 30);
+        this.spawnRing(fx.x, 192, 5, 44, '#fff7d6', 3, 0.28);
+        this.spawnSlash(fx.x - 20, 176, fx.x + 20, 208, '#ffffff', 3);
+        this.spawnSlash(fx.x + 20, 176, fx.x - 20, 208, '#ffe89c', 2);
+        this.pushText(fx.x, 160, 'PARRY!', '#ffe08a', 12);
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ffffff';
+        this.vfx.flashAlpha = 0.65;
+        this.vfx.flashColor = '#fff7d6';
+        this.hitStopTimer = 0.18;
+        this.camera.pulseZoom(1.09, 0.24);
+        this.camera.shake(6.5, 0.3);
+        this.flags.qteSuccessCount += 1;
+        break;
+      }
+
+      case 'evade':
+        this.pushText(fx.x, 168, 'LUPUT', '#9ec8ff', 9);
+        this.spawnRing(fx.x, 198, 4, 24, '#9ec8ff', 1.5, 0.2);
+        break;
+
+      case 'dash':
+        this.audio.playPortalStep();
+        this.spawnDust(fx.x, 220, -fx.dir, 5, '#cfd8ff');
+        this.spawnAfterimage(this.asepActor, '#5e7fd4', 0.55, 0.18);
+        break;
+
+      case 'windup':
+        this.audio.playQtePrompt();
+        if (fx.lunge) {
+          this.spawnDust(this.duel.raphael.x, 220, -this.duel.raphael.facing, 4, '#a61c2c');
+        }
+        break;
+
+      case 'strike': {
+        this.audio.playSlash();
+        const d = fx.dir;
+        const x = fx.x;
+        if (fx.kind === 'p1_cleave') {
+          // Phase 1: Clean, noble silver-gold long cleave
+          this.spawnArcSlash(x + d * 14, 192, 42, 24, -1.3, 0.8, '#e8c47a', '#ffffff', 5.5, d, 0.24);
+          this.spawnDust(x + d * 18, 220, d, 4, '#d4c9b8');
+        } else if (fx.kind === 'p2_combo1') {
+          // Phase 2 Dark Knight: Thick crimson-black horizontal cleave
+          this.spawnArcSlash(x + d * 16, 194, 44, 22, -1.1, 0.85, '#c9182b', '#ffd6db', 7.5, d, 0.25);
+          this.spawnDirectionalSparks(x + d * 24, 194, d, '#ff4d5a', 10);
+        } else if (fx.kind === 'p2_combo2') {
+          // Phase 2 Dark Knight: Upward brutal backhand
+          this.spawnArcSlash(x + d * 16, 192, 42, 26, 0.9, -1.25, '#b01224', '#ffd6db', 7.5, d, 0.25);
+          this.spawnDirectionalSparks(x + d * 24, 190, d, '#ff4d5a', 10);
+        } else if (fx.kind === 'p2_slam') {
+          // Phase 2 Dark Knight: Heavy overhead slam cracking the marble floor
+          this.audio.playHeavyImpact();
+          this.spawnArcSlash(x + d * 18, 192, 46, 34, -1.65, 0.85, '#9e0b1c', '#ff9aa2', 9, d, 0.3);
+          this.spawnGroundCrack(x + d * 32, 221, 44, '#d92638', 2.0);
+          this.spawnDust(x + d * 30, 220, d, 9, '#7a2c36');
+          this.spawnDirectionalSparks(x + d * 32, 214, d, '#ff4d5a', 16);
+          this.camera.kick(d * 4, 4);
+          this.camera.shake(6, 0.28);
+        } else if (fx.kind === 'p3_leap') {
+          // Phase 3: Airborne leap-slam cracking the Balairung marble
+          this.audio.playHeavyImpact();
+          this.spawnArcSlash(x + d * 20, 190, 50, 36, -1.65, 0.9, '#8c0818', '#ffb3ba', 10.5, d, 0.34);
+          this.spawnGroundCrack(x + d * 36, 221, 52, '#ff2b40', 2.4);
+          this.spawnDust(x + d * 34, 220, d, 11, '#7a2c36');
+          this.spawnRing(x + d * 34, 212, 8, 52, '#ff3b4a', 3, 0.32);
+          this.spawnDirectionalSparks(x + d * 34, 214, d, '#ff4d5a', 20);
+          this.camera.kick(d * 6, 5);
+          this.camera.shake(7.5, 0.34);
+        } else if (fx.kind === 'p3_frenzy') {
+          // Phase 3: Wild close-range multi-slash frenzy
+          this.spawnArcSlash(x + d * 16, 192, 44, 26, -1.35, 0.95, '#b81024', '#ffd6db', 8, d, 0.24);
+          this.spawnDirectionalSparks(x + d * 24, 192, d, '#ff4d5a', 14);
+          this.camera.kick(d * 3.5, 0);
+        } else {
+          // p2_lunge: Crimson Thrust
+          this.spawnSlash(x - d * 10, 196, x + d * 64, 194, '#d92638', 6);
+          this.spawnSlash(x - d * 4, 196, x + d * 58, 194, '#ffd6db', 2);
+          this.spawnDust(x, 220, -d, 7, '#6e1e29');
+          this.camera.kick(d * 5, 0);
+        }
+        break;
+      }
+
+      case 'resolve_ready':
+        this.audio.playQteSuccess();
+        this.popBanner('JURUS SIAP! [U]', 'gold');
+        break;
+    }
+  }
+
+  // ------------------------------------------------------------------ HUD
+
+  private setHudVisible(visible: boolean): void {
+    this.els.duel.root.hidden = !visible;
+  }
+
+  private invalidateHudCache(): void {
+    this.lastAsepHp = -1;
+    this.lastRaphaelHp = -1;
+    this.lastResolve = -1;
+    this.lastResolveReady = false;
+    this.lastPhaseLabel = '';
+  }
+
+  private updateHud(): void {
+    const hud = this.els.duel;
+    const a = this.duel.asep;
+    const r = this.duel.raphael;
+
+    const asepHp = Math.round((a.hp / ASEP_MAX_HP) * 100);
+    if (asepHp !== this.lastAsepHp) {
+      this.lastAsepHp = asepHp;
+      hud.asepHpFill.style.width = `${asepHp}%`;
+      hud.asepHpFill.classList.toggle('is-low', asepHp <= 30);
+    }
+
+    const raphMax = this.duel.phase === 3 ? RAPHAEL_P3_MAX_HP : RAPHAEL_MAX_HP;
+    const raphaelHp = Math.round((r.hp / raphMax) * 100);
+    if (raphaelHp !== this.lastRaphaelHp) {
+      this.lastRaphaelHp = raphaelHp;
+      hud.raphaelHpFill.style.width = `${raphaelHp}%`;
+    }
+
+    const resolve = Math.round((a.resolve / RESOLVE_MAX) * 100);
+    const ready = this.duel.resolveReady;
+    if (resolve !== this.lastResolve || ready !== this.lastResolveReady) {
+      this.lastResolve = resolve;
+      this.lastResolveReady = ready;
+      hud.resolveFill.style.width = `${resolve}%`;
+      hud.resolveLabel.textContent = ready ? 'JURUS SIAP! [U/E]' : `JURUS ${resolve}%`;
+      hud.resolveLabel.classList.toggle('is-ready', ready);
+      hud.resolveFill.classList.toggle('is-ready', ready);
+      hud.specialButton.textContent = ready ? 'JURUS!' : `JURUS ${resolve}%`;
+      hud.specialButton.classList.toggle('is-ready', ready);
+      hud.specialButton.classList.toggle('is-charging', !ready);
+    }
+
+    const buffSec = a.buffTimer > 0 ? Math.ceil(a.buffTimer) : 0;
+    const baseLabel = this.duel.phase === 1 ? 'FASE 1' : this.duel.phase === 2 ? 'FASE 2' : 'FASE 3';
+    const label = buffSec > 0 ? `${baseLabel} • TEKAD ${buffSec}s` : baseLabel;
+    if (label !== this.lastPhaseLabel) {
+      this.lastPhaseLabel = label;
+      hud.phaseLabel.textContent = label;
+      hud.root.dataset.phase = String(this.duel.phase);
+    }
+  }
+
+  private popBanner(text: string, kind: 'big' | 'gold' | 'miss'): void {
+    const banner = this.els.duel.banner;
+    banner.textContent = text;
+    banner.className = '';
+    void banner.offsetWidth;
+    banner.className = `is-show is-${kind}`;
+    this.bannerTimer = kind === 'big' ? 1.2 : 0.9;
+  }
+
+  private updateBanner(dt: number): void {
+    if (this.bannerTimer <= 0) {
+      return;
+    }
+    this.bannerTimer -= dt;
+    if (this.bannerTimer <= 0) {
+      this.els.duel.banner.className = '';
+    }
+  }
+
+  // ------------------------------------------------------------------ cut-in & CG
+
+  private showCutIn(spec: CutInSpec): void {
+    const c = this.els.cutin;
+    c.portrait.src = this.assets.getCgUrl(spec.cg);
+    c.title.textContent = spec.title;
+    c.shout.textContent = spec.shout;
+    c.overlay.dataset.side = spec.side;
+    c.overlay.dataset.theme = spec.theme;
+    c.overlay.hidden = false;
+    c.overlay.classList.remove('is-active');
+    void c.overlay.offsetWidth;
+    c.overlay.classList.add('is-active');
+    this.callbacks.onCgShown?.(spec.cg);
+  }
+
+  private hideCutIn(): void {
+    this.els.cutin.overlay.classList.remove('is-active');
+    this.els.cutin.overlay.hidden = true;
+  }
+
+  private showCg(ending: EndingId): void {
+    const cg = this.els.cg;
+    const isA = ending === 'ending_a';
+    cg.overlay.dataset.cg = isA ? 'a' : 'b';
+    cg.imgA.src = this.assets.getCgUrl(isA ? 'ending_a' : 'ending_b');
+    cg.imgB.hidden = true;
+    cg.imgB.removeAttribute('src');
+    cg.tag.textContent = isA ? 'AKHIR 1 / 2' : 'AKHIR 2 / 2';
+    cg.title.textContent = isA ? 'Pergi Tanpa Pamit' : 'Menang yang Percuma';
+    cg.overlay.hidden = false;
+    cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
+    void cg.overlay.offsetWidth;
+    cg.overlay.classList.add('is-active');
+    this.cgShown = true;
+    this.cgFadeOutTimer = 0;
+    this.phaseTimer = 0;
+    this.callbacks.onCgShown?.(isA ? 'ending_a' : 'ending_b');
+  }
+
+  private hideCg(): void {
+    this.els.cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
+    this.els.cg.overlay.hidden = true;
+    this.cgShown = false;
+    this.cgFadeOutTimer = 0;
+  }
+
+  private skipCg(): void {
+    if (this.phase === 'ending_a_cg' && this.cgShown && this.phaseTimer > 1.4) {
+      this.finishCg();
+    }
+  }
+
+  private finishCg(): void {
+    if (this.phase !== 'ending_a_cg') {
+      return;
+    }
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    this.phase = 'ending_a_hill_dialogue';
+    this.dialogue.start(getEndingAHillLines(this.flags), () => this.startEndingACinematicCrawl());
+  }
+
+  private showEndingAHugPanel(): void {
+    const { overlay, img } = this.els.endingAHug;
+    img.src = this.assets.getCgUrl('ending_a_hug');
+    overlay.hidden = false;
+    overlay.classList.remove('is-active');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-active');
+    this.camera.shake(2.0, 0.22);
+    this.callbacks.onCgShown?.('ending_a_hug');
+  }
+
+  private hideEndingAHugPanel(): void {
+    const { overlay, subtitle, speaker, text } = this.els.endingAHug;
+    overlay.classList.remove('is-active');
+    overlay.hidden = true;
+    subtitle.classList.remove('is-visible');
+    subtitle.hidden = true;
+    speaker.textContent = '';
+    text.textContent = '';
+  }
+
+  private setEndingASubtitle(speakerName: string | null, lineText?: string): void {
+    const { subtitle, speaker, text } = this.els.endingAHug;
+    if (!speakerName || !lineText) {
+      subtitle.classList.remove('is-visible');
+      return;
+    }
+    speaker.textContent = speakerName;
+    text.textContent = lineText;
+    subtitle.hidden = false;
+    subtitle.classList.remove('is-visible');
+    void subtitle.offsetWidth;
+    subtitle.classList.add('is-visible');
+  }
+
+  // ------------------------------------------------------------------ endings
+
+  private openFinalChoiceDialogue(): void {
+    this.phase = 'final_choice_dialogue';
+    this.endingAFromDefeat = false;
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.asepActor.x = FINAL_ASEP_X;
+    this.asepActor.pose = 'idle';
+    this.asepActor.facing = 'right';
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.raphaelActor.glint = undefined;
+    this.raphaelActor.flash = 0;
+    this.surniActor.x = SURNI_CLIMAX_X;
+    this.surniActor.facing = 'left';
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.vfx.speedlinesAlpha = 0.15;
+
+    this.dialogue.start(
+      getBattleFinalChoiceLines(this.flags, (ending) => {
+        if (ending === 'ending_a') {
+          this.startEndingA();
+        } else {
+          this.startEndingB();
+        }
+      }),
+      () => {
+        // Choice callback takes over flow.
+      }
+    );
+  }
+
+  private startEndingA(): void {
+    this.callbacks.onEnterEndingMode();
+    this.callbacks.onDuelActiveChange(false);
+    this.setHudVisible(false);
+    this.vfx.speedlinesAlpha = 0;
+    this.audio.playBgm('ending_a');
+    if (!this.endingAFromDefeat && !this.vfx.props.some((p) => p.kind === 'asep_golok')) {
+      this.audio.playHelmetClang();
+      this.spawnProp('asep_golok', this.asepActor.x + 12, 206, 18, -60, 7);
+    }
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    if (!this.endingAFromDefeat) {
+      this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    }
+    this.phase = 'ending_a_balairung';
+    this.applyDialogueAliveState();
+
+    this.dialogue.start(getEndingABalairungLines(), () => {
+      this.phase = 'ending_a_depart';
+      this.phaseTimer = 0;
+      this.departZoomTriggered = false;
+      this.departPanelShown = false;
+      this.departTransitionStarted = false;
+      this.departSubtitleStep = 0;
+      this.departRaphaelRiseDustDone = false;
+      this.departSurniKneelDustDone = false;
+      this.departRaphaelSwordDropped = false;
+      this.departFootstepTimer = 0;
+
+      this.departFromAsepX = this.asepActor.x;
+      this.departFromSurniX = this.surniActor.x;
+      this.departFromRaphaelX = this.raphaelActor.x;
+
+      this.departAsepStartX = this.endingAFromDefeat
+        ? Math.min(FINAL_ASEP_X, Math.max(300, this.asepActor.x))
+        : this.asepActor.x;
+      this.departAsepPauseX = this.departAsepStartX - 115;
+      this.departAsepExitX = Math.max(85, this.departAsepStartX - 255);
+      this.departSurniKneelX = Math.max(this.departAsepStartX + 48, 468);
+      this.departRaphaelStartX = this.endingAFromDefeat
+        ? Math.max(this.departSurniKneelX + 34, this.raphaelActor.x)
+        : this.raphaelActor.x;
+      this.departCamFocusX = 475;
+
+      this.surniActor.hidden = false;
+      this.asepActor.alpha = 1;
+      this.raphaelActor.darkAura = false;
+      if (this.endingAFromDefeat) {
+        this.flags.raphaelUnmasked = true;
+        this.raphaelActor.pose = 'unmasked';
+      }
+      this.hideEndingAHugPanel();
+    });
+  }
+
+  private updateEndingADepart(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_A_DEPART_TIME);
+
+    // --------------------------------------------------------- Camera framing glide
+    // Keeps all 3 actors centered early, shifts left so Asep walks clearly in the left half
+    // while the straight split-screen hug illustration occupies the right half, then holds steady.
+    if (t < 3.2) {
+      this.departCamFocusX = 475;
+    } else if (t < 5.6) {
+      const camP = this.easeInOutSine((t - 3.2) / 2.4);
+      this.departCamFocusX = 475 + (355 - 475) * camP;
+    } else if (t < 11.4) {
+      const trackP = (t - 5.6) / 5.8;
+      this.departCamFocusX = 355 + (318 - 355) * this.easeInOutSine(trackP);
+    } else {
+      this.departCamFocusX = 318;
+    }
+
+    // --------------------------------------------------------- Asep (Live on left side)
+    this.asepActor.pose = 'idle';
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+
+    if (t < 0.9) {
+      this.asepActor.facing = 'right';
+      this.asepActor.x = this.departFromAsepX;
+      this.asepActor.alpha = 1;
+      if (this.endingAFromDefeat) {
+        const riseP = Math.min(1, t / 0.8);
+        this.asepActor.anim = {
+          sheet: 'asep_down',
+          frame: Math.max(0, 4 - Math.floor(riseP * 5)),
+          frameWidth: 64,
+          frameHeight: 64
+        };
+      } else {
+        this.asepActor.anim = {
+          sheet: 'asep_unarmed_idle',
+          frame: Math.floor(this.elapsed * 3.8) % 4,
+          frameWidth: 64,
+          frameHeight: 64
+        };
+      }
+    } else if (t < 4.4) {
+      if (!this.departZoomTriggered) {
+        this.departZoomTriggered = true;
+        this.camera.pulseZoom(1.04, 2.0);
+      }
+      const walkP = (t - 0.9) / 3.5;
+      const walkEase = this.easeInOutSine(walkP);
+      this.asepActor.x = this.departFromAsepX + (this.departAsepPauseX - this.departFromAsepX) * walkEase;
+      this.asepActor.facing = 'left';
+      this.asepActor.alpha = 1;
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_walk',
+        frame: Math.floor((t - 0.9) * 4.8) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.departFootstepTimer += dt;
+      if (this.departFootstepTimer >= 0.55) {
+        this.departFootstepTimer = 0;
+        this.spawnDust(this.asepActor.x + 5, 226, 1, 2, '#cfc3b0');
+      }
+    } else if (t < 6.1) {
+      // Emotional pause mid-step: shoulders slump, glances painfully over shoulder, then bows head
+      const pauseP = (t - 4.4) / 1.7;
+      this.asepActor.x = this.departAsepPauseX;
+      this.asepActor.facing = 'left';
+      this.asepActor.alpha = 1;
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_pause',
+        frame: Math.min(5, Math.floor(pauseP * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else if (t < 11.4) {
+      const walk2P = (t - 6.1) / 5.3;
+      const walk2Ease = this.easeInOutSine(walk2P);
+      this.asepActor.x = this.departAsepPauseX + (this.departAsepExitX - this.departAsepPauseX) * walk2Ease;
+      this.asepActor.facing = 'left';
+      this.asepActor.alpha = t >= 9.7 ? Math.max(0, 1 - (t - 9.7) / 1.6) : 1;
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_walk',
+        frame: Math.floor((t - 6.1) * 4.4) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.departFootstepTimer += dt;
+      if (this.departFootstepTimer >= 0.6 && (this.asepActor.alpha ?? 1) > 0.35) {
+        this.departFootstepTimer = 0;
+        this.spawnDust(this.asepActor.x + 5, 226, 1, 2, '#cfc3b0');
+      }
+    } else {
+      this.asepActor.x = this.departAsepExitX;
+      this.asepActor.facing = 'left';
+      this.asepActor.alpha = 0;
+    }
+
+    // --------------------------------------------------------- Surni (Runs, reaches out, drops to knees, weeps)
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+    this.surniActor.facing = 'left';
+
+    if (t < 0.95) {
+      this.surniActor.hidden = false;
+      this.surniActor.x = this.departFromSurniX;
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else if (t < 2.05) {
+      const runP = (t - 0.95) / 1.1;
+      const runEase = this.easeInOutSine(runP);
+      this.surniActor.hidden = false;
+      this.surniActor.x = this.departFromSurniX + (this.departSurniKneelX - this.departFromSurniX) * runEase;
+      this.surniActor.anim = {
+        sheet: 'surni_run',
+        frame: Math.floor((t - 0.95) * 8.5) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else if (t < 3.35) {
+      const kneelP = (t - 2.05) / 1.3;
+      this.surniActor.hidden = false;
+      this.surniActor.x = this.departSurniKneelX;
+      this.surniActor.anim = {
+        sheet: 'surni_kneel_cry',
+        frame: Math.min(4, Math.floor(kneelP * 5)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      if (!this.departSurniKneelDustDone && t >= 2.75) {
+        this.departSurniKneelDustDone = true;
+        this.spawnDust(this.surniActor.x, 226, -1, 4, '#dfd6c8');
+      }
+    } else if (t < 4.45) {
+      this.surniActor.hidden = false;
+      this.surniActor.x = this.departSurniKneelX;
+      this.surniActor.anim = {
+        sheet: 'surni_kneel_cry',
+        frame: 5 + (Math.floor((t - 3.35) * 3.0) % 3),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else {
+      // Zero-pixel handoff into dual-character raphael_surni_hug sheet
+      this.surniActor.hidden = true;
+    }
+
+    // --------------------------------------------------------- Raphael (Severely injured, UNARMED, limps, kneels & hugs Surni)
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.pose = 'unmasked';
+
+    if (this.endingAFromDefeat && !this.departRaphaelSwordDropped && t >= 0.2) {
+      this.departRaphaelSwordDropped = true;
+      if (!this.vfx.props.some((prop) => prop.kind === 'raphael_sword')) {
+        this.audio.playHelmetClang();
+        this.spawnProp('raphael_sword', this.departFromRaphaelX + 18, 202, 28, -70, 8);
+      }
+    }
+
+    if (t < 1.15) {
+      this.raphaelActor.x = this.departFromRaphaelX;
+      this.raphaelActor.facing = 'left';
+      if (this.endingAFromDefeat) {
+        this.raphaelActor.anim = {
+          sheet: 'raphael_unarmed_rise',
+          frame: 7,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      } else {
+        this.raphaelActor.anim = {
+          sheet: 'raphael_p2_down',
+          frame: 4,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      }
+    } else if (t < 2.95) {
+      this.raphaelActor.facing = 'left';
+      if (this.endingAFromDefeat) {
+        this.raphaelActor.x = this.departRaphaelStartX;
+        this.raphaelActor.anim = {
+          sheet: 'raphael_unarmed_rise',
+          frame: 6 + (Math.floor(t * 2) % 2),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      } else {
+        const riseP = (t - 1.15) / 1.8;
+        this.raphaelActor.x = this.departFromRaphaelX;
+        this.raphaelActor.anim = {
+          sheet: 'raphael_unarmed_rise',
+          frame: Math.min(7, Math.floor(riseP * 8)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        if (!this.departRaphaelRiseDustDone && t >= 1.9) {
+          this.departRaphaelRiseDustDone = true;
+          this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
+        }
+      }
+    } else if (t < 4.45) {
+      const limpP = (t - 2.95) / 1.5;
+      const limpEase = this.easeInOutSine(limpP);
+      const fromX = this.endingAFromDefeat ? this.departRaphaelStartX : this.departFromRaphaelX;
+      const targetX = this.departSurniKneelX + 18;
+      this.raphaelActor.x = fromX + (targetX - fromX) * limpEase;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.anim = {
+        sheet: 'raphael_injured_walk',
+        frame: Math.floor((t - 2.95) * 5.0) % 6,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else if (t < 5.85) {
+      const hugInP = (t - 4.45) / 1.4;
+      this.raphaelActor.x = this.departSurniKneelX + 7;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.anim = {
+        sheet: 'raphael_surni_hug',
+        frame: Math.min(5, Math.floor(hugInP * 6)),
+        frameWidth: 96,
+        frameHeight: 64
+      };
+    } else {
+      this.raphaelActor.x = this.departSurniKneelX + 7;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.anim = {
+        sheet: 'raphael_surni_hug',
+        frame: 6 + (Math.floor((t - 5.85) * 3.2) % 6),
+        frameWidth: 96,
+        frameHeight: 64
+      };
+    }
+
+    // --------------------------------------------------------- Split-Screen Insert & Whispered Subtitles
+    if (!this.departPanelShown && t >= 5.15) {
+      this.departPanelShown = true;
+      this.showEndingAHugPanel();
+    }
+
+    const subs = getEndingADepartSubtitles(this.flags);
+    if (this.departSubtitleStep === 0 && t >= 5.65) {
+      this.departSubtitleStep = 1;
+      this.setEndingASubtitle('Putri Surni', subs.surniLine);
+    } else if (this.departSubtitleStep === 1 && t >= 8.45) {
+      this.departSubtitleStep = 2;
+      this.setEndingASubtitle(null);
+    } else if (this.departSubtitleStep === 2 && t >= 8.8) {
+      this.departSubtitleStep = 3;
+      this.setEndingASubtitle('Asep', subs.asepLine);
+    } else if (this.departSubtitleStep === 3 && t >= 11.55) {
+      this.departSubtitleStep = 4;
+      this.setEndingASubtitle(null);
+    }
+
+    if (p >= 1 && !this.departTransitionStarted) {
+      this.departTransitionStarted = true;
+      this.transition.start(
+        () => {
+          this.hideEndingAHugPanel();
+          this.surniActor.hidden = false;
+          this.asepActor.alpha = undefined;
+          this.vfx.customScene = 'ending_a_pan';
+          this.vfx.endingAPanProgress = 0;
+          this.vfx.actorOverrides = [];
+          this.phase = 'ending_a_cg';
+          this.phaseTimer = 0;
+          this.audio.playWeddingBell();
+          this.showCg('ending_a');
+        },
+        { fadeOut: 0.95, hold: 0.35, fadeIn: 1.0 }
+      );
+    }
+  }
+
+  private startEndingB(): void {
+    this.callbacks.onEnterEndingMode();
+    this.callbacks.onDuelActiveChange(false);
+    this.setHudVisible(false);
+    this.vfx.speedlinesAlpha = 0.65;
+    this.phase = 'ending_b_clash_dialogue';
+
+    this.dialogue.start(getEndingBClashLines(), () => {
+      this.phase = 'ending_b_strike';
+      this.phaseTimer = 0;
+      this.endingBFromAsepX = this.asepActor.x;
+      this.endingBFromSurniX = this.surniActor.x;
+      this.endingBGolokDropped = false;
+      this.endingBLandingDustDone = false;
+      this.camera.pulseZoom(1.06, 0.8);
+    });
+  }
+
+  private updateEndingBStrike(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_B_STRIKE_TIME);
+
+    // Keep defeated Raphael resting flat on the marble throughout the strike
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+
+    // Smooth swinging-arm sprint for Asep, then raising sword high overhead & cleaving down in the final 34%
+    const asepEase = this.easeInOutSine(p);
+    this.asepActor.x = this.endingBFromAsepX + (454 - this.endingBFromAsepX) * asepEase;
+    this.asepActor.facing = 'right';
+    if (p < 0.66) {
+      this.applyCutsceneRun(this.asepActor, dt, 14, 0, '#e2d7c5', 'sprint_swing');
+    } else {
+      const atkP = (p - 0.66) / 0.34;
+      this.asepActor.lean = 0;
+      this.asepActor.yOffset = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.anim = {
+        sheet: 'asep_atk3',
+        frame: Math.min(4, Math.floor(atkP * 5)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    // Surni runs smoothly into the center to intercept the blow with arms flung wide
+    const surniP = Math.max(0, Math.min(1, (this.phaseTimer - 0.12) / (ENDING_B_STRIKE_TIME - 0.12)));
+    const surniEase = this.easeInOutSine(surniP);
+    this.surniActor.x = this.endingBFromSurniX + (472 - this.endingBFromSurniX) * surniEase;
+    this.surniActor.facing = 'left';
+    if (surniP > 0) {
+      this.surniActor.yOffset = 0;
+      this.surniActor.lean = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.anim = {
+        sheet: 'surni_intercept',
+        frame: Math.min(5, Math.floor(surniP * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    if (p >= 1) {
+      // Fatal tragic clash: crisp impact flash & abrupt BGM silence!
+      this.audio.stopBgm();
+      this.audio.playSlash();
+      this.audio.playHeavyImpact();
+      this.spawnArcSlash(468, 192, 42, 28, -1.25, 0.85, '#ff4d5a', '#ffffff', 8, 1, 0.34);
+      this.spawnRing(470, 192, 6, 46, '#ff9aa2', 3, 0.32);
+      this.spawnSparks(470, 192, '#ff7373', 28);
+      this.vfx.impactFlashFrames = 2;
+      this.vfx.impactFlashColor = '#ffffff';
+      this.vfx.flashAlpha = 0.85;
+      this.vfx.flashColor = '#14080e';
+      this.vfx.speedlinesAlpha = 0;
+      this.hitStopTimer = 0.2;
+      this.camera.shake(6.5, 0.4);
+
+      this.raphaelActor.x = 530;
+      this.raphaelActor.yOffset = 0;
+      this.raphaelActor.lean = 0;
+      this.raphaelActor.scaleX = 1;
+      this.raphaelActor.scaleY = 1;
+      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      this.asepActor.yOffset = 0;
+      this.asepActor.lean = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.anim = { sheet: 'asep_atk3', frame: 4, frameWidth: 64, frameHeight: 64 };
+      this.surniActor.yOffset = 0;
+      this.surniActor.lean = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.anim = { sheet: 'surni_down', frame: 0, frameWidth: 64, frameHeight: 64 };
+
+      this.phase = 'ending_b_collapse';
+      this.phaseTimer = 0;
+    }
+  }
+
+  private updateEndingBCollapse(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_B_COLLAPSE_TIME);
+    const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.95));
+
+    // Keep defeated Raphael resting flat on the marble throughout collapse
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+
+    // Surni collapses tragically onto the marble floor in total silence
+    this.surniActor.x = 472 + 10 * fallEase;
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+    this.surniActor.anim = {
+      sheet: 'surni_down',
+      frame: Math.min(5, Math.floor(fallEase * 6)),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.endingBLandingDustDone && this.phaseTimer >= 0.62) {
+      this.endingBLandingDustDone = true;
+      this.spawnDust(this.surniActor.x, 228, 1, 5, '#d4c9b8');
+      this.spawnDirectionalSparks(this.surniActor.x, 218, 1, '#a81828', 6);
+    }
+
+    // Asep holds slash follow-through briefly, then recoils in horrified shock as his golok slips
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    if (this.phaseTimer < 0.35) {
+      this.asepActor.anim = { sheet: 'asep_atk3', frame: 5, frameWidth: 64, frameHeight: 64 };
+    } else if (this.phaseTimer < 0.75) {
+      const recoilF = this.phaseTimer < 0.55 ? 0 : 1;
+      this.asepActor.anim = { sheet: 'asep_hurt', frame: recoilF, frameWidth: 64, frameHeight: 64 };
+    } else {
+      this.asepActor.anim = { sheet: 'asep_kneel', frame: 0, frameWidth: 64, frameHeight: 64 };
+    }
+
+    if (!this.endingBGolokDropped && this.phaseTimer >= 0.55) {
+      this.endingBGolokDropped = true;
+      this.audio.playHelmetClang();
+      this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
+    }
+
+    if (p >= 1) {
+      this.phase = 'ending_b_kneel';
+      this.phaseTimer = 0;
+      this.vfx.spotlightX = this.surniActor.x - 4;
+      this.camera.pulseZoom(1.1, 1.4);
+    }
+  }
+
+  private updateEndingBKneel(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_B_KNEEL_TIME);
+
+    // Keep Raphael fallen on the floor during Surni's final seconds
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+
+    // Surni weakly lifts trembling hand toward Asep after collapsing
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+    if (this.phaseTimer < 0.52) {
+      this.surniActor.anim = { sheet: 'surni_down', frame: 5, frameWidth: 64, frameHeight: 64 };
+    } else {
+      const dyingP = Math.min(1, (this.phaseTimer - 0.52) / (ENDING_B_KNEEL_TIME - 0.52));
+      this.surniActor.anim = {
+        sheet: 'surni_dying',
+        frame: Math.min(3, Math.floor(dyingP * 4)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    // Phase 1 (0..0.52s): Asep steps urgently to Surni's side (unarmed since his sword fell)
+    if (this.phaseTimer < 0.52) {
+      const runP = this.easeOutCubic(this.phaseTimer / 0.52);
+      this.asepActor.x = 454 + (464 - 454) * runP;
+      this.asepActor.facing = 'right';
+      this.applyCutsceneRun(this.asepActor, dt, 12, 0, '#cfc3b0', 'unarmed');
+    } else {
+      // Phase 2: Asep drops onto both knees beside Surni in genuine grief
+      const kneelP = Math.min(1, (this.phaseTimer - 0.52) / (ENDING_B_KNEEL_TIME - 0.52));
+      this.asepActor.x = 464;
+      this.asepActor.yOffset = 0;
+      this.asepActor.lean = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.anim = {
+        sheet: 'asep_kneel',
+        frame: Math.min(5, Math.floor(kneelP * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    this.vfx.spotlightX = this.surniActor.x - 4;
+    this.vfx.spotlightAlpha = 0.72 * this.easeInOutSine(p);
+
+    if (p >= 1) {
+      this.phase = 'ending_b_surni_dialogue';
+      this.surniActor.anim = { sheet: 'surni_dying', frame: 2, frameWidth: 64, frameHeight: 64 };
+      this.asepActor.anim = { sheet: 'asep_kneel', frame: 4, frameWidth: 64, frameHeight: 64 };
+      this.dialogue.start(getEndingBSurniDeathLines(this.flags), () => {
+        this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
+        this.vfx.spotlightAlpha = 0;
+        this.raphaelSwordPickedUp = false;
+        this.wakeFromRaphaelX = this.raphaelActor.x;
+        this.phase = 'ending_b_raphael_wake';
+        this.phaseTimer = 0;
+      });
+    }
+  }
+
+  private updateEndingBRaphaelWake(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_B_RAPHAEL_WAKE_TIME);
+
+    // Surni lies completely motionless now
+    this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
+
+    // Asep stays kneeling in shock, snapping head up only at the final instant
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim =
+      p < 0.78
+        ? { sheet: 'asep_kneel', frame: 4, frameWidth: 64, frameHeight: 64 }
+        : { sheet: 'asep_pickup_parry', frame: 1, frameWidth: 64, frameHeight: 64 };
+
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.facing = 'left';
+
+    if (p < 0.78) {
+      const pickP = p / 0.78;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p3_pickup',
+        frame: Math.min(7, Math.floor(pickP * 8)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      if (!this.raphaelSwordPickedUp && p >= 0.52) {
+        this.raphaelSwordPickedUp = true;
+        this.vfx.props = this.vfx.props.filter((prop) => prop.kind !== 'raphael_sword');
+        this.audio.playSwordPickup();
+        this.raphaelActor.darkAura = true;
+        this.spawnSparks(this.raphaelActor.x - 10, 212, '#ff4d5a', 14);
+        this.spawnDust(this.raphaelActor.x, 224, -1, 5, '#7a1b2c');
+      }
+    } else {
+      // Sneaky vicious crimson lunge toward kneeling Asep!
+      const lungeP = (p - 0.78) / 0.22;
+      const lungeEase = this.easeOutCubic(lungeP);
+      const targetX = this.asepActor.x + 36;
+      this.raphaelActor.x = this.wakeFromRaphaelX + (targetX - this.wakeFromRaphaelX) * lungeEase;
+      this.raphaelActor.darkAura = true;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_lunge',
+        frame: Math.min(2, Math.floor(lungeP * 3)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      this.afterimageAccum += dt;
+      if (this.afterimageAccum >= 0.03) {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.raphaelActor, '#9e1124', 0.56, 0.2);
+      }
+    }
+
+    if (p >= 1) {
+      this.asepGolokPickedUp = false;
+      this.asepCounterParryDone = false;
+      this.phase = 'ending_b_asep_counter';
+      this.phaseTimer = 0;
+      this.camera.pulseZoom(1.12, 0.9);
+    }
+  }
+
+  private updateEndingBAsepCounter(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_B_ASEP_COUNTER_TIME);
+
+    this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
+    this.asepActor.facing = 'right';
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+
+    const asepFrame = Math.min(6, 1 + Math.floor(p * 6));
+    this.asepActor.anim = {
+      sheet: 'asep_pickup_parry',
+      frame: asepFrame,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.asepGolokPickedUp && p >= 0.35) {
+      this.asepGolokPickedUp = true;
+      this.vfx.props = this.vfx.props.filter((prop) => prop.kind !== 'asep_golok');
+      this.audio.playSwordPickup();
+    }
+
+    if (!this.asepCounterParryDone && p >= 0.62) {
+      this.asepCounterParryDone = true;
+      this.audio.playSwordClash();
+      this.audio.playHeavyImpact();
+      const clashX = (this.asepActor.x + this.raphaelActor.x) * 0.5;
+      this.spawnSparks(clashX, 192, '#ffe9a8', 34);
+      this.spawnRing(clashX, 192, 6, 52, '#fff7d6', 3.5, 0.32);
+      this.spawnSlash(clashX - 22, 174, clashX + 22, 210, '#ffffff', 3.5);
+      this.vfx.impactFlashFrames = 2;
+      this.vfx.impactFlashColor = '#ffffff';
+      this.vfx.flashAlpha = 0.85;
+      this.vfx.flashColor = '#fff7d6';
+      this.camera.shake(7, 0.35);
+      this.hitStopTimer = 0.14;
+    }
+
+    // Push Raphael back after the emergency counter-parry
+    if (p >= 0.62) {
+      const pushP = this.easeOutCubic((p - 0.62) / 0.38);
+      const startRX = this.asepActor.x + 36;
+      const endRX = this.asepActor.x + 108;
+      this.raphaelActor.x = startRX + (endRX - startRX) * pushP;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_stagger',
+        frame: Math.min(3, Math.floor(pushP * 4)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else {
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_lunge',
+        frame: 3,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    if (p >= 1) {
+      this.phase = 'ending_b_phase3_dialogue';
+      this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+      this.raphaelActor.anim = { sheet: 'raphael_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+      this.dialogue.start(getEndingBPhase3WakeLines(), () => this.beginPhaseThree());
+    }
+  }
+
+  private startEndingBFinisherPrompt(): void {
+    this.phase = 'ending_b_finisher_prompt';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.vfx.criticalPulse = 0.4;
+    this.vfx.speedlinesAlpha = 0.55;
+    this.camera.pulseZoom(1.12, 2.5);
+    this.audio.playFinalClashPrompt();
+
+    this.asepActor.x = Math.max(365, Math.min(430, this.duel.asep.x));
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = Math.max(465, Math.min(535, this.duel.raphael.x));
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 2, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
+
+    this.els.finalClashPrompt.hidden = false;
+    this.els.finalClashButton.focus({ preventScroll: true });
+  }
+
+  private triggerEndingBMutualKill(): void {
+    if (this.phase !== 'ending_b_finisher_prompt') {
+      return;
+    }
+    this.els.finalClashPrompt.hidden = true;
+    this.callbacks.onEnterEndingMode();
+    this.audio.stopBgm();
+    this.audio.playMutualKillImpact();
+
+    const midX = (this.asepActor.x + this.raphaelActor.x) * 0.5;
+    this.spawnArcSlash(midX, 192, 46, 32, -1.35, 0.95, '#ff4d5a', '#ffffff', 9, 1, 0.36);
+    this.spawnArcSlash(midX, 192, 44, 30, -1.3, 0.9, '#7ec4ff', '#ffffff', 7, -1, 0.34);
+    this.spawnSparks(midX, 192, '#ffd875', 42);
+    this.spawnRing(midX, 192, 8, 56, '#ffffff', 3.5, 0.34);
+    this.vfx.impactFlashFrames = 3;
+    this.vfx.impactFlashColor = '#ffffff';
+    this.vfx.flashAlpha = 0.95;
+    this.vfx.flashColor = '#ff595e';
+    this.vfx.speedlinesAlpha = 0.7;
+    this.camera.shake(9, 0.55);
+    this.hitStopTimer = 0.16;
+
+    this.mutualKillFromAsepX = this.asepActor.x;
+    this.mutualKillFromRaphaelX = this.raphaelActor.x;
+    this.mutualKillAsepStartX = Math.max(395, this.surniActor.x - 52);
+    this.mutualKillRaphSwordDropped = false;
+    this.mutualKillAsepGolokDropped = false;
+    this.mutualKillRaphDustDone = false;
+    this.phase = 'ending_b_mutual_kill';
+    this.phaseTimer = 0;
+  }
+
+  private updateEndingBMutualKill(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_B_MUTUAL_KILL_TIME);
+
+    this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+
+    const raphFinalX = Math.max(505, Math.min(558, this.surniActor.x + 60));
+    const asepFinalX = this.surniActor.x - 24;
+
+    if (t < 0.55) {
+      // 0..0.55s: Slow-mo mutual-kill dash clash!
+      const cP = t / 0.55;
+      const cEase = this.easeOutCubic(cP);
+      this.asepActor.x = this.mutualKillFromAsepX + (this.mutualKillAsepStartX - this.mutualKillFromAsepX) * cEase;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_p3_clash',
+        frame: Math.min(5, Math.floor(cP * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.raphaelActor.x = this.mutualKillFromRaphaelX + (raphFinalX - this.mutualKillFromRaphaelX) * cEase;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.darkAura = true;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_lunge',
+        frame: Math.min(3, Math.floor(cP * 4)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      this.vfx.speedlinesAlpha = Math.max(0, 0.7 * (1 - cP));
+    } else {
+      this.vfx.speedlinesAlpha = 0;
+      this.raphaelActor.darkAura = false;
+
+      // 0.55..1.85s: Raphael drops his sword and collapses flat lifeless
+      if (!this.mutualKillRaphSwordDropped) {
+        this.mutualKillRaphSwordDropped = true;
+        this.audio.playHelmetClang();
+        this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 48, -110, 10);
+      }
+      const rDeathP = Math.min(1, (t - 0.55) / 1.3);
+      this.raphaelActor.x = raphFinalX;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p3_death',
+        frame: Math.min(5, Math.floor(rDeathP * 6)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      if (!this.mutualKillRaphDustDone && rDeathP >= 0.72) {
+        this.mutualKillRaphDustDone = true;
+        this.audio.playHeavyImpact();
+        this.spawnDust(this.raphaelActor.x, 224, 1, 7, '#d4c9b8');
+        this.camera.shake(3.5, 0.2);
+      }
+
+      // 0.55..1.3s: Asep stays in chest-wound recoil; 1.3..3.6s: drops golok & staggers to collapse beside Surni
+      if (t < 1.3) {
+        this.asepActor.x = this.mutualKillAsepStartX;
+        this.asepActor.facing = 'right';
+        this.asepActor.anim = { sheet: 'asep_p3_clash', frame: 5, frameWidth: 64, frameHeight: 64 };
+      } else {
+        if (!this.mutualKillAsepGolokDropped) {
+          this.mutualKillAsepGolokDropped = true;
+          this.audio.playHelmetClang();
+          this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
+        }
+        const aDeathP = Math.min(1, (t - 1.3) / 2.3);
+        const moveP = Math.min(1, aDeathP / 0.55);
+        this.asepActor.x = this.mutualKillAsepStartX + (asepFinalX - this.mutualKillAsepStartX) * this.easeInOutSine(moveP);
+        this.asepActor.facing = 'right';
+        this.asepActor.anim = {
+          sheet: 'asep_p3_death',
+          frame: Math.min(7, Math.floor(aDeathP * 8)),
+          frameWidth: 64,
+          frameHeight: 64
+        };
+      }
+    }
+
+    // 3.6..4.8s: Dead silence, crimson vignette & dark wash fade into cool moonlight spotlight on all 3 bodies
+    if (t >= 3.6) {
+      const calmP = Math.min(1, (t - 3.6) / 1.2);
+      this.vfx.criticalPulse = Math.max(0, (1 - calmP) * 0.4);
+      this.vfx.spotlightX = this.surniActor.x - 10;
+      this.vfx.spotlightAlpha = 0.68 * calmP;
+      if (calmP > 0.3) {
+        this.vfx.phase3Atmosphere = false;
+      }
+    }
+
+    if (p >= 1) {
+      this.startEndingBCinematicCrawl();
+    }
+  }
+
+  private startEndingACinematicCrawl(): void {
+    this.phase = 'ending_a_cinematic_crawl';
+    this.vfx.endingAPanProgress = 0;
+    this.vfx.customScene = 'ending_a_pan';
+    if (!this.els.cg.overlay.hidden) {
+      this.els.cg.overlay.classList.add('is-fading-out');
+      this.cgFadeOutTimer = 1.6;
+    }
+    this.els.endingCrawl.overlay.dataset.ending = 'a';
+    this.beginCrawlOverlay(ENDING_A_CREATOR_CRAWL);
+    this.audio.playBgm('ending_a');
+    this.audio.playWeddingBell();
+  }
+
+  private startEndingBCinematicCrawl(): void {
+    this.phase = 'ending_b_cinematic_crawl';
+    this.vfx.endingBAsepX = this.asepActor.x;
+    this.vfx.endingBSurniX = this.surniActor.x;
+    this.vfx.endingBRaphaelX = this.raphaelActor.x;
+    this.vfx.endingBPanProgress = 0;
+    this.vfx.customScene = 'ending_b_pan';
+    this.els.endingCrawl.overlay.dataset.ending = 'b';
+    this.beginCrawlOverlay(ENDING_B_CREATOR_CRAWL);
+    this.audio.playBgm('ending_b_requiem');
+    this.callbacks.onCgShown?.('ending_b');
+  }
+
+  private beginCrawlOverlay(blocks: readonly CreatorCrawlBlock[]): void {
+    this.phaseTimer = 0;
+    this.crawlProgress = 0;
+    this.crawlSpeedMult = 1;
+    this.crawlDone = false;
+    this.crawlSpeedUpKey = false;
+    this.crawlSpeedUpPointer = false;
+
+    this.vfx.criticalPulse = 0;
+    this.vfx.phase3Atmosphere = false;
+    this.vfx.spotlightAlpha = 0;
+    this.vfx.letterboxAlpha = 0;
+    this.vfx.props = [];
+    this.vfx.actorOverrides = [];
+
+    const { overlay, track, hint, continueHint } = this.els.endingCrawl;
+    track.innerHTML = '';
+    for (const block of blocks) {
+      const div = document.createElement('div');
+      div.className = block.isSignature ? 'crawl-block is-signature' : 'crawl-block';
+      for (const line of block.lines) {
+        const pEl = document.createElement('p');
+        pEl.textContent = line;
+        div.appendChild(pEl);
+      }
+      track.appendChild(div);
+    }
+
+    overlay.hidden = false;
+    hint.hidden = false;
+    continueHint.hidden = true;
+    this.updateEndingCrawlLayout();
+  }
+
+  private updateEndingACinematicCrawl(dt: number): void {
+    this.advanceCrawlProgress(dt, ENDING_A_CRAWL_DURATION);
+    this.vfx.endingAPanProgress = Math.min(1, this.crawlProgress / 0.9);
+    this.updateEndingCrawlLayout();
+  }
+
+  private updateEndingBCinematicCrawl(dt: number): void {
+    this.advanceCrawlProgress(dt, ENDING_B_CRAWL_DURATION);
+    this.vfx.endingBPanProgress = Math.min(1, this.crawlProgress / 0.9);
+    this.updateEndingCrawlLayout();
+  }
+
+  private advanceCrawlProgress(dt: number, duration: number): void {
+    const targetSpeed = this.crawlSpeedUpKey || this.crawlSpeedUpPointer ? 3.4 : 1;
+    this.crawlSpeedMult += (targetSpeed - this.crawlSpeedMult) * (1 - Math.exp(-8 * dt));
+    if (!this.crawlDone) {
+      this.crawlProgress = Math.min(1, this.crawlProgress + (dt * this.crawlSpeedMult) / duration);
+    }
+    if (this.crawlProgress >= 1 && !this.crawlDone) {
+      this.crawlDone = true;
+      this.els.endingCrawl.hint.hidden = true;
+      this.els.endingCrawl.continueHint.hidden = false;
+    }
+  }
+
+  private updateEndingCrawlLayout(): void {
+    const { overlay, track } = this.els.endingCrawl;
+    const vh = overlay.clientHeight || 270;
+    const th = track.scrollHeight || 600;
+    const lastBlock = track.lastElementChild as HTMLElement | null;
+    const sigHeight = lastBlock?.offsetHeight || 56;
+    const startY = vh * 0.96;
+    const endY = vh * 0.5 - (th - sigHeight * 0.5);
+
+    // Linear steady reading speed, with gentle ease-out settle in the final 10%
+    const t = this.crawlProgress;
+    const easedT =
+      t <= 0.9 ? t / 0.95 : 0.947368 + (1 - 0.947368) * this.easeOutCubic((t - 0.9) / 0.1);
+    const y = startY + (endY - startY) * easedT;
+    track.style.transform = `translate3d(0, ${y}px, 0)`;
+  }
+
+  private finishEnding(ending: EndingId): void {
+    this.reset();
+    this.callbacks.onEndingComplete(ending);
+  }
+
+  // ------------------------------------------------------------------ vfx helpers
+
+  private pushText(x: number, y: number, text: string, color: string, size: number): void {
+    this.vfx.texts.push({ x, y, text, color, size, life: 0.8, maxLife: 0.8 });
+  }
+
+  private spawnSlash(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: string,
+    width: number
+  ): void {
+    this.vfx.slashes.push({
+      kind: 'line',
+      x1,
+      y1,
+      x2,
+      y2,
+      color,
+      life: 0.24,
+      maxLife: 0.24,
+      width
+    });
+  }
+
+  private spawnArcSlash(
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    startAngle: number,
+    endAngle: number,
+    color: string,
+    coreColor: string,
+    width: number,
+    facing: number,
+    duration = 0.22
+  ): void {
+    this.vfx.slashes.push({
+      kind: 'arc',
+      x1: cx,
+      y1: cy,
+      x2: cx,
+      y2: cy,
+      cx,
+      cy,
+      rx,
+      ry,
+      startAngle,
+      endAngle,
+      color,
+      coreColor,
+      width,
+      facing,
+      life: duration,
+      maxLife: duration
+    });
+  }
+
+  private spawnDirectionalSparks(
+    x: number,
+    y: number,
+    dir: number,
+    color: string,
+    count: number
+  ): void {
+    const baseAngle = dir >= 0 ? -0.15 : Math.PI + 0.15;
+    for (let i = 0; i < count; i++) {
+      const spread = (Math.random() - 0.5) * 1.45;
+      const angle = baseAngle + spread;
+      const speed = 75 + Math.random() * 170;
+      const life = 0.2 + Math.random() * 0.3;
+      this.vfx.sparks.push({
+        x,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 25,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        size: i % 4 === 0 ? 3 : 2,
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  private spawnDust(x: number, y: number, dir: number, count: number, color: string): void {
+    for (let i = 0; i < count; i++) {
+      const life = 0.28 + Math.random() * 0.24;
+      this.vfx.dusts.push({
+        x: x + (Math.random() - 0.5) * 12,
+        y: y - Math.random() * 4,
+        vx: dir * (18 + Math.random() * 42) + (Math.random() - 0.5) * 18,
+        vy: -12 - Math.random() * 24,
+        radius: 2 + Math.random() * 1.5,
+        grow: 3.5 + Math.random() * 2.5,
+        color,
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  private spawnRing(
+    x: number,
+    y: number,
+    radius: number,
+    maxRadius: number,
+    color: string,
+    width: number,
+    duration: number
+  ): void {
+    this.vfx.rings.push({
+      x,
+      y,
+      radius,
+      maxRadius,
+      color,
+      width,
+      life: duration,
+      maxLife: duration
+    });
+  }
+
+  private spawnGroundCrack(
+    x: number,
+    y: number,
+    width: number,
+    color: string,
+    duration: number
+  ): void {
+    this.vfx.groundCracks.push({
+      x,
+      y,
+      width,
+      color,
+      life: duration,
+      maxLife: duration
+    });
+  }
+
+  private spawnAfterimage(
+    actor: CutsceneActor,
+    tint: string,
+    alpha: number,
+    duration: number
+  ): void {
+    this.vfx.afterimages.push({
+      visual: actor.visual,
+      pose: actor.pose ?? 'idle',
+      anim: actor.anim ? { ...actor.anim } : undefined,
+      x: actor.x,
+      yOffset: actor.yOffset ?? 0,
+      facing: actor.facing,
+      lean: actor.lean ?? 0,
+      scaleX: actor.scaleX ?? 1,
+      scaleY: actor.scaleY ?? 1,
+      tint,
+      alpha,
+      life: duration,
+      maxLife: duration
+    });
+  }
+
+  private spawnSparks(x: number, y: number, color: string, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 45 + Math.random() * 140;
+      const life = 0.25 + Math.random() * 0.35;
+      this.vfx.sparks.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 35,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        size: i % 4 === 0 ? 3 : 2,
+        life,
+        maxLife: life
+      });
+    }
+  }
+
+  private updateVfx(dt: number): void {
+    if (this.vfx.flashAlpha > 0) {
+      this.vfx.flashAlpha = Math.max(0, this.vfx.flashAlpha - dt * 2.6);
+    }
+
+    for (let i = this.vfx.slashes.length - 1; i >= 0; i--) {
+      this.vfx.slashes[i].life -= dt;
+      if (this.vfx.slashes[i].life <= 0) {
+        this.vfx.slashes.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.texts.length - 1; i >= 0; i--) {
+      const tx = this.vfx.texts[i];
+      tx.life -= dt;
+      tx.y -= 22 * dt;
+      if (tx.life <= 0) {
+        this.vfx.texts.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.sparks.length - 1; i >= 0; i--) {
+      const sp = this.vfx.sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 240 * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        this.vfx.sparks.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.dusts.length - 1; i >= 0; i--) {
+      const d = this.vfx.dusts[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vx *= Math.exp(-5 * dt);
+      d.vy *= Math.exp(-4 * dt);
+      d.life -= dt;
+      if (d.life <= 0) {
+        this.vfx.dusts.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.rings.length - 1; i >= 0; i--) {
+      this.vfx.rings[i].life -= dt;
+      if (this.vfx.rings[i].life <= 0) {
+        this.vfx.rings.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.groundCracks.length - 1; i >= 0; i--) {
+      this.vfx.groundCracks[i].life -= dt;
+      if (this.vfx.groundCracks[i].life <= 0) {
+        this.vfx.groundCracks.splice(i, 1);
+      }
+    }
+
+    for (let i = this.vfx.afterimages.length - 1; i >= 0; i--) {
+      this.vfx.afterimages[i].life -= dt;
+      if (this.vfx.afterimages[i].life <= 0) {
+        this.vfx.afterimages.splice(i, 1);
+      }
+    }
+
+    this.updateProps(dt);
+  }
+
+  // ------------------------------------------------------------------ cutscene helpers
+
+  private easeInOutSine(t: number): number {
+    return -(Math.cos(Math.PI * t) - 1) / 2;
+  }
+
+  private easeOutCubic(t: number): number {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  private applyCutsceneRun(
+    actor: CutsceneActor,
+    dt: number,
+    cadence: number,
+    _leanMag: number,
+    dustColor: string,
+    asepMode: 'battle' | 'explore' | 'unarmed' | 'sprint_swing' = 'battle'
+  ): void {
+    const wave = Math.sin(this.elapsed * cadence);
+    const stride = Math.abs(wave);
+    if (actor.visual === 'asep') {
+      actor.pose = 'idle';
+      const sheet =
+        asepMode === 'explore'
+          ? 'asep_explore_walk'
+          : asepMode === 'unarmed'
+            ? 'asep_unarmed_walk'
+            : asepMode === 'sprint_swing'
+              ? 'asep_sprint_swing'
+              : 'asep_run';
+      actor.anim = {
+        sheet,
+        frame: Math.floor(this.elapsed * (cadence * 0.72)) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      actor.lean = 0;
+      actor.yOffset = -stride * 1.0;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+    } else if (actor.visual === 'raphael') {
+      const phase2 = this.flags.raphaelUnmasked;
+      actor.pose = phase2 ? 'unmasked' : 'idle';
+      actor.anim = {
+        sheet: phase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
+        frame: Math.floor(this.elapsed * (cadence * 0.65)) % 6,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      actor.lean = 0;
+      actor.yOffset = -stride * 1.0;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+    } else {
+      actor.pose = 'idle';
+      actor.anim = {
+        sheet: 'surni_run',
+        frame: Math.floor(this.elapsed * (cadence * 0.75)) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      actor.lean = 0;
+      actor.yOffset = -stride * 1.2;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+    }
+
+    this.cutsceneDustAccum += dt;
+    if (this.cutsceneDustAccum >= 0.16) {
+      this.cutsceneDustAccum = 0;
+      const dir = actor.facing === 'right' ? 1 : -1;
+      this.spawnDust(actor.x - dir * 5, 228, -dir, 1, dustColor);
+    }
+  }
+
+  private applyDialogueAliveState(): void {
+    if (!this.asepActor || !this.raphaelActor || !this.surniActor) {
+      return;
+    }
+
+    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+      actor.yOffset = 0;
+      actor.lean = 0;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+    }
+
+    if (
+      this.phase === 'defeat_dialogue' ||
+      (this.phase === 'ending_a_balairung' && this.endingAFromDefeat)
+    ) {
+      this.asepActor.anim = { sheet: 'asep_down', frame: 4, frameWidth: 64, frameHeight: 64 };
+    } else if (this.phase === 'ending_a_balairung') {
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_idle',
+        frame: Math.floor(this.elapsed * 4.2) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else {
+      const asepRate =
+        this.phase === 'final_choice_dialogue' || this.phase === 'ending_b_clash_dialogue'
+          ? 6.0
+          : 4.8;
+      this.asepActor.anim = {
+        sheet: 'asep_idle_battle',
+        frame: Math.floor(this.elapsed * asepRate) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (this.phase === 'unmask_dialogue') {
+      this.raphaelActor.darkAura = true;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_idle',
+        frame: Math.floor(this.elapsed * 5.5) % 4,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else if (
+      this.phase === 'final_choice_dialogue' ||
+      this.phase === 'ending_b_clash_dialogue' ||
+      (this.phase === 'ending_a_balairung' && !this.endingAFromDefeat)
+    ) {
+      this.raphaelActor.darkAura = false;
+      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    } else {
+      this.raphaelActor.darkAura = this.flags.raphaelUnmasked;
+      this.raphaelActor.anim = {
+        sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+  }
+
+  private updateLetterbox(dt: number): void {
+    const showLetterbox =
+      this.phase === 'approach' ||
+      this.phase === 'draw_sword' ||
+      this.phase === 'unmask_act' ||
+      this.phase === 'climax' ||
+      this.phase === 'defeat_wait' ||
+      this.phase === 'ending_b_strike' ||
+      this.phase === 'ending_b_collapse' ||
+      this.phase === 'ending_b_kneel' ||
+      this.phase === 'ending_b_raphael_wake' ||
+      this.phase === 'ending_b_asep_counter' ||
+      this.phase === 'ending_b_finisher_prompt' ||
+      this.phase === 'ending_b_mutual_kill';
+    const target = showLetterbox ? 1 : 0;
+    const rate = showLetterbox ? 7.5 : 9;
+    this.vfx.letterboxAlpha += (target - this.vfx.letterboxAlpha) * (1 - Math.exp(-rate * dt));
+    if (Math.abs(target - this.vfx.letterboxAlpha) < 0.01) {
+      this.vfx.letterboxAlpha = target;
+    }
+  }
+
+  private spawnProp(
+    kind: DroppedPropKind,
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    vRot: number
+  ): void {
+    this.vfx.props.push({
+      kind,
+      x,
+      y,
+      vx,
+      vy,
+      rotation: 0,
+      vRot,
+      bounced: false,
+      groundY: BALAIRUNG_FLOOR_Y
+    });
+  }
+
+  private updateProps(dt: number): void {
+    for (const prop of this.vfx.props) {
+      if (prop.y < prop.groundY || prop.vy !== 0 || Math.abs(prop.vx) > 2) {
+        prop.vy += 420 * dt;
+        prop.x += prop.vx * dt;
+        prop.y += prop.vy * dt;
+        prop.rotation += prop.vRot * dt;
+
+        if (prop.y >= prop.groundY) {
+          prop.y = prop.groundY;
+          if (!prop.bounced && Math.abs(prop.vy) > 45) {
+            prop.bounced = true;
+            prop.vy *= -0.35;
+            prop.vx *= 0.55;
+            prop.vRot *= 0.4;
+          } else {
+            prop.vy = 0;
+            prop.vx *= 0.72;
+            prop.vRot = 0;
+            prop.rotation = Math.round(prop.rotation / Math.PI) * Math.PI;
+            if (Math.abs(prop.vx) < 2) {
+              prop.vx = 0;
+            }
+          }
+        }
+      }
+    }
+  }
+}
