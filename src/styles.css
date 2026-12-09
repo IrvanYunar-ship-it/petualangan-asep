@@ -3060,9 +3060,85 @@ img {
   }
 }
 
-/* Mobile Landscape Compact Optimizations (keeps UI crisp even with Chrome address bar open) */
+/* Mobile Full-Bleed & Comfort Optimizations (zero glow, matte handheld bezel) */
+:root.is-touch-device #app {
+  padding: 0;
+  background: #0b0910;
+}
+
 :root.is-touch-device #viewport-frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
   border: none;
+  box-shadow: none;
+  background: #0b0910;
+  container-type: size;
+}
+
+:root.is-touch-device #game-canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  max-width: 100%;
+  max-height: 100%;
+  border-left: 1px solid rgba(212, 168, 92, 0.16);
+  border-right: 1px solid rgba(212, 168, 92, 0.16);
+}
+
+:root.is-touch-device #hud-layer {
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    8px
+    max(12px, env(safe-area-inset-left));
+}
+
+:root.is-touch-device #touch-controls {
+  max-width: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  #app {
+    padding: 0;
+    background: #0b0910;
+  }
+
+  #viewport-frame {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border: none;
+    box-shadow: none;
+    background: #0b0910;
+    container-type: size;
+  }
+
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100cqw, calc(100cqh * 16 / 9));
+    height: min(100cqh, calc(100cqw * 9 / 16));
+    max-width: 100%;
+    max-height: 100%;
+    border-left: 1px solid rgba(212, 168, 92, 0.16);
+    border-right: 1px solid rgba(212, 168, 92, 0.16);
+  }
+
+  #hud-layer {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      8px
+      max(12px, env(safe-area-inset-left));
+  }
+
+  #touch-controls {
+    max-width: none;
+  }
 }
 
 :root.is-touch-device .epilogue-card,
