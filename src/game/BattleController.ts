@@ -2403,14 +2403,16 @@ export class BattleController {
         this.spawnDust(this.asepActor.x + 5, 226, 1, 2, '#cfc3b0');
       }
     } else if (t < 6.1) {
-      // Emotional pause mid-step: shoulders slump, glances painfully over shoulder, then bows head
-      const pauseP = (t - 4.4) / 1.7;
+      // Emotional pause mid-step (1.7s): halt -> look back at Surni (~0.85s) -> face forward,
+      // upright breath in -> settle, resolved. Frame timing is uneven to favour the backward gaze.
+      const pt = t - 4.4;
+      const pauseFrame = pt < 0.2 ? 0 : pt < 0.55 ? 1 : pt < 1.05 ? 2 : pt < 1.25 ? 3 : pt < 1.5 ? 4 : 5;
       this.asepActor.x = this.departAsepPauseX;
       this.asepActor.facing = 'left';
       this.asepActor.alpha = 1;
       this.asepActor.anim = {
         sheet: 'asep_unarmed_pause',
-        frame: Math.min(5, Math.floor(pauseP * 6)),
+        frame: pauseFrame,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -2421,7 +2423,7 @@ export class BattleController {
       this.asepActor.facing = 'left';
       this.asepActor.alpha = t >= 9.7 ? Math.max(0, 1 - (t - 9.7) / 1.6) : 1;
       this.asepActor.anim = {
-        sheet: 'asep_unarmed_walk',
+        sheet: 'asep_unarmed_walk_resolve',
         frame: Math.floor((t - 6.1) * 4.4) % 6,
         frameWidth: 64,
         frameHeight: 64

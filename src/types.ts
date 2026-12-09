@@ -62,6 +62,8 @@ export type BattleSheetId =
   | 'asep_unarmed_idle'
   | 'asep_unarmed_walk'
   | 'asep_unarmed_pause'
+  | 'asep_unarmed_walk_resolve'
+  | 'asep_gaze_castle'
   | 'asep_sprint_swing'
   | 'asep_run'
   | 'asep_atk1'

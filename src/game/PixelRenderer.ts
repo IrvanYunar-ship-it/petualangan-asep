@@ -2584,12 +2584,19 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Unarmed Asep standing on the misty hill path gazing toward the distant palace
-    const hillFrame = Math.floor(time * 3.6) % 4;
+    // Unarmed Asep: stands gazing toward the distant palace during dialogue (rawP === 0),
+    // then takes a few slow steps up the path as the crawl begins before stopping to gaze.
+    const walkEndP = 0.065;
+    const isHillWalking = rawP > 0 && rawP < walkEndP;
+    const walkT = rawP <= 0 ? 0 : Math.min(1, rawP / walkEndP);
+    const hillAsepX = Math.round(132 + (148 - 132) * walkT);
+    const hillAsepY = Math.round(852 + (838 - 852) * walkT);
+    const hillSheet = isHillWalking ? 'asep_unarmed_walk_resolve' : 'asep_gaze_castle';
+    const hillFrame = isHillWalking ? Math.floor(time * 4.2) % 6 : Math.floor(time * 3.6) % 4;
     this.drawSpriteFrame(
-      { sheet: 'asep_unarmed_idle', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
-      132,
-      852,
+      { sheet: hillSheet, frame: hillFrame, frameWidth: 64, frameHeight: 64 },
+      hillAsepX,
+      hillAsepY,
       'right'
     );
 

@@ -1,5 +1,5 @@
 /* Petualangan Asep service worker: offline play + installable PWA. */
-const CACHE = 'asep-v1';
+const CACHE = 'asep-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 
 self.addEventListener('install', (event) => {

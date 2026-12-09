@@ -365,7 +365,39 @@ def render_asep_frame(pose: dict) -> Image.Image:
     hx, hy = round(head_x), round(head_y)
     # Face
     d.rectangle([hx - 4, hy - 5, hx + 5, hy + 4], fill=P["skin"])
-    if pose.get("look_back", False):
+    # Ending-only true side profile: a single lens at the leading edge of the face so the
+    # character reads as looking along the ground plane instead of straight at the camera.
+    profile_face = pose.get("profile_face", False)
+    gaze_up = 1 if pose.get("gaze_up", False) else 0
+    if profile_face:
+        bow = 1 if pose.get("head_bow", 0) >= 1 else 0
+        ly = hy - 2 + bow - gaze_up
+        if pose.get("look_back", False):
+            # Head turned fully backwards (toward the sprite's rear): face on the left edge
+            d.rectangle([hx + 1, hy - 2, hx + 5, hy + 4], fill=P["skin_sh"])
+            d.rectangle([hx - 5, hy - 9, hx + 5, hy - 4], fill=P["hair"])
+            d.rectangle([hx + 3, hy - 7, hx + 6, hy + 1], fill=P["hair"])
+            d.rectangle([hx - 4, hy - 11, hx - 1, hy - 8], fill=P["hair"])
+            d.rectangle([hx + 1, hy - 11, hx + 4, hy - 8], fill=P["hair"])
+            d.point((hx - 2, hy - 9), fill=P["hair_hi"])
+            d.point((hx + 2, hy - 9), fill=P["hair_hi"])
+            d.rectangle([hx - 5, ly - 1, hx - 2, ly + 3], fill=P["glass_frame"])
+            d.rectangle([hx - 4, ly, hx - 3, ly + 2], fill=P["glass_lens"])
+            d.line([(hx - 2, ly), (hx + 2, ly)], fill=P["glass_frame"], width=1)
+            d.point((hx - 5, ly + 4), fill=P["skin_sh"])
+        else:
+            d.rectangle([hx - 4, hy - 2, hx - 1, hy + 4], fill=P["skin_sh"])
+            d.rectangle([hx - 5, hy - 9, hx + 5, hy - 4], fill=P["hair"])
+            d.rectangle([hx - 6, hy - 7, hx - 2, hy + 1], fill=P["hair"])
+            d.rectangle([hx - 4, hy - 11, hx - 1, hy - 8], fill=P["hair"])
+            d.rectangle([hx + 1, hy - 11, hx + 4, hy - 8], fill=P["hair"])
+            d.point((hx - 2, hy - 9), fill=P["hair_hi"])
+            d.point((hx + 2, hy - 9), fill=P["hair_hi"])
+            d.rectangle([hx + 2, ly - 1, hx + 5, ly + 3], fill=P["glass_frame"])
+            d.rectangle([hx + 3, ly, hx + 4, ly + 2], fill=P["glass_lens"])
+            d.line([(hx - 2, ly), (hx + 2, ly)], fill=P["glass_frame"], width=1)
+            d.point((hx + 5, ly + 4), fill=P["skin_sh"])
+    elif pose.get("look_back", False):
         d.rectangle([hx + 2, hy - 2, hx + 5, hy + 4], fill=P["skin_sh"])
         # Messy black hair (back of head shifted right)
         d.rectangle([hx - 5, hy - 9, hx + 5, hy - 4], fill=P["hair"])
@@ -717,14 +749,21 @@ def build_asep_sheets():
         unarmed_walk_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_unarmed_walk", unarmed_walk_frames)
 
-    # 1a4b. asep_unarmed_pause (6 frames): Halting mid-step -> slumped hesitation -> glancing back -> bowing head
+    # 1a4b. asep_unarmed_pause (6 frames, ending A depart): Halt -> look back over shoulder at Surni
+    # (true profile facing behind him) -> head returns forward -> upright breath in -> settle, resolved
     pause_specs = [
-        {"crouch": 1, "lean": 1, "head_ox": 1, "head_oy": 1, "head_bow": 1, "fl_x": 3, "bl_x": -4, "fa_ang": 86, "ba_ang": 98, "cloth_flow": -2},
-        {"crouch": 2, "lean": 1, "head_ox": 1, "head_oy": 2, "head_bow": 2, "fl_x": 3, "bl_x": -3, "fa_ang": 88, "ba_ang": 94, "cloth_flow": -1},
-        {"crouch": 2, "lean": 0, "head_ox": -2, "head_oy": 0, "head_bow": 0, "look_back": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": 1},
-        {"crouch": 2, "lean": 0, "head_ox": -3, "head_oy": 0, "head_bow": 0, "look_back": True, "fl_x": 3, "bl_x": -3, "fa_ang": 92, "ba_ang": 90, "cloth_flow": 1},
-        {"crouch": 2, "lean": 1, "head_ox": 1, "head_oy": 1, "head_bow": 1, "fl_x": 3, "bl_x": -3, "fa_ang": 88, "ba_ang": 94, "cloth_flow": -1},
-        {"crouch": 2, "lean": 2, "head_ox": 1, "head_oy": 2, "head_bow": 2, "fl_x": 4, "bl_x": -4, "fa_ang": 84, "ba_ang": 96, "cloth_flow": -2},
+        # f0: Halting mid-step, still slumped
+        {"crouch": 1, "lean": 1, "head_ox": 1, "head_oy": 1, "head_bow": 1, "fl_x": 3, "bl_x": -4, "fa_ang": 86, "ba_ang": 98, "cloth_flow": -2, "profile_face": True},
+        # f1: Turning head back toward Surni
+        {"crouch": 2, "lean": 0, "head_ox": -2, "head_oy": 0, "head_bow": 0, "look_back": True, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": 1},
+        # f2: Holding the backward gaze at Surni
+        {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "head_bow": 0, "look_back": True, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 92, "ba_ang": 90, "cloth_flow": 1},
+        # f3: Head swings back to face forward (travel direction), neutral level
+        {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 0, "head_bow": 0, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": -1},
+        # f4: Upright, chest rising - deep breath in, eyes forward
+        {"crouch": 0, "lean": 1, "head_ox": 1, "head_oy": -1, "head_bow": 0, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 88, "ba_ang": 94, "cloth_flow": -2},
+        # f5: Exhale, resolved and upright, ready to step out
+        {"crouch": 1, "lean": 1, "head_ox": 1, "head_oy": 0, "head_bow": 0, "profile_face": True, "fl_x": 4, "bl_x": -4, "fa_ang": 84, "ba_ang": 96, "cloth_flow": -2},
     ]
     pause_frames = []
     for p in pause_specs:
@@ -738,6 +777,55 @@ def build_asep_sheets():
         })
         pause_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_unarmed_pause", pause_frames)
+
+    # 1a4c. asep_unarmed_walk_resolve (6 frames): Same walk cycle but head upright, eyes forward (profile face)
+    resolve_walk_frames = []
+    for i, (fl, bl) in enumerate(sad_strides):
+        crouch = 1 if i in (0, 3) else 0
+        fa = [66, 78, 92, 108, 94, 78][i]
+        ba = [112, 98, 86, 72, 86, 100][i]
+        frame = render_asep_frame({
+            "crouch": crouch,
+            "lean": 1,
+            "head_ox": 1,
+            "head_oy": 0,
+            "head_bow": 0,
+            "profile_face": True,
+            "fl_x": fl, "bl_x": bl,
+            "fk_bend": 2 if fl > 0 else 1,
+            "bk_bend": 1 if bl < 0 else 2,
+            "fa_ang": fa, "fa_len": 9,
+            "ba_ang": ba, "ba_len": 9,
+            "sword_visible": False,
+            "sword_sheathed": False,
+            "scabbard_empty": False,
+            "cloth_flow": -2 - (i % 2),
+        })
+        resolve_walk_frames.append(add_ground_shadow(frame, 20, 40, 61))
+    save_sheet("asep_unarmed_walk_resolve", resolve_walk_frames)
+
+    # 1a4d. asep_gaze_castle (4 frames): Standing upright, chin slightly raised toward the distant palace
+    gaze_frames = []
+    for i in range(4):
+        breath = [0, 0, 1, 0][i]
+        frame = render_asep_frame({
+            "crouch": breath,
+            "lean": 0,
+            "head_ox": 1,
+            "head_oy": -1 + breath,
+            "head_bow": 0,
+            "profile_face": True,
+            "gaze_up": True,
+            "fl_x": 4, "bl_x": -4,
+            "fa_ang": 88 - breath, "fa_len": 9,
+            "ba_ang": 94 + breath, "ba_len": 9,
+            "sword_visible": False,
+            "sword_sheathed": False,
+            "scabbard_empty": False,
+            "cloth_flow": -3 - (i % 2),
+        })
+        gaze_frames.append(add_ground_shadow(frame, 21, 39, 61))
+    save_sheet("asep_gaze_castle", gaze_frames)
 
     # 1a5. asep_sprint_swing (6 frames): Full swinging-arm sprint for Ending B charge (sword arm swings back & forth like normal running)
     sprint_strides = [(-8, 8), (-4, 4), (2, -2), (8, -8), (4, -4), (-2, 2)]
