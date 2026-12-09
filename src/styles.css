@@ -531,7 +531,7 @@ img {
 
 .vn-slot {
   position: absolute;
-  bottom: clamp(68px, 19%, 118px);
+  bottom: clamp(46px, 13%, 82px);
   width: clamp(135px, 31%, 285px);
   height: clamp(165px, 58%, 320px);
   display: flex;
@@ -539,6 +539,7 @@ img {
   justify-content: center;
   opacity: 0;
   pointer-events: none;
+  transform-origin: bottom center;
   transition:
     opacity 0.24s ease,
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
@@ -563,13 +564,13 @@ img {
 
 .vn-slot.is-speaking {
   z-index: 2;
-  transform: translateX(0) translateY(-5px) scale(1.04);
+  transform: translateX(0) scale(1.03);
   filter: brightness(1.06) contrast(1.03) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85));
 }
 
 .vn-slot.is-dim {
   z-index: 1;
-  transform: translateX(0) translateY(4px) scale(0.94);
+  transform: translateX(0) scale(0.95);
   filter: brightness(0.46) saturate(0.68) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6));
 }
 
@@ -579,7 +580,10 @@ img {
   display: block;
   object-fit: contain;
   object-position: bottom center;
+  transform-origin: bottom center;
   image-rendering: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 76%, rgba(0, 0, 0, 0.72) 89%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 76%, rgba(0, 0, 0, 0.72) 89%, transparent 100%);
 }
 
 /* Flip left-slot portraits (Asep) to face right toward the speaker on the right,
@@ -593,23 +597,59 @@ img {
   scale: -1 1;
 }
 
-.vn-slot.is-bounce img {
-  animation: vn-bounce 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+.vn-slot.is-visible img {
+  animation: vn-breathe 3.4s ease-in-out infinite;
 }
 
-.vn-slot.is-shake img {
-  animation: vn-shake 0.34s ease-in-out;
+.vn-slot.is-swap img {
+  animation:
+    vn-swap 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    vn-breathe 3.4s ease-in-out 0.24s infinite;
+}
+
+.vn-slot.is-bounce img {
+  animation:
+    vn-bounce 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    vn-breathe 3.4s ease-in-out 0.32s infinite;
+}
+
+.vn-slot.is-shake img,
+.vn-slot.is-bounce.is-shake img {
+  animation:
+    vn-shake 0.34s ease-in-out,
+    vn-breathe 3.4s ease-in-out 0.34s infinite;
+}
+
+@keyframes vn-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.014);
+  }
+}
+
+@keyframes vn-swap {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.97) translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 @keyframes vn-bounce {
   0% {
-    transform: translateY(0);
+    transform: scaleY(1) translateY(0);
   }
-  40% {
-    transform: translateY(-10px);
+  38% {
+    transform: scaleY(1.02) translateY(-5px);
   }
   100% {
-    transform: translateY(0);
+    transform: scaleY(1) translateY(0);
   }
 }
 
@@ -2102,10 +2142,10 @@ img {
 
 @keyframes cg-ken-burns {
   from {
-    transform: scale(1);
+    transform: scale(1) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.07);
+    transform: scale(1.07) translate3d(-0.6%, -0.8%, 0);
   }
 }
 
@@ -3323,7 +3363,7 @@ img {
   }
 
   .vn-slot {
-    bottom: clamp(54px, 24%, 92px);
+    bottom: clamp(38px, 15%, 64px);
     width: clamp(110px, 27%, 200px);
     height: clamp(130px, 56%, 220px);
   }

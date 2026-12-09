@@ -976,10 +976,14 @@ export class PixelRenderer {
   ): void {
     const { ctx } = this;
 
-    // Subtle ground shadow
+    // Subtle ground shadow with gentle breathing/stride pulse
     if (!skipShadow) {
+      const shadowPulse = isMoving
+        ? Math.sin(walkCycle * 2) * 1.5
+        : Math.sin(time * 3.2 + phaseOffset) * 0.8;
+      const shadowW = Math.round(16 + shadowPulse);
       ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.fillRect(x - 8, groundY - 1, 16, 3);
+      ctx.fillRect(x - Math.floor(shadowW / 2), groundY - 1, shadowW, 3);
     }
 
     const unifiedAnim = this.getUnifiedCharacterSheet(
@@ -990,7 +994,8 @@ export class PixelRenderer {
       forcedPose,
       phaseOffset
     );
-    if (this.drawSpriteFrame(unifiedAnim, x, groundY + 1, facing)) {
+    const walkLift = isMoving ? Math.round(Math.abs(Math.sin(walkCycle)) * -1) : 0;
+    if (this.drawSpriteFrame(unifiedAnim, x, groundY + 1 + walkLift, facing)) {
       return;
     }
 

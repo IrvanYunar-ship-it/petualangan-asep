@@ -103,7 +103,7 @@ export class DialogueManager {
   private clearStage(): void {
     for (const side of ['left', 'right'] as const) {
       const { slot, img } = this.slotEls(side);
-      slot.classList.remove('is-visible', 'is-speaking', 'is-dim', 'is-bounce', 'is-shake');
+      slot.classList.remove('is-visible', 'is-speaking', 'is-dim', 'is-bounce', 'is-shake', 'is-swap');
       img.removeAttribute('src');
       delete img.dataset.portrait;
       this.slotPortrait[side] = null;
