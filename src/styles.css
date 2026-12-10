@@ -95,21 +95,54 @@ img {
   right: 0;
   height: 0;
   background: #050408;
+  border-color: transparent;
   pointer-events: none;
   z-index: 16;
-  transition: height 0.4s ease;
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease;
 }
 
 .letterbox-top {
   top: 0;
+  border-bottom: 1px solid transparent;
 }
 
 .letterbox-bottom {
   bottom: 0;
+  border-top: 1px solid transparent;
 }
 
+#viewport-frame[data-mode='explore'] .letterbox-bar {
+  height: 6.2%;
+  border-color: rgba(229, 184, 105, 0.14);
+}
+
+#viewport-frame[data-mode='dialogue'] .letterbox-bar,
 #viewport-frame.is-cinematic .letterbox-bar {
   height: 10.5%;
+  border-color: rgba(229, 184, 105, 0.22);
+}
+
+#viewport-frame.is-duel-active .letterbox-bar,
+#viewport-frame[data-mode='title'] .letterbox-bar,
+#viewport-frame[data-mode='epilogue'] .letterbox-bar {
+  height: 0;
+  border-color: transparent;
+}
+
+#viewport-frame.fx-rgb-split {
+  animation: rgb-split-shake 0.28s steps(2) 1;
+}
+
+@keyframes rgb-split-shake {
+  0% {
+    filter: drop-shadow(2px 0 rgba(255, 40, 70, 0.65)) drop-shadow(-2px 0 rgba(70, 190, 255, 0.65));
+  }
+  50% {
+    filter: drop-shadow(-2px 0 rgba(255, 40, 70, 0.55)) drop-shadow(2px 0 rgba(70, 190, 255, 0.55));
+  }
+  100% {
+    filter: none;
+  }
 }
 
 /* HUD Layer */
@@ -671,6 +704,22 @@ img {
   filter: brightness(1.06) contrast(1.03) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.85));
 }
 
+#viewport-frame[data-time='sore'] .vn-slot.is-speaking img {
+  filter: drop-shadow(0 0 12px rgba(255, 196, 118, 0.24));
+}
+
+#viewport-frame[data-time='senja'] .vn-slot.is-speaking img {
+  filter: drop-shadow(0 0 12px rgba(242, 146, 178, 0.26));
+}
+
+#viewport-frame[data-time='malam'] .vn-slot.is-speaking img {
+  filter: drop-shadow(0 0 12px rgba(255, 160, 76, 0.24));
+}
+
+#viewport-frame[data-time='klimaks'] .vn-slot.is-speaking img {
+  filter: drop-shadow(0 0 14px rgba(154, 196, 255, 0.28));
+}
+
 .vn-slot.is-dim {
   z-index: 1;
   transform: translateX(0) scale(0.95);
@@ -701,35 +750,35 @@ img {
 }
 
 .vn-slot.is-visible img {
-  animation: vn-breathe 3.4s ease-in-out infinite;
+  animation: vn-breathe 3.8s ease-in-out infinite;
 }
 
 .vn-slot.is-swap img {
   animation:
     vn-swap 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    vn-breathe 3.4s ease-in-out 0.24s infinite;
+    vn-breathe 3.8s ease-in-out 0.24s infinite;
 }
 
 .vn-slot.is-bounce img {
   animation:
     vn-bounce 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    vn-breathe 3.4s ease-in-out 0.32s infinite;
+    vn-breathe 3.8s ease-in-out 0.32s infinite;
 }
 
 .vn-slot.is-shake img,
 .vn-slot.is-bounce.is-shake img {
   animation:
     vn-shake 0.34s ease-in-out,
-    vn-breathe 3.4s ease-in-out 0.34s infinite;
+    vn-breathe 3.8s ease-in-out 0.34s infinite;
 }
 
 @keyframes vn-breathe {
   0%,
   100% {
-    transform: scaleY(1);
+    transform: translateY(0) scaleY(1);
   }
   50% {
-    transform: scaleY(1.014);
+    transform: translateY(-1.5px) scaleY(1.008);
   }
 }
 
@@ -2096,6 +2145,17 @@ img {
   cursor: default;
 }
 
+#cg-overlay.is-clash-backdrop {
+  pointer-events: none;
+  cursor: default;
+  z-index: 24;
+}
+
+#cg-overlay.is-clash-backdrop .cg-caption,
+#cg-overlay.is-clash-backdrop .cg-skip-hint {
+  display: none;
+}
+
 #cg-overlay.is-active.is-fading-out,
 #cg-overlay.is-active[data-cg='a'].is-fading-out,
 #cg-overlay.is-active[data-cg='c'].is-fading-out {
@@ -2110,7 +2170,10 @@ img {
 }
 
 #cg-overlay[data-cg='b'] .cg-bg,
-#cg-overlay[data-cg='surni_terluka'] .cg-bg {
+#cg-overlay[data-cg='surni_terluka'] .cg-bg,
+#cg-overlay[data-cg='raphael_berserk'] .cg-bg,
+#cg-overlay[data-cg='clash_split'] .cg-bg,
+#cg-overlay[data-cg='mutual_impale'] .cg-bg {
   background: radial-gradient(circle at 50% 42%, #5e1320 0%, #240811 54%, #09050a 100%);
 }
 
@@ -2200,12 +2263,39 @@ img {
 }
 
 #cg-overlay.is-active[data-cg='b'] .cg-impact,
-#cg-overlay.is-active[data-cg='surni_terluka'] .cg-impact {
+#cg-overlay.is-active[data-cg='surni_terluka'] .cg-impact,
+#cg-overlay.is-active[data-cg='raphael_berserk'] .cg-impact,
+#cg-overlay.is-active[data-cg='clash_split'] .cg-impact,
+#cg-overlay.is-active[data-cg='mutual_impale'] .cg-impact {
   animation: cg-tragedy-flash 0.65s ease-out forwards;
+}
+
+#cg-overlay[data-cg='raphael_berserk'] .cg-petals,
+#cg-overlay[data-cg='clash_split'] .cg-petals,
+#cg-overlay[data-cg='mutual_impale'] .cg-petals {
+  opacity: 0.68;
+  background-image:
+    radial-gradient(circle, rgba(255, 92, 92, 0.82) 1.5px, transparent 2.3px),
+    radial-gradient(circle, rgba(255, 224, 148, 0.65) 1.1px, transparent 2px);
 }
 
 #cg-overlay.is-active[data-cg='surni_terluka'] .cg-img {
   animation: cg-ken-burns 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#cg-overlay.is-active[data-cg='raphael_berserk'] .cg-img,
+#cg-overlay.is-active[data-cg='clash_split'] .cg-img,
+#cg-overlay.is-active[data-cg='mutual_impale'] .cg-img {
+  animation: cg-anime-punch 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes cg-anime-punch {
+  0% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1.03);
+  }
 }
 
 .cg-caption {

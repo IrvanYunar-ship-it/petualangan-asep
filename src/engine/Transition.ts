@@ -6,9 +6,9 @@ export interface TransitionOptions {
   fadeIn?: number;
 }
 
-const DEFAULT_FADE_OUT = 0.28;
-const DEFAULT_HOLD = 0.12;
-const DEFAULT_FADE_IN = 0.32;
+const DEFAULT_FADE_OUT = 0.48;
+const DEFAULT_HOLD = 0.2;
+const DEFAULT_FADE_IN = 0.56;
 
 export class Transition {
   private phase: TransitionPhase = 'idle';
@@ -27,12 +27,16 @@ export class Transition {
     switch (this.phase) {
       case 'idle':
         return 0;
-      case 'fading_out':
-        return Math.min(1, this.timer / Math.max(0.01, this.fadeOutDuration));
+      case 'fading_out': {
+        const u = Math.min(1, this.timer / Math.max(0.01, this.fadeOutDuration));
+        return u * u * (3 - 2 * u);
+      }
       case 'hold':
         return 1;
-      case 'fading_in':
-        return Math.max(0, 1 - this.timer / Math.max(0.01, this.fadeInDuration));
+      case 'fading_in': {
+        const u = Math.min(1, this.timer / Math.max(0.01, this.fadeInDuration));
+        return Math.max(0, 1 - u * u * (3 - 2 * u));
+      }
     }
   }
 

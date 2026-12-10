@@ -81,6 +81,9 @@ export type CgId =
   | 'cutin_tekad'
   | 'cutin_helm_pecah'
   | 'surni_terluka'
+  | 'raphael_berserk'
+  | 'clash_split'
+  | 'mutual_impale'
   | 'ending_a'
   | 'ending_a_hug'
   | 'ending_b'
@@ -150,6 +153,7 @@ export type BattleSheetId =
   | 'pengawal_elit_walk'
   | 'penjaga_walk'
   | 'asep_surni_reunion'
+  | 'mutual_impale_clash'
   | 'asep_hd_combo'
   | 'raphael_hd_attacks';
 
@@ -423,6 +427,7 @@ export interface BattleVfxState {
   /** 1-2 frame high-contrast impact flash on heavy clashes (Blasphemous style). */
   impactFlashFrames: number;
   impactFlashColor: string;
+  sakugaInvertFrames?: number;
   speedlinesAlpha: number;
   letterboxAlpha: number;
   spotlightAlpha: number;

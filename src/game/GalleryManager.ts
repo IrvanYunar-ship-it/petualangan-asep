@@ -261,6 +261,30 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     unlockHint: 'Pilih tebasan akhir menuju Ending B'
   },
   {
+    id: 'raphael_berserk',
+    title: 'Amarah Tanpa Kembali',
+    tag: 'FASE 3 · BERSERK',
+    caption:
+      'Raphael bangkit dengan mata menyala dan pedang gemetar oleh amarah—tak ada lagi panglima, hanya dendam yang tersisa.',
+    unlockHint: 'Bangkitkan Fase 3 duel melawan Raphael di jalur Ending B'
+  },
+  {
+    id: 'clash_split',
+    title: 'Tatapan Terakhir',
+    tag: 'FASE 3 · FINISHER',
+    caption:
+      'Dua tatapan beradu di balik garis tebasan. Tak ada yang mundur, tak ada yang berniat bertahan hidup.',
+    unlockHint: 'Capai momen Finisher di akhir Fase 3 duel Ending B'
+  },
+  {
+    id: 'mutual_impale',
+    title: 'Saling Menembus',
+    tag: 'KLIMAKS ENDING B',
+    caption:
+      'Golok Asep menembus dada Raphael, pedang Raphael menembus dada Asep—di detik yang sama, tanpa ada yang menang.',
+    unlockHint: 'Saksikan benturan maut terakhir di Ending B'
+  },
+  {
     id: 'ending_a',
     title: 'Pergi Tanpa Pamit',
     tag: 'ENDING A · 1 / 3',

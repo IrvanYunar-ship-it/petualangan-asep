@@ -141,6 +141,7 @@ type BattlePhase =
   | 'ending_b_raphael_wake'
   | 'ending_b_asep_counter'
   | 'ending_b_phase3_dialogue'
+  | 'ending_b_berserk_cg'
   | 'ending_b_finisher_prompt'
   | 'ending_b_mutual_kill'
   | 'ending_b_cinematic_crawl'
@@ -186,7 +187,8 @@ const ENDING_B_COLLAPSE_TIME = 1.35;
 const ENDING_B_KNEEL_TIME = 1.95;
 const ENDING_B_RAPHAEL_WAKE_TIME = 2.15;
 const ENDING_B_ASEP_COUNTER_TIME = 1.25;
-const ENDING_B_MUTUAL_KILL_TIME = 4.8;
+const ENDING_B_MUTUAL_KILL_TIME = 8.4;
+const ENDING_B_BERSERK_CG_TIME = 2.4;
 const ENDING_C_ARREST_TIME = 7.6;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
@@ -271,6 +273,10 @@ export class BattleController {
   private mutualKillRaphSwordDropped = false;
   private mutualKillAsepGolokDropped = false;
   private mutualKillRaphDustDone = false;
+  private mutualKillImpaleTriggered = false;
+  private mutualKillCgShown = false;
+  private mutualKillCgFading = false;
+  private mutualKillSeparated = false;
   private mutualKillAsepStartX = 430;
   private heartbeatTimer = 0;
   private crawlProgress = 0;
@@ -306,6 +312,7 @@ export class BattleController {
     flashAlpha: 0,
     flashColor: '#ffffff',
     impactFlashFrames: 0,
+    sakugaInvertFrames: 0,
     impactFlashColor: '#fff7e0',
     speedlinesAlpha: 0,
     letterboxAlpha: 0,
@@ -438,6 +445,7 @@ export class BattleController {
       this.phase === 'ending_b_raphael_wake' ||
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_phase3_dialogue' ||
+      this.phase === 'ending_b_berserk_cg' ||
       this.phase === 'ending_b_mutual_kill' ||
       this.phase === 'defeat_wait' ||
       this.phase === 'defeat_panel' ||
@@ -501,6 +509,7 @@ export class BattleController {
     this.vfx.active = false;
     this.vfx.flashAlpha = 0;
     this.vfx.impactFlashFrames = 0;
+    this.vfx.sakugaInvertFrames = 0;
     this.vfx.speedlinesAlpha = 0;
     this.vfx.letterboxAlpha = 0;
     this.vfx.spotlightAlpha = 0;
@@ -694,6 +703,7 @@ export class BattleController {
     if (
       (this.phase === 'ending_a_cg' ||
         this.phase === 'ending_b_tragedy_cg' ||
+        this.phase === 'ending_b_berserk_cg' ||
         this.phase === 'ending_c_cg') &&
       this.cgShown
     ) {
@@ -729,6 +739,9 @@ export class BattleController {
 
     if (this.vfx.impactFlashFrames > 0) {
       this.vfx.impactFlashFrames -= 1;
+    }
+    if ((this.vfx.sakugaInvertFrames ?? 0) > 0) {
+      this.vfx.sakugaInvertFrames = (this.vfx.sakugaInvertFrames ?? 0) - 1;
     }
 
     if (this.hitStopTimer > 0) {
@@ -950,6 +963,16 @@ export class BattleController {
 
       case 'ending_b_asep_counter': {
         this.updateEndingBAsepCounter(dt);
+        break;
+      }
+
+      case 'ending_b_berserk_cg': {
+        if (this.cgShown) {
+          this.phaseTimer += dt;
+          if (this.phaseTimer >= ENDING_B_BERSERK_CG_TIME) {
+            this.finishBerserkCg();
+          }
+        }
         break;
       }
 
@@ -2603,7 +2626,7 @@ export class BattleController {
   }
 
   private hideCg(): void {
-    this.els.cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
+    this.els.cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out', 'is-clash-backdrop');
     this.els.cg.overlay.hidden = true;
     this.cgShown = false;
     this.cgFadeOutTimer = 0;
@@ -2632,7 +2655,51 @@ export class BattleController {
       this.finishCg();
     } else if (this.phase === 'ending_b_tragedy_cg' && this.cgShown && this.phaseTimer > 1.2) {
       this.finishTragedyCg();
+    } else if (this.phase === 'ending_b_berserk_cg' && this.cgShown && this.phaseTimer > 1.0) {
+      this.finishBerserkCg();
     }
+  }
+
+  private showActionCg(cgId: CgId, tag: string, title: string, asBackdrop = false): void {
+    const cg = this.els.cg;
+    cg.overlay.dataset.cg = cgId;
+    cg.imgA.src = this.assets.getCgUrl(cgId);
+    cg.imgB.hidden = true;
+    cg.imgB.removeAttribute('src');
+    cg.tag.textContent = tag;
+    cg.title.textContent = title;
+    cg.overlay.hidden = false;
+    cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out', 'is-clash-backdrop');
+    if (asBackdrop) {
+      cg.overlay.classList.add('is-clash-backdrop');
+    }
+    void cg.overlay.offsetWidth;
+    cg.overlay.classList.add('is-active');
+    this.cgShown = true;
+    this.cgFadeOutTimer = 0;
+    this.phaseTimer = 0;
+    this.callbacks.onCgShown?.(cgId);
+  }
+
+  private triggerRgbSplit(durationMs = 260): void {
+    const frame = this.els.cg.overlay.closest('#viewport-frame') as HTMLElement | null;
+    if (!frame) {
+      return;
+    }
+    frame.classList.remove('fx-rgb-split');
+    void frame.offsetWidth;
+    frame.classList.add('fx-rgb-split');
+    window.setTimeout(() => frame.classList.remove('fx-rgb-split'), durationMs);
+  }
+
+  private finishBerserkCg(): void {
+    if (this.phase !== 'ending_b_berserk_cg') {
+      return;
+    }
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 0.55;
+    this.cgShown = false;
+    this.beginPhaseThree();
   }
 
   private finishTragedyCg(): void {
@@ -3461,7 +3528,13 @@ export class BattleController {
       this.phase = 'ending_b_phase3_dialogue';
       this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
       this.raphaelActor.anim = { sheet: 'raphael_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
-      this.dialogue.start(getEndingBPhase3WakeLines(), () => this.beginPhaseThree());
+      this.dialogue.start(getEndingBPhase3WakeLines(), () => {
+        this.phase = 'ending_b_berserk_cg';
+        this.audio.playCutInDrop();
+        this.camera.shake(7, 0.35);
+        this.triggerRgbSplit(280);
+        this.showActionCg('raphael_berserk', 'FASE 3 · AMARAH DUKA', 'Amarah Tanpa Kembali');
+      });
     }
   }
 
@@ -3483,6 +3556,8 @@ export class BattleController {
     this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 2, frameWidth: 80, frameHeight: 64 };
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
 
+    this.showActionCg('clash_split', 'MOMEN PENENTU', 'Tatapan Terakhir', true);
+    this.phaseTimer = 0;
     this.els.finalClashPrompt.hidden = false;
     this.els.finalClashButton.focus({ preventScroll: true });
   }
@@ -3492,29 +3567,23 @@ export class BattleController {
       return;
     }
     this.els.finalClashPrompt.hidden = true;
+    this.hideCg();
     this.callbacks.onEnterEndingMode();
     this.audio.stopBgm();
-    this.audio.playMutualKillImpact();
-
-    const midX = (this.asepActor.x + this.raphaelActor.x) * 0.5;
-    this.spawnArcSlash(midX, 192, 46, 32, -1.35, 0.95, '#ff4d5a', '#ffffff', 9, 1, 0.36);
-    this.spawnArcSlash(midX, 192, 44, 30, -1.3, 0.9, '#7ec4ff', '#ffffff', 7, -1, 0.34);
-    this.spawnSparks(midX, 192, '#ffd875', 42);
-    this.spawnRing(midX, 192, 8, 56, '#ffffff', 3.5, 0.34);
-    this.vfx.impactFlashFrames = 3;
-    this.vfx.impactFlashColor = '#ffffff';
-    this.vfx.flashAlpha = 0.95;
-    this.vfx.flashColor = '#ff595e';
-    this.vfx.speedlinesAlpha = 0.7;
-    this.camera.shake(9, 0.55);
-    this.hitStopTimer = 0.16;
 
     this.mutualKillFromAsepX = this.asepActor.x;
     this.mutualKillFromRaphaelX = this.raphaelActor.x;
-    this.mutualKillAsepStartX = Math.max(395, this.surniActor.x - 52);
+    this.mutualKillAsepStartX = Math.max(395, this.surniActor.x - 48);
     this.mutualKillRaphSwordDropped = false;
     this.mutualKillAsepGolokDropped = false;
     this.mutualKillRaphDustDone = false;
+    this.mutualKillImpaleTriggered = false;
+    this.mutualKillCgShown = false;
+    this.mutualKillCgFading = false;
+    this.mutualKillSeparated = false;
+    this.vfx.speedlinesAlpha = 0.75;
+    this.camera.pulseZoom(1.18, 0.9);
+    this.audio.playFinalClashPrompt();
     this.phase = 'ending_b_mutual_kill';
     this.phaseTimer = 0;
   }
@@ -3525,23 +3594,22 @@ export class BattleController {
     const p = Math.min(1, t / ENDING_B_MUTUAL_KILL_TIME);
 
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
-    this.asepActor.yOffset = 0;
-    this.asepActor.lean = 0;
-    this.asepActor.scaleX = 1;
-    this.asepActor.scaleY = 1;
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
+    for (const actor of [this.asepActor, this.raphaelActor]) {
+      actor.yOffset = 0;
+      actor.lean = 0;
+      actor.scaleX = 1;
+      actor.scaleY = 1;
+    }
 
+    const midX = this.surniActor.x + 12;
     const raphFinalX = Math.max(505, Math.min(558, this.surniActor.x + 60));
     const asepFinalX = this.surniActor.x - 24;
 
     if (t < 0.55) {
-      // 0..0.55s: Slow-mo mutual-kill dash clash!
+      // 0.00..0.55s: both abandon defence and lunge toward each other
       const cP = t / 0.55;
       const cEase = this.easeOutCubic(cP);
-      this.asepActor.x = this.mutualKillFromAsepX + (this.mutualKillAsepStartX - this.mutualKillFromAsepX) * cEase;
+      this.asepActor.x = this.mutualKillFromAsepX + (midX - 12 - this.mutualKillFromAsepX) * cEase;
       this.asepActor.facing = 'right';
       this.asepActor.anim = {
         sheet: 'asep_p3_clash',
@@ -3549,8 +3617,7 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-
-      this.raphaelActor.x = this.mutualKillFromRaphaelX + (raphFinalX - this.mutualKillFromRaphaelX) * cEase;
+      this.raphaelActor.x = this.mutualKillFromRaphaelX + (midX + 12 - this.mutualKillFromRaphaelX) * cEase;
       this.raphaelActor.facing = 'left';
       this.raphaelActor.darkAura = true;
       this.raphaelActor.anim = {
@@ -3559,36 +3626,101 @@ export class BattleController {
         frameWidth: 80,
         frameHeight: 64
       };
-      this.vfx.speedlinesAlpha = Math.max(0, 0.7 * (1 - cP));
+      this.afterimageAccum += dt;
+      if (this.afterimageAccum >= 0.04) {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.asepActor, '#5aa0ff', 0.5, 0.18);
+        this.spawnAfterimage(this.raphaelActor, '#ff3a52', 0.5, 0.18);
+      }
+      this.vfx.speedlinesAlpha = 0.75;
+    } else if (t < 3.85) {
+      this.raphaelActor.darkAura = false;
+      // 0.55..: point-blank impale, both bodies merged into one sprite sheet centred at midX
+      if (!this.mutualKillImpaleTriggered) {
+        this.mutualKillImpaleTriggered = true;
+        this.audio.playMutualKillImpact();
+        this.audio.playHeavyImpact();
+        this.audio.playSlash(3);
+        this.vfx.sakugaInvertFrames = 3;
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ffffff';
+        this.vfx.flashAlpha = 0.9;
+        this.vfx.flashColor = '#ff2b40';
+        this.vfx.speedlinesAlpha = 0;
+        this.camera.shake(10, 0.55);
+        this.hitStopTimer = 0.14;
+        this.triggerRgbSplit(380);
+        this.spawnSparks(midX - 18, 192, '#ff4d5a', 26);
+        this.spawnSparks(midX + 18, 192, '#ff4d5a', 26);
+        this.spawnSparks(midX, 192, '#ffd875', 30);
+        this.spawnRing(midX - 18, 192, 6, 44, '#ff9aa2', 3, 0.34);
+        this.spawnRing(midX + 18, 192, 6, 44, '#ff9aa2', 3, 0.34);
+      }
+      this.raphaelActor.hidden = true;
+      this.asepActor.hidden = false;
+      this.asepActor.x = midX;
+      this.asepActor.facing = 'right';
+      const impaleP = Math.min(1, (t - 0.55) / 0.35);
+      const recoilP = t >= 3.4 ? Math.min(1, (t - 3.4) / 0.45) : 0;
+      const frame = recoilP > 0 ? 5 + Math.min(2, Math.floor(recoilP * 3)) : Math.min(4, Math.floor(impaleP * 5));
+      this.asepActor.anim = { sheet: 'mutual_impale_clash', frame, frameWidth: 112, frameHeight: 64 };
+
+      // 0.90..3.40s: full-screen anime CG of the fatal exchange
+      if (t >= 0.9 && !this.mutualKillCgShown) {
+        this.mutualKillCgShown = true;
+        this.showActionCg('mutual_impale', 'KLIMAKS TRAGEDI', 'Saling Menembus');
+      }
+      if (t >= 3.4 && !this.mutualKillCgFading) {
+        this.mutualKillCgFading = true;
+        this.els.cg.overlay.classList.add('is-fading-out');
+        this.cgFadeOutTimer = 0.65;
+        this.cgShown = false;
+      }
     } else {
       this.vfx.speedlinesAlpha = 0;
       this.raphaelActor.darkAura = false;
+      this.raphaelActor.hidden = false;
 
-      // 0.55..1.85s: Raphael drops his sword and collapses flat lifeless
+      // 3.85s: blades pull free, bodies separate
+      if (!this.mutualKillSeparated) {
+        this.mutualKillSeparated = true;
+        this.audio.playHeavyImpact();
+        this.spawnSparks(midX, 196, '#ff4d5a', 22);
+        this.spawnDust(midX, 224, 1, 6, '#d4c9b8');
+        this.spawnDust(midX, 224, -1, 6, '#d4c9b8');
+        this.camera.shake(5, 0.3);
+      }
+
+      // 3.85..5.70s: Raphael drops his sword and collapses lifeless
       if (!this.mutualKillRaphSwordDropped) {
         this.mutualKillRaphSwordDropped = true;
         this.audio.playHelmetClang();
-        this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 48, -110, 10);
+        this.spawnProp('raphael_sword', raphFinalX + 12, 200, 48, -110, 10);
       }
-      const rDeathP = Math.min(1, (t - 0.55) / 1.3);
-      this.raphaelActor.x = raphFinalX;
+      const rDeathP = Math.min(1, (t - 3.85) / 1.3);
+      const rSlide = this.easeOutCubic(Math.min(1, (t - 3.85) / 0.35));
+      this.raphaelActor.x = midX + 12 + (raphFinalX - (midX + 12)) * rSlide;
       this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p3_death',
-        frame: Math.min(5, Math.floor(rDeathP * 6)),
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      if (!this.mutualKillRaphDustDone && rDeathP >= 0.72) {
+      this.raphaelActor.anim =
+        t < 4.2
+          ? { sheet: 'raphael_p2_stagger', frame: 3, frameWidth: 80, frameHeight: 64 }
+          : {
+              sheet: 'raphael_p3_death',
+              frame: Math.min(5, Math.floor(((t - 4.2) / 1.0) * 6)),
+              frameWidth: 80,
+              frameHeight: 64
+            };
+      if (!this.mutualKillRaphDustDone && rDeathP >= 0.75) {
         this.mutualKillRaphDustDone = true;
         this.audio.playHeavyImpact();
         this.spawnDust(this.raphaelActor.x, 224, 1, 7, '#d4c9b8');
         this.camera.shake(3.5, 0.2);
       }
 
-      // 0.55..1.3s: Asep stays in chest-wound recoil; 1.3..3.6s: drops golok & staggers to collapse beside Surni
-      if (t < 1.3) {
-        this.asepActor.x = this.mutualKillAsepStartX;
+      // Asep: staggers back, then drops golok and collapses beside Surni
+      if (t < 4.9) {
+        const sP = this.easeOutCubic(Math.min(1, (t - 3.85) / 0.35));
+        this.asepActor.x = midX + (this.mutualKillAsepStartX - midX) * sP;
         this.asepActor.facing = 'right';
         this.asepActor.anim = { sheet: 'asep_p3_clash', frame: 5, frameWidth: 64, frameHeight: 64 };
       } else {
@@ -3597,7 +3729,7 @@ export class BattleController {
           this.audio.playHelmetClang();
           this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
         }
-        const aDeathP = Math.min(1, (t - 1.3) / 2.3);
+        const aDeathP = Math.min(1, (t - 4.9) / 2.3);
         const moveP = Math.min(1, aDeathP / 0.55);
         this.asepActor.x = this.mutualKillAsepStartX + (asepFinalX - this.mutualKillAsepStartX) * this.easeInOutSine(moveP);
         this.asepActor.facing = 'right';
@@ -3610,9 +3742,9 @@ export class BattleController {
       }
     }
 
-    // 3.6..4.8s: Dead silence, crimson vignette & dark wash fade into cool moonlight spotlight on all 3 bodies
-    if (t >= 3.6) {
-      const calmP = Math.min(1, (t - 3.6) / 1.2);
+    // 7.2..8.4s: dead silence, crimson vignette fades into cool moonlight on all three bodies
+    if (t >= 7.2) {
+      const calmP = Math.min(1, (t - 7.2) / 1.2);
       this.vfx.criticalPulse = Math.max(0, (1 - calmP) * 0.4);
       this.vfx.spotlightX = this.surniActor.x - 10;
       this.vfx.spotlightAlpha = 0.68 * calmP;

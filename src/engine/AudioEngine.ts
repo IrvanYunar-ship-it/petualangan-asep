@@ -1109,6 +1109,14 @@ export class AudioEngine {
     this.playTone(390, 0.1, 'sine', 0.035, 0.06);
   }
 
+  public playFootstep(surface: 'stone' | 'garden' | 'hall'): void {
+    const cutoff = surface === 'garden' ? 480 : surface === 'hall' ? 860 : 680;
+    const gain = surface === 'hall' ? 0.042 : 0.036;
+    const pitch = surface === 'hall' ? 125 : surface === 'garden' ? 85 : 105;
+    this.playNoiseBurst(0.045, cutoff + Math.random() * 90, gain);
+    this.playTone(pitch + Math.random() * 16, 0.038, 'sine', gain * 0.65);
+  }
+
   public playSwordClash(): void {
     this.playNoiseBurst(0.085, 2200, 0.14);
     this.playMetallicRing([1140, 1780, 2640], 0.16, 0.048);

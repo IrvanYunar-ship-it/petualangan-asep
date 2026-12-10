@@ -1331,8 +1331,68 @@ export class PixelRenderer {
     ctx.globalAlpha = 1;
   }
 
+  private drawLocationLighting(location: LocationDef, camX: number, time: number): void {
+    const { ctx } = this;
+    ctx.save();
+    if (location.id === 'alun_alun') {
+      // Warm golden sunbeams slanting through the evening haze
+      for (let i = 0; i < 3; i++) {
+        const bx = ((i * 190 + 60 - camX * 0.18) % (VIEW_WIDTH + 160)) - 40;
+        const sway = Math.sin(time * 0.5 + i * 1.7) * 6;
+        const a = 0.05 + Math.sin(time * 0.9 + i) * 0.015;
+        ctx.fillStyle = `rgba(255, 214, 140, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(bx + sway, 0);
+        ctx.lineTo(bx + 34 + sway, 0);
+        ctx.lineTo(bx - 40 + sway, location.groundY);
+        ctx.lineTo(bx - 82 + sway, location.groundY);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (location.id === 'taman_istana') {
+      const dusk = ctx.createLinearGradient(0, 0, 0, location.groundY);
+      dusk.addColorStop(0, 'rgba(120, 60, 110, 0.10)');
+      dusk.addColorStop(0.6, 'rgba(255, 150, 110, 0.07)');
+      dusk.addColorStop(1, 'rgba(255, 190, 120, 0.12)');
+      ctx.fillStyle = dusk;
+      ctx.fillRect(0, 0, VIEW_WIDTH, location.groundY);
+    } else if (location.id === 'koridor_istana') {
+      // Flickering torch glows along the corridor (world-space)
+      for (const wx of [120, 310, 500, 690]) {
+        const sx = wx - camX;
+        if (sx < -80 || sx > VIEW_WIDTH + 80) {
+          continue;
+        }
+        const flicker = 0.16 + Math.sin(time * 9 + wx) * 0.04 + Math.sin(time * 23 + wx * 0.3) * 0.025;
+        const glow = ctx.createRadialGradient(sx, 96, 4, sx, 96, 82);
+        glow.addColorStop(0, `rgba(255, 176, 84, ${flicker.toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(255, 140, 60, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(sx - 90, 6, 180, 180);
+      }
+      ctx.fillStyle = 'rgba(14, 12, 40, 0.16)';
+      ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    } else if (location.id === 'balairung') {
+      // Cold silver moonlight shafts falling from the upper left
+      for (let i = 0; i < 3; i++) {
+        const bx = 70 + i * 150 - (camX * 0.12) % 150;
+        const a = 0.055 + Math.sin(time * 0.7 + i * 2) * 0.012;
+        ctx.fillStyle = `rgba(170, 200, 255, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 26, 0);
+        ctx.lineTo(bx + 120, location.groundY);
+        ctx.lineTo(bx + 82, location.groundY);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   private drawForegroundAtmosphere(location: LocationDef, camX: number, time: number): void {
     const { ctx } = this;
+    this.drawLocationLighting(location, camX, time);
     if (location.id === 'koridor_istana' || location.id === 'balairung') {
       // Soft dark vignette at edges to heighten night tension
       const vignette = ctx.createLinearGradient(0, 0, VIEW_WIDTH, 0);
@@ -1871,6 +1931,28 @@ export class PixelRenderer {
     }
 
     // 1-2 frame high-contrast impact flash on heavy clashes
+    if ((vfx.sakugaInvertFrames ?? 0) > 0) {
+      // Anime sakuga impact frame: dark wash with stark crimson/white diagonal beams
+      ctx.save();
+      ctx.fillStyle = '#09060c';
+      ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+      ctx.translate(VIEW_WIDTH / 2, VIEW_HEIGHT / 2);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = '#ff2b40';
+      ctx.fillRect(-VIEW_WIDTH, -7, VIEW_WIDTH * 2, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-VIEW_WIDTH, -2, VIEW_WIDTH * 2, 4);
+      ctx.rotate(0.84);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-VIEW_WIDTH, -3, VIEW_WIDTH * 2, 6);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, VIEW_WIDTH - 3, VIEW_HEIGHT - 3);
+      ctx.restore();
+    }
+
     if (vfx.impactFlashFrames > 0) {
       ctx.save();
       ctx.globalAlpha = 0.78;

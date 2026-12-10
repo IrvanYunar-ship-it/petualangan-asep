@@ -18,18 +18,29 @@ export class Camera {
   private targetZoom = 1;
   private zoomHoldTimer = 0;
 
-  public follow(targetX: number, facing: Direction, worldWidth: number, dt: number): void {
-    const lookAhead = facing === 'right' ? 24 : -24;
+  public follow(targetX: number, facing: Direction, worldWidth: number, dt: number, damping = 5.8): void {
+    const lookAhead = facing === 'right' ? 30 : -30;
     const maxCamX = Math.max(0, worldWidth - VIEW_WIDTH);
     const desiredX = Math.max(0, Math.min(maxCamX, targetX + lookAhead - VIEW_WIDTH / 2));
 
-    const lerpFactor = 1 - Math.exp(-8.5 * dt);
+    const lerpFactor = 1 - Math.exp(-damping * dt);
     this.x += (desiredX - this.x) * lerpFactor;
 
     if (Math.abs(desiredX - this.x) < 0.15) {
       this.x = desiredX;
     }
 
+    this.updateJuice(dt);
+  }
+
+  /** Smoothly pans and gently zooms toward a focal point during in-world dialogue. */
+  public focusPoint(worldX: number, worldWidth: number, zoom: number, dt: number): void {
+    const maxCamX = Math.max(0, worldWidth - VIEW_WIDTH);
+    const desiredX = Math.max(0, Math.min(maxCamX, worldX - VIEW_WIDTH / 2));
+    const lerpFactor = 1 - Math.exp(-4.5 * dt);
+    this.x += (desiredX - this.x) * lerpFactor;
+    this.targetZoom = zoom;
+    this.zoomHoldTimer = 0.05;
     this.updateJuice(dt);
   }
 

@@ -113,6 +113,8 @@ export class Game {
   private currentLocation: LocationDef = LOCATIONS.alun_alun;
   private readonly visitedLocations = new Set<LocationId>(['alun_alun']);
   private particles: AmbientParticle[] = [];
+  private footDusts: AmbientParticle[] = [];
+  private dialogueFocusX: number | null = null;
 
   private rafId: number | null = null;
   private lastTimestamp = 0;
@@ -689,6 +691,10 @@ export class Game {
     this.updateParticles(dt);
     this.updateBanner(dt);
 
+    if (this.mode === 'dialogue' && this.dialogueFocusX !== null) {
+      this.camera.focusPoint(this.dialogueFocusX, this.currentLocation.worldWidth, 1.07, dt);
+    }
+
     if (this.mode !== 'explore') {
       this.input.setActionAvailable(false);
       return;
@@ -699,6 +705,29 @@ export class Game {
     const maxX = this.currentLocation.worldWidth - 18;
 
     this.player.update(this.input.state, dt, minX, maxX, locked);
+
+    if (!locked && this.player.consumeFootstep()) {
+      const surface =
+        this.currentLocation.id === 'taman_istana'
+          ? 'garden'
+          : this.currentLocation.id === 'koridor_istana' || this.currentLocation.id === 'balairung'
+            ? 'hall'
+            : 'stone';
+      this.audio.playFootstep(surface);
+      const dir = this.player.facing === 'right' ? -1 : 1;
+      for (let i = 0; i < 2; i++) {
+        this.footDusts.push({
+          x: this.player.x + dir * (4 + i * 3),
+          y: this.currentLocation.groundY - 2 - i,
+          vx: dir * (10 + Math.random() * 12),
+          vy: -6 - Math.random() * 8,
+          size: 1.5,
+          alpha: 0.45,
+          phase: 0,
+          color: this.currentLocation.id === 'taman_istana' ? '#cbb8a8' : '#d8ccb8'
+        });
+      }
+    }
 
     this.camera.follow(
       this.player.x,
@@ -742,7 +771,7 @@ export class Game {
       cameraY: camOffset.y,
       cameraZoom: this.camera.zoom,
       time: this.elapsedTime,
-      particles: this.particles,
+      particles: this.footDusts.length > 0 ? [...this.particles, ...this.footDusts] : this.particles,
       nearestNpc,
       nearestProp,
       inspectedPropIds: this.getInspectedPropIds(),
@@ -848,8 +877,10 @@ export class Game {
       this.player.y,
       this.player.x <= prop.x ? 'right' : 'left'
     );
+    this.dialogueFocusX = (this.player.x + prop.x) * 0.5;
     this.setMode('dialogue');
     this.dialogue.start(lines, () => {
+      this.dialogueFocusX = null;
       this.dialogueCooldown = 0.22;
       this.setMode('explore');
     });
@@ -871,8 +902,10 @@ export class Game {
     const shouldTriggerKoridorSkirmish =
       npc.id === 'pengawal_malam' && !this.flags.passedKoridorGuard;
 
+    this.dialogueFocusX = (this.player.x + npc.x) * 0.5;
     this.setMode('dialogue');
     this.dialogue.start(lines, () => {
+      this.dialogueFocusX = null;
       if (shouldTriggerKoridorSkirmish && !this.flags.passedKoridorGuard) {
         this.battle.startKoridorSkirmish(this.flags, this.player.x, (finalPlayerX) => {
           this.player.place(finalPlayerX, this.currentLocation.groundY, 'right');
@@ -925,11 +958,13 @@ export class Game {
   ): void {
     const nextLocation = LOCATIONS[locationId];
     this.currentLocation = nextLocation;
+    this.hud.viewportFrame.dataset.time = nextLocation.timeOfDay;
     this.visitedLocations.add(locationId);
 
     this.player.place(spawnX, nextLocation.groundY, facing);
     this.camera.snap(spawnX, nextLocation.worldWidth);
     this.particles = this.createParticles(nextLocation);
+    this.footDusts = [];
     this.syncHud(nextLocation);
 
     if (showBanner) {
@@ -1993,6 +2028,16 @@ export class Game {
         p.y = groundY - 10;
       } else if (p.y > groundY - 6) {
         p.y = 24;
+      }
+    }
+
+    for (let i = this.footDusts.length - 1; i >= 0; i--) {
+      const d = this.footDusts[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.alpha -= dt * 1.45;
+      if (d.alpha <= 0.02) {
+        this.footDusts.splice(i, 1);
       }
     }
   }

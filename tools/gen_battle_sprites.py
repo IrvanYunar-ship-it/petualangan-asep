@@ -4300,6 +4300,143 @@ def render_asep_surni_reunion_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 25, 66, 61)
 
 
+def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
+    """
+    8-frame (112x64) Ending B mutual impale: Asep (left, facing right) and Raphael (right, facing left)
+    lunge in (f0-f1), simultaneously run each other through the chest (f2-f4), then tremble / recoil (f5-f7).
+    """
+    W, H = 112, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    AP = ASEP_PAL
+    RP = RAPH_PAL
+    BLOOD = (196, 24, 44, 255)
+    BLOOD_D = (126, 14, 30, 255)
+    SPARK = (255, 240, 190, 255)
+
+    a_xs = [26, 34, 42, 44, 44, 42, 38, 36]
+    r_xs = [86, 78, 70, 68, 68, 70, 74, 76]
+    a_cx, r_cx = a_xs[frame_idx], r_xs[frame_idx]
+    impaled = 2 <= frame_idx <= 5
+    tremble = (1 if frame_idx % 2 == 0 else -1) if 3 <= frame_idx <= 6 else 0
+    lean_a = 3 if frame_idx < 2 else (4 if frame_idx < 5 else 1)
+    lean_r = 3 if frame_idx < 2 else (4 if frame_idx < 5 else 1)
+    cy = 62
+    hip_y = cy - 17
+    sh_y = hip_y - 13
+
+    def figure(cx, direction, pal, is_asep, lean, trem):
+        # direction: +1 faces right, -1 faces left
+        hx = cx + direction * lean
+        hip_x = cx
+        sh_x = cx + direction * (lean // 2 + 1)
+        # legs (wide lunge stance)
+        draw_poly_limb(d, (hip_x - direction * 2, hip_y), (cx - direction * 8, cy - 2), 3.8,
+                       pal["pants"] if is_asep else pal["armor_dark"])
+        draw_poly_limb(d, (hip_x + direction * 2, hip_y), (cx + direction * 6, cy - 2), 3.8,
+                       pal["pants_hi"] if is_asep else pal["armor_dark_hi"])
+        boot = pal["boots"] if is_asep else pal["armor_dark_rim"]
+        d.rectangle([min(cx - direction * 10, cx - direction * 6), cy - 3, max(cx - direction * 10, cx - direction * 6), cy], fill=boot)
+        d.rectangle([min(cx + direction * 5, cx + direction * 9), cy - 3, max(cx + direction * 5, cx + direction * 9), cy], fill=boot)
+        # torso
+        torso = pal["tunic"] if is_asep else pal["armor_red"]
+        torso_hi = pal["tunic_hi"] if is_asep else pal["armor_red_hi"]
+        d.polygon([(sh_x - 5, sh_y), (sh_x + 5, sh_y), (hip_x + 4, hip_y), (hip_x - 4, hip_y)], fill=torso)
+        d.line([(sh_x + direction * 2, sh_y + 1), (hip_x + direction * 2, hip_y - 1)], fill=torso_hi, width=2)
+        if is_asep:
+            d.line([(sh_x - 3, sh_y + 1), (hip_x + 3, hip_y - 2)], fill=pal["leather"], width=2)
+            d.rectangle([sh_x - 5, sh_y - 1, sh_x + 2, sh_y + 3], fill=pal["leather"])
+            d.rectangle([hip_x - 5, hip_y - 2, hip_x + 5, hip_y], fill=pal["sash"])
+            d.polygon([(hip_x - 5, hip_y), (hip_x + 5, hip_y), (hip_x + 6, hip_y + 7), (hip_x - 6, hip_y + 7)],
+                      fill=pal["batik"])
+        else:
+            d.rectangle([sh_x - 6, sh_y - 1, sh_x + 6, sh_y + 3], fill=pal["armor_dark"])
+            d.rectangle([sh_x - 4, sh_y + 4, sh_x + 4, sh_y + 6], fill=pal["gold"])
+            d.rectangle([hip_x - 5, hip_y - 2, hip_x + 5, hip_y], fill=pal["gold_sh"])
+            # cape flows backward
+            d.polygon([(sh_x - direction * 4, sh_y), (sh_x - direction * 4, sh_y + 4),
+                       (sh_x - direction * 15, hip_y + 10), (sh_x - direction * 11, hip_y - 2)], fill=pal["cape"])
+        # head
+        hy = sh_y - 8
+        hxx = hx + trem
+        d.rectangle([sh_x - 1, sh_y - 3, sh_x + 2, sh_y], fill=pal["skin_sh"])
+        d.rectangle([hxx - 4, hy - 5, hxx + 4, hy + 4], fill=pal["skin"])
+        d.rectangle([hxx - 5, hy - 9, hxx + 5, hy - 4], fill=pal["hair"])
+        if is_asep:
+            d.rectangle([hxx - 5, hy - 7, hxx - 3, hy + 1], fill=pal["hair"])
+            gx0 = hxx - 1 if direction > 0 else hxx - 5
+            d.rectangle([gx0, hy - 3, gx0 + 5, hy + 1], fill=pal["glass_frame"])
+            d.rectangle([gx0 + 1, hy - 2, gx0 + 2, hy], fill=pal["glass_lens"])
+            d.rectangle([gx0 + 3, hy - 2, gx0 + 4, hy], fill=pal["glass_lens"])
+        else:
+            d.line([(hxx - 4, hy - 8), (hxx + 3, hy - 9)], fill=pal["hair_hi"], width=1)
+            ex = hxx + direction * 2
+            d.rectangle([ex - 1, hy - 2, ex + 1, hy], fill=pal["eye_p2"])
+            d.point((ex, hy - 1), fill=pal["eye_p2_core"])
+        # pain / grimace mouth when impaled
+        if impaled:
+            d.line([(hxx + direction, hy + 2), (hxx + direction * 3, hy + 2)], fill=pal["outline"], width=1)
+        return sh_x, sh_y
+
+    a_sh_x, a_sh_y = figure(a_cx, 1, AP, True, lean_a, tremble)
+    r_sh_x, r_sh_y = figure(r_cx, -1, RP, False, lean_r, -tremble)
+
+    chest_y = sh_y + 6
+    # Sword arms + blades
+    if not impaled and frame_idx < 2:
+        # lunging: blades thrust forward, still short of contact
+        a_hand = (a_sh_x + 9, chest_y - 1)
+        r_hand = (r_sh_x - 9, chest_y - 1)
+        a_tip = (a_hand[0] + 14, chest_y - 1)
+        r_tip = (r_hand[0] - 20, chest_y - 1)
+    elif impaled:
+        # blades fully through the opponent's chest
+        a_hand = (a_sh_x + 7, chest_y)
+        r_hand = (r_sh_x - 7, chest_y)
+        a_tip = (r_cx + 10, chest_y - 1)
+        r_tip = (a_cx - 12, chest_y)
+    else:
+        # frames 6-7: blades sliding free
+        pull = 6 if frame_idx == 6 else 11
+        a_hand = (a_sh_x + 6, chest_y + 1)
+        r_hand = (r_sh_x - 6, chest_y + 1)
+        a_tip = (a_hand[0] + 24 - pull, chest_y)
+        r_tip = (r_hand[0] - 30 + pull, chest_y)
+
+    draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 3), a_hand, 3.2, AP["tunic_hi"])
+    draw_poly_limb(d, (r_sh_x - 2, r_sh_y + 3), r_hand, 3.4, RP["armor_red_hi"])
+    d.rectangle([round(a_hand[0] - 1), round(a_hand[1] - 1), round(a_hand[0] + 1), round(a_hand[1] + 1)], fill=AP["skin"])
+    d.rectangle([round(r_hand[0] - 1), round(r_hand[1] - 1), round(r_hand[0] + 1), round(r_hand[1] + 1)], fill=RP["skin"])
+
+    # Asep golok (short, steel) and Raphael long gold-hilted sword
+    d.line([a_hand, a_tip], fill=AP["blade"], width=2)
+    d.line([(a_hand[0] + 2, a_hand[1] - 1), (a_tip[0], a_tip[1] - 1)], fill=AP["blade_hi"], width=1)
+    d.rectangle([a_hand[0] + 1, a_hand[1] - 3, a_hand[0] + 2, a_hand[1] + 2], fill=AP["hilt"])
+    d.line([r_hand, r_tip], fill=RP["blade"], width=2)
+    d.line([(r_hand[0] - 2, r_hand[1] - 1), (r_tip[0], r_tip[1] - 1)], fill=RP["blade_hi"], width=1)
+    d.rectangle([r_hand[0] - 2, r_hand[1] - 3, r_hand[0] - 1, r_hand[1] + 2], fill=RP["gold_hi"])
+
+    # Blood bursts at both wounds + sparks at the point of impact
+    if impaled:
+        for (wx, flip) in ((r_cx, 1), (a_cx, -1)):
+            for dx, dy in ((0, 0), (1, -2), (-1, 2), (2, 1), (-2, -1), (0, 3)):
+                d.rectangle([wx + dx * flip, chest_y + dy, wx + dx * flip + 1, chest_y + dy + 1],
+                            fill=BLOOD if (dx + dy) % 2 == 0 else BLOOD_D)
+        if frame_idx in (2, 3):
+            mid = (a_cx + r_cx) // 2
+            for dx, dy in ((0, -8), (-5, -4), (5, -4), (-7, 2), (7, 2), (0, 6)):
+                d.point((mid + dx, chest_y + dy), fill=SPARK)
+                d.point((mid + dx + 1, chest_y + dy), fill=SPARK)
+    if frame_idx >= 5:
+        for i in range(3 + (frame_idx - 5)):
+            bx = a_cx + 4 + i * 2
+            d.point((bx, chest_y + 5 + i * 2), fill=BLOOD)
+            d.point((r_cx - 4 - i * 2, chest_y + 6 + i * 2), fill=BLOOD)
+
+    outlined = add_outline(body, AP["outline"])
+    return add_ground_shadow(outlined, 14, 98, 61)
+
+
 def build_npc_sheets():
     # 25. warga_idle (8 frames): Smooth breathing & iket/arm sway
     warga_seq = [(0, 0), (0, 0), (1, 0), (1, 1), (1, 1), (1, 0), (0, 0), (0, -1)]
@@ -4337,6 +4474,9 @@ def build_npc_sheets():
 
     # 28. asep_surni_reunion (10 frames, 96x64): Ending C True Happy Ending reunion embrace
     save_sheet("asep_surni_reunion", [render_asep_surni_reunion_frame(i) for i in range(10)])
+
+    # 29. mutual_impale_clash (8 frames, 112x64): Ending B point-blank mutual impale
+    save_sheet("mutual_impale_clash", [render_mutual_impale_clash_frame(i) for i in range(8)])
 
 
 if __name__ == "__main__":
