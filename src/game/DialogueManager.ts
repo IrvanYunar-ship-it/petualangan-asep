@@ -230,6 +230,10 @@ export class DialogueManager {
         this.pickChoice(choices[1]);
         return true;
       }
+      if (code === 'Digit3' && choices[2]) {
+        this.pickChoice(choices[2]);
+        return true;
+      }
       if (code === 'ArrowUp' || code === 'KeyW') {
         this.focusChoice((this.selectedChoiceIndex - 1 + choices.length) % choices.length);
         return true;
@@ -334,6 +338,9 @@ export class DialogueManager {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dialogue-choice-btn';
+      if (choice.id === 'ending_c') {
+        btn.classList.add('is-true-ending');
+      }
       if (idx === 0) {
         btn.classList.add('is-selected');
       }

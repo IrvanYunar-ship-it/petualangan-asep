@@ -943,6 +943,7 @@ export class Game {
     this.syncTitleEndingsPill();
 
     const info = EPILOGUE_DATA[ending];
+    this.hud.epilogueScreen.dataset.ending = ending;
     this.hud.epilogueBadge.textContent = info.badge;
     this.hud.epilogueTitle.textContent = info.title;
     this.hud.epilogueSubtitle.textContent = info.subtitle;
@@ -984,7 +985,7 @@ export class Game {
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
         for (const item of parsed) {
-          if (item === 'ending_a' || item === 'ending_b') {
+          if (item === 'ending_a' || item === 'ending_b' || item === 'ending_c') {
             this.unlockedEndings.add(item);
           }
         }
@@ -996,6 +997,9 @@ export class Game {
       }
       if (this.unlockedEndings.has('ending_b')) {
         this.gallery.unlockCg('ending_b');
+      }
+      if (this.unlockedEndings.has('ending_c')) {
+        this.gallery.unlockCg('ending_c');
       }
     } catch {
       // Ignore invalid or inaccessible storage.
@@ -1018,7 +1022,7 @@ export class Game {
       this.hud.titleEndingsPill.hidden = true;
       return;
     }
-    this.hud.titleEndingsPill.textContent = `Ending Terbuka: ${this.unlockedEndings.size} / 2`;
+    this.hud.titleEndingsPill.textContent = `Ending Terbuka: ${this.unlockedEndings.size} / 3`;
     this.hud.titleEndingsPill.hidden = false;
   }
 

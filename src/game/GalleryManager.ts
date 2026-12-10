@@ -111,6 +111,13 @@ export const BGM_TRACK_ENTRIES: BgmGalleryEntry[] = [
     title: 'Requiem untuk yang Tersisa',
     scene: 'Ending B — Epilog & Kredit',
     mood: 'Khidmat · Duka'
+  },
+  {
+    id: 'ending_c',
+    number: '12',
+    title: 'Fajar di Pelataran Istana',
+    scene: 'Ending C — True Happy Ending',
+    mood: 'Hangat · Harapan'
   }
 ];
 
@@ -256,7 +263,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'ending_a',
     title: 'Pergi Tanpa Pamit',
-    tag: 'ENDING A · 1 / 2',
+    tag: 'ENDING A · 1 / 3',
     caption:
       'Asep memilih mundur demi menjaga martabat dan keselamatan Putri Surni—melangkah pergi meninggalkan istana menuju cakrawala senja yang sunyi.',
     unlockHint: 'Selesaikan cerita melalui Ending A'
@@ -272,10 +279,18 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'ending_b',
     title: 'Menang yang Percuma',
-    tag: 'ENDING B · 2 / 2',
+    tag: 'ENDING B · 2 / 3',
     caption:
       'Kemenangan yang dibayar terlalu mahal. Di atas lantai balairung yang dingin, mahkota dan cinta sama-sama runtuh tanpa pemenang sejati.',
     unlockHint: 'Selesaikan cerita melalui Ending B'
+  },
+  {
+    id: 'ending_c',
+    title: 'Fajar di Pelataran Istana',
+    tag: 'ENDING C · 3 / 3',
+    caption:
+      'Kebohongan Raphael terbongkar tanpa pertumpahan darah sia-sia. Untuk pertama kalinya, Asep berdiri di samping Putri Surni menyambut pagi yang bebas.',
+    unlockHint: 'Jujur pada Surni di Taman Senja & periksa Surat Bersegel di Koridor, lalu bongkar di Balairung'
   }
 ];
 

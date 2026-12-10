@@ -22,9 +22,15 @@ export type GameMode =
   | 'ending'
   | 'epilogue';
 
-export type EndingId = 'ending_a' | 'ending_b';
+export type EndingId = 'ending_a' | 'ending_b' | 'ending_c';
 
-export type CustomSceneMode = 'none' | 'ending_a_hill' | 'ending_a_pan' | 'ending_b_tragedy' | 'ending_b_pan';
+export type CustomSceneMode =
+  | 'none'
+  | 'ending_a_hill'
+  | 'ending_a_pan'
+  | 'ending_b_tragedy'
+  | 'ending_b_pan'
+  | 'ending_c_pan';
 
 export type BgmTrack =
   | 'none'
@@ -38,7 +44,8 @@ export type BgmTrack =
   | 'battle_phase3'
   | 'ending_a'
   | 'ending_b'
-  | 'ending_b_requiem';
+  | 'ending_b_requiem'
+  | 'ending_c';
 
 export type AmbientTrack =
   | 'none'
@@ -76,7 +83,8 @@ export type CgId =
   | 'surni_terluka'
   | 'ending_a'
   | 'ending_a_hug'
-  | 'ending_b';
+  | 'ending_b'
+  | 'ending_c';
 
 export type SpritePose = 'idle' | 'walk1' | 'walk2' | 'unmasked';
 
@@ -432,6 +440,7 @@ export interface BattleVfxState {
   phase3Atmosphere?: boolean;
   endingAPanProgress?: number;
   endingBPanProgress?: number;
+  endingCPanProgress?: number;
   endingBAsepX?: number;
   endingBSurniX?: number;
   endingBRaphaelX?: number;

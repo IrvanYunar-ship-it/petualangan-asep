@@ -34,6 +34,7 @@ import {
   CreatorCrawlBlock,
   ENDING_A_CREATOR_CRAWL,
   ENDING_B_CREATOR_CRAWL,
+  ENDING_C_CREATOR_CRAWL,
   getBattleFinalChoiceLines,
   getBattleIntroLines,
   getBattleUnmaskLines,
@@ -44,6 +45,8 @@ import {
   getEndingBClashLines,
   getEndingBPhase3WakeLines,
   getEndingBSurniDeathLines,
+  getEndingCDawnLines,
+  getEndingCExposeLines,
   getKoridorGuardVictoryLines
 } from './storyData';
 
@@ -140,7 +143,12 @@ type BattlePhase =
   | 'ending_b_phase3_dialogue'
   | 'ending_b_finisher_prompt'
   | 'ending_b_mutual_kill'
-  | 'ending_b_cinematic_crawl';
+  | 'ending_b_cinematic_crawl'
+  | 'ending_c_expose_dialogue'
+  | 'ending_c_arrest'
+  | 'ending_c_cg'
+  | 'ending_c_dawn_dialogue'
+  | 'ending_c_cinematic_crawl';
 
 export interface BattleCallbacks {
   onEnterCinematic: () => void;
@@ -179,8 +187,10 @@ const ENDING_B_KNEEL_TIME = 1.95;
 const ENDING_B_RAPHAEL_WAKE_TIME = 2.15;
 const ENDING_B_ASEP_COUNTER_TIME = 1.25;
 const ENDING_B_MUTUAL_KILL_TIME = 4.8;
+const ENDING_C_ARREST_TIME = 7.6;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
+const ENDING_C_CRAWL_DURATION = 54.0;
 const CG_TIME = 5.0;
 const SURNI_TRAGEDY_CG_TIME = 2.8;
 const INPUT_BUFFER_WINDOW = 0.15;
@@ -282,6 +292,14 @@ export class BattleController {
   private asepActor!: CutsceneActor;
   private raphaelActor!: CutsceneActor;
   private surniActor!: CutsceneActor;
+  private guardLeftActor!: CutsceneActor;
+  private guardRightActor!: CutsceneActor;
+  private arrestTransitionStarted = false;
+  private arrestZoomTriggered = false;
+  private arrestFromAsepX = FINAL_ASEP_X;
+  private arrestFromSurniX = SURNI_CLIMAX_X;
+  private arrestFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
+  private arrestRiseDustDone = false;
 
   public readonly vfx: BattleVfxState = {
     active: false,
@@ -306,7 +324,8 @@ export class BattleController {
     criticalPulse: 0,
     phase3Atmosphere: false,
     endingAPanProgress: 0,
-    endingBPanProgress: 0
+    endingBPanProgress: 0,
+    endingCPanProgress: 0
   };
 
   constructor(
@@ -351,13 +370,23 @@ export class BattleController {
     });
 
     els.endingCrawl.overlay.addEventListener('pointerdown', () => {
-      if (this.phase !== 'ending_a_cinematic_crawl' && this.phase !== 'ending_b_cinematic_crawl') {
+      if (
+        this.phase !== 'ending_a_cinematic_crawl' &&
+        this.phase !== 'ending_b_cinematic_crawl' &&
+        this.phase !== 'ending_c_cinematic_crawl'
+      ) {
         return;
       }
       this.audio.unlock();
       if (this.crawlDone) {
         this.audio.playChoiceConfirm();
-        this.finishEnding(this.phase === 'ending_a_cinematic_crawl' ? 'ending_a' : 'ending_b');
+        const completedEnding: EndingId =
+          this.phase === 'ending_a_cinematic_crawl'
+            ? 'ending_a'
+            : this.phase === 'ending_b_cinematic_crawl'
+              ? 'ending_b'
+              : 'ending_c';
+        this.finishEnding(completedEnding);
         return;
       }
       this.crawlSpeedUpPointer = true;
@@ -394,6 +423,15 @@ export class BattleController {
       return 'ending_b_requiem';
     }
     if (
+      this.phase === 'ending_c_expose_dialogue' ||
+      this.phase === 'ending_c_arrest' ||
+      this.phase === 'ending_c_cg' ||
+      this.phase === 'ending_c_dawn_dialogue' ||
+      this.phase === 'ending_c_cinematic_crawl'
+    ) {
+      return 'ending_c';
+    }
+    if (
       this.phase === 'ending_b_collapse' ||
       this.phase === 'ending_b_kneel' ||
       this.phase === 'ending_b_surni_dialogue' ||
@@ -427,6 +465,9 @@ export class BattleController {
     this.endingAFromDefeat = false;
     this.departZoomTriggered = false;
     this.departTransitionStarted = false;
+    this.arrestTransitionStarted = false;
+    this.arrestZoomTriggered = false;
+    this.arrestRiseDustDone = false;
     this.cgFadeOutTimer = 0;
     this.heartbeatTimer = 0;
     this.crawlProgress = 0;
@@ -478,6 +519,7 @@ export class BattleController {
     this.vfx.phase3Atmosphere = false;
     this.vfx.endingAPanProgress = 0;
     this.vfx.endingBPanProgress = 0;
+    this.vfx.endingCPanProgress = 0;
     this.vfx.endingBAsepX = undefined;
     this.vfx.endingBSurniX = undefined;
     this.vfx.endingBRaphaelX = undefined;
@@ -627,11 +669,21 @@ export class BattleController {
       }
       return true;
     }
-    if (this.phase === 'ending_a_cinematic_crawl' || this.phase === 'ending_b_cinematic_crawl') {
+    if (
+      this.phase === 'ending_a_cinematic_crawl' ||
+      this.phase === 'ending_b_cinematic_crawl' ||
+      this.phase === 'ending_c_cinematic_crawl'
+    ) {
       if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
         if (this.crawlDone) {
           this.audio.playChoiceConfirm();
-          this.finishEnding(this.phase === 'ending_a_cinematic_crawl' ? 'ending_a' : 'ending_b');
+          const completedEnding: EndingId =
+            this.phase === 'ending_a_cinematic_crawl'
+              ? 'ending_a'
+              : this.phase === 'ending_b_cinematic_crawl'
+                ? 'ending_b'
+                : 'ending_c';
+          this.finishEnding(completedEnding);
         } else if (code === 'Space' || code === 'Enter') {
           this.crawlSpeedUpKey = true;
         }
@@ -639,7 +691,12 @@ export class BattleController {
       }
       return false;
     }
-    if ((this.phase === 'ending_a_cg' || this.phase === 'ending_b_tragedy_cg') && this.cgShown) {
+    if (
+      (this.phase === 'ending_a_cg' ||
+        this.phase === 'ending_b_tragedy_cg' ||
+        this.phase === 'ending_c_cg') &&
+      this.cgShown
+    ) {
       if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
         this.skipCg();
         return true;
@@ -906,12 +963,33 @@ export class BattleController {
         break;
       }
 
+      case 'ending_c_arrest': {
+        this.updateEndingCArrest(dt);
+        break;
+      }
+
+      case 'ending_c_cg': {
+        if (this.cgShown) {
+          this.phaseTimer += dt;
+          if (this.phaseTimer >= CG_TIME) {
+            this.finishCg();
+          }
+        }
+        break;
+      }
+
+      case 'ending_c_cinematic_crawl': {
+        this.updateEndingCCinematicCrawl(dt);
+        break;
+      }
+
       case 'intro_dialogue':
       case 'unmask_dialogue':
       case 'final_choice_dialogue':
       case 'defeat_dialogue':
       case 'ending_a_balairung':
-      case 'ending_b_clash_dialogue': {
+      case 'ending_b_clash_dialogue':
+      case 'ending_c_expose_dialogue': {
         this.applyDialogueAliveState();
         break;
       }
@@ -2065,6 +2143,17 @@ export class BattleController {
       return;
     }
 
+    if (this.phase === 'ending_c_arrest' && this.asepActor) {
+      const focusX =
+        this.phaseTimer < 2.4
+          ? 455
+          : this.phaseTimer < 4.5
+            ? 455 + ((482 - 455) * Math.min(1, (this.phaseTimer - 2.4) / 2.1))
+            : 482;
+      this.camera.follow(focusX, 'right', 860, dt);
+      return;
+    }
+
     if (this.phase === 'ending_b_raphael_wake' && this.raphaelActor) {
       this.camera.follow(this.raphaelActor.x - 24, 'right', 860, dt);
       return;
@@ -2484,13 +2573,25 @@ export class BattleController {
 
   private showCg(ending: EndingId): void {
     const cg = this.els.cg;
-    const isA = ending === 'ending_a';
-    cg.overlay.dataset.cg = isA ? 'a' : 'b';
-    cg.imgA.src = this.assets.getCgUrl(isA ? 'ending_a' : 'ending_b');
+    const cgKey: CgId =
+      ending === 'ending_a' ? 'ending_a' : ending === 'ending_b' ? 'ending_b' : 'ending_c';
+    cg.overlay.dataset.cg =
+      ending === 'ending_a' ? 'a' : ending === 'ending_b' ? 'b' : 'c';
+    cg.imgA.src = this.assets.getCgUrl(cgKey);
     cg.imgB.hidden = true;
     cg.imgB.removeAttribute('src');
-    cg.tag.textContent = isA ? 'AKHIR 1 / 2' : 'AKHIR 2 / 2';
-    cg.title.textContent = isA ? 'Pergi Tanpa Pamit' : 'Menang yang Percuma';
+    cg.tag.textContent =
+      ending === 'ending_a'
+        ? 'AKHIR 1 / 3'
+        : ending === 'ending_b'
+          ? 'AKHIR 2 / 3'
+          : 'AKHIR 3 / 3 · TRUE ENDING';
+    cg.title.textContent =
+      ending === 'ending_a'
+        ? 'Pergi Tanpa Pamit'
+        : ending === 'ending_b'
+          ? 'Menang yang Percuma'
+          : 'Fajar di Pelataran Istana';
     cg.overlay.hidden = false;
     cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
     void cg.overlay.offsetWidth;
@@ -2498,7 +2599,7 @@ export class BattleController {
     this.cgShown = true;
     this.cgFadeOutTimer = 0;
     this.phaseTimer = 0;
-    this.callbacks.onCgShown?.(isA ? 'ending_a' : 'ending_b');
+    this.callbacks.onCgShown?.(cgKey);
   }
 
   private hideCg(): void {
@@ -2527,7 +2628,7 @@ export class BattleController {
   }
 
   private skipCg(): void {
-    if (this.phase === 'ending_a_cg' && this.cgShown && this.phaseTimer > 1.4) {
+    if ((this.phase === 'ending_a_cg' || this.phase === 'ending_c_cg') && this.cgShown && this.phaseTimer > 1.4) {
       this.finishCg();
     } else if (this.phase === 'ending_b_tragedy_cg' && this.cgShown && this.phaseTimer > 1.2) {
       this.finishTragedyCg();
@@ -2546,12 +2647,17 @@ export class BattleController {
   }
 
   private finishCg(): void {
-    if (this.phase !== 'ending_a_cg') {
+    if (this.phase === 'ending_a_cg') {
+      this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+      this.phase = 'ending_a_hill_dialogue';
+      this.dialogue.start(getEndingAHillLines(this.flags), () => this.startEndingACinematicCrawl());
       return;
     }
-    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
-    this.phase = 'ending_a_hill_dialogue';
-    this.dialogue.start(getEndingAHillLines(this.flags), () => this.startEndingACinematicCrawl());
+    if (this.phase === 'ending_c_cg') {
+      this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+      this.phase = 'ending_c_dawn_dialogue';
+      this.dialogue.start(getEndingCDawnLines(), () => this.startEndingCCinematicCrawl());
+    }
   }
 
   private showEndingAHugPanel(): void {
@@ -2623,8 +2729,10 @@ export class BattleController {
       getBattleFinalChoiceLines(this.flags, (ending) => {
         if (ending === 'ending_a') {
           this.startEndingA();
-        } else {
+        } else if (ending === 'ending_b') {
           this.startEndingB();
+        } else {
+          this.startEndingC();
         }
       }),
       () => {
@@ -3545,6 +3653,267 @@ export class BattleController {
     this.callbacks.onCgShown?.('ending_b');
   }
 
+  private startEndingCCinematicCrawl(): void {
+    this.phase = 'ending_c_cinematic_crawl';
+    this.vfx.endingCPanProgress = 0;
+    this.vfx.customScene = 'ending_c_pan';
+    if (!this.els.cg.overlay.hidden) {
+      this.els.cg.overlay.classList.add('is-fading-out');
+      this.cgFadeOutTimer = 1.6;
+    }
+    this.els.endingCrawl.overlay.dataset.ending = 'c';
+    this.beginCrawlOverlay(ENDING_C_CREATOR_CRAWL);
+    this.audio.playBgm('ending_c');
+  }
+
+  private startEndingC(): void {
+    this.callbacks.onEnterEndingMode();
+    this.callbacks.onDuelActiveChange(false);
+    this.setHudVisible(false);
+    this.vfx.speedlinesAlpha = 0;
+    this.audio.playBgm('ending_c');
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+
+    this.guardLeftActor = {
+      id: 'ending_c_guard_left',
+      visual: 'penjaga',
+      pose: 'idle',
+      anim: { sheet: 'penjaga_idle', frame: 0, frameWidth: 64, frameHeight: 64 },
+      x: 278,
+      yOffset: 0,
+      facing: 'right'
+    };
+    this.guardRightActor = {
+      id: 'ending_c_guard_right',
+      visual: 'pengawal_elit',
+      pose: 'idle',
+      anim: { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 },
+      x: 325,
+      yOffset: 0,
+      facing: 'right'
+    };
+
+    this.vfx.actorOverrides = [
+      this.guardLeftActor,
+      this.guardRightActor,
+      this.surniActor,
+      this.raphaelActor,
+      this.asepActor
+    ];
+
+    this.phase = 'ending_c_expose_dialogue';
+    this.applyDialogueAliveState();
+
+    this.dialogue.start(getEndingCExposeLines(), () => this.beginEndingCArrest());
+  }
+
+  private beginEndingCArrest(): void {
+    this.phase = 'ending_c_arrest';
+    this.phaseTimer = 0;
+    this.arrestTransitionStarted = false;
+    this.arrestZoomTriggered = false;
+    this.arrestRiseDustDone = false;
+    this.arrestFromAsepX = this.asepActor.x;
+    this.arrestFromSurniX = this.surniActor.x;
+    this.arrestFromRaphaelX = this.raphaelActor.x;
+    this.surniActor.hidden = false;
+    this.asepActor.alpha = 1;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.pose = 'unmasked';
+  }
+
+  private updateEndingCArrest(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_C_ARREST_TIME);
+
+    // Stage 1 (0..2.2s): Guards march in to flank Raphael while Raphael rises unarmed
+    // Stage 2 (2.2..4.8s): Guards escort Raphael off-screen to the left; Asep & Surni walk to center
+    // Stage 3 (4.2..7.6s): Asep & Surni reunite with warm golden sparkles -> transition to CG
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.pose = 'unmasked';
+
+    if (t < 1.9) {
+      const marchP = this.easeInOutSine(Math.min(1, t / 1.9));
+      const guardLeftTarget = this.arrestFromRaphaelX - 30;
+      const guardRightTarget = this.arrestFromRaphaelX + 32;
+      this.guardLeftActor.x = 278 + (guardLeftTarget - 278) * marchP;
+      this.guardLeftActor.facing = 'right';
+      this.guardLeftActor.alpha = 1;
+      this.guardLeftActor.anim = {
+        sheet: 'penjaga_walk',
+        frame: Math.floor(t * 7.5) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.guardRightActor.x = 325 + (guardRightTarget - 325) * marchP;
+      this.guardRightActor.facing = 'right';
+      this.guardRightActor.alpha = 1;
+      this.guardRightActor.anim = {
+        sheet: 'pengawal_elit_walk',
+        frame: Math.floor(t * 7.5) % 8,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+
+      const riseP = Math.max(0, Math.min(1, (t - 0.35) / 1.45));
+      this.raphaelActor.x = this.arrestFromRaphaelX;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.alpha = 1;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_unarmed_rise',
+        frame: Math.min(7, Math.floor(riseP * 8)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      if (!this.arrestRiseDustDone && t >= 1.1) {
+        this.arrestRiseDustDone = true;
+        this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
+      }
+    } else if (t < 4.7) {
+      const escortP = this.easeInOutSine((t - 1.9) / 2.8);
+      const raphaelStart = this.arrestFromRaphaelX;
+      const raphaelEnd = 155;
+      const raphX = raphaelStart + (raphaelEnd - raphaelStart) * escortP;
+      const fadeAlpha = t >= 3.85 ? Math.max(0, 1 - (t - 3.85) / 0.8) : 1;
+
+      this.raphaelActor.x = raphX;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.alpha = fadeAlpha;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_injured_walk',
+        frame: Math.floor((t - 1.9) * 5.2) % 6,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+
+      this.guardLeftActor.x = raphX - 28;
+      this.guardLeftActor.facing = 'left';
+      this.guardLeftActor.alpha = fadeAlpha;
+      this.guardLeftActor.anim = {
+        sheet: 'penjaga_walk',
+        frame: Math.floor((t - 1.9) * 7.2) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.guardRightActor.x = raphX + 30;
+      this.guardRightActor.facing = 'left';
+      this.guardRightActor.alpha = fadeAlpha;
+      this.guardRightActor.anim = {
+        sheet: 'pengawal_elit_walk',
+        frame: Math.floor((t - 1.9) * 7.2) % 8,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else {
+      this.raphaelActor.hidden = true;
+      this.guardLeftActor.hidden = true;
+      this.guardRightActor.hidden = true;
+    }
+
+    // Asep & Surni step out of the way briefly then walk to meet in center-right
+    const reunionX = 482;
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+
+    if (t < 2.2) {
+      this.asepActor.x = this.arrestFromAsepX;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_idle',
+        frame: Math.floor(this.elapsed * 3.8) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.surniActor.x = this.arrestFromSurniX;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else if (t < 4.2) {
+      if (!this.arrestZoomTriggered) {
+        this.arrestZoomTriggered = true;
+        this.camera.pulseZoom(1.12, 4.5);
+      }
+      const walkP = this.easeInOutSine((t - 2.2) / 2.0);
+      this.asepActor.x = this.arrestFromAsepX + (reunionX - 22 - this.arrestFromAsepX) * walkP;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_walk_resolve',
+        frame: Math.floor((t - 2.2) * 5.2) % 6,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.surniActor.x = this.arrestFromSurniX + (reunionX + 20 - this.arrestFromSurniX) * walkP;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_run',
+        frame: Math.floor((t - 2.2) * 6.5) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else {
+      this.surniActor.hidden = true;
+      this.asepActor.x = reunionX;
+      this.asepActor.facing = 'right';
+      const rt = t - 4.2;
+      const reunionFrame = rt < 1.3 ? Math.min(4, Math.floor((rt / 1.3) * 5)) : 5 + (Math.floor((rt - 1.3) * 3.4) % 5);
+      this.asepActor.anim = {
+        sheet: 'asep_surni_reunion',
+        frame: reunionFrame,
+        frameWidth: 96,
+        frameHeight: 64
+      };
+
+      this.cutsceneDustAccum += dt;
+      if (this.cutsceneDustAccum >= 0.28) {
+        this.cutsceneDustAccum = 0;
+        const px = reunionX + (Math.random() - 0.5) * 42;
+        this.spawnSparks(px, 198, '#ffe29a', 1);
+      }
+    }
+
+    if (p >= 1 && !this.arrestTransitionStarted) {
+      this.arrestTransitionStarted = true;
+      this.transition.start(
+        () => {
+          this.surniActor.hidden = false;
+          this.raphaelActor.hidden = false;
+          this.raphaelActor.alpha = undefined;
+          this.asepActor.alpha = undefined;
+          this.vfx.customScene = 'ending_c_pan';
+          this.vfx.endingCPanProgress = 0;
+          this.vfx.actorOverrides = [];
+          this.phase = 'ending_c_cg';
+          this.phaseTimer = 0;
+          this.showCg('ending_c');
+        },
+        { fadeOut: 0.75, hold: 0.25, fadeIn: 0.9 }
+      );
+    }
+  }
+
   private beginCrawlOverlay(blocks: readonly CreatorCrawlBlock[]): void {
     this.phaseTimer = 0;
     this.crawlProgress = 0;
@@ -3588,6 +3957,12 @@ export class BattleController {
   private updateEndingBCinematicCrawl(dt: number): void {
     this.advanceCrawlProgress(dt, ENDING_B_CRAWL_DURATION);
     this.vfx.endingBPanProgress = Math.min(1, this.crawlProgress / 0.9);
+    this.updateEndingCrawlLayout();
+  }
+
+  private updateEndingCCinematicCrawl(dt: number): void {
+    this.advanceCrawlProgress(dt, ENDING_C_CRAWL_DURATION);
+    this.vfx.endingCPanProgress = Math.min(1, this.crawlProgress / 0.9);
     this.updateEndingCrawlLayout();
   }
 
@@ -3969,7 +4344,7 @@ export class BattleController {
       (this.phase === 'ending_a_balairung' && this.endingAFromDefeat)
     ) {
       this.asepActor.anim = { sheet: 'asep_down', frame: 4, frameWidth: 64, frameHeight: 64 };
-    } else if (this.phase === 'ending_a_balairung') {
+    } else if (this.phase === 'ending_a_balairung' || this.phase === 'ending_c_expose_dialogue') {
       this.asepActor.anim = {
         sheet: 'asep_unarmed_idle',
         frame: Math.floor(this.elapsed * 4.2) % 4,
@@ -4007,7 +4382,8 @@ export class BattleController {
     } else if (
       this.phase === 'final_choice_dialogue' ||
       this.phase === 'ending_b_clash_dialogue' ||
-      (this.phase === 'ending_a_balairung' && !this.endingAFromDefeat)
+      (this.phase === 'ending_a_balairung' && !this.endingAFromDefeat) ||
+      this.phase === 'ending_c_expose_dialogue'
     ) {
       this.raphaelActor.darkAura = false;
       this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
@@ -4016,6 +4392,21 @@ export class BattleController {
       this.raphaelActor.anim = {
         sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
         frame: Math.floor(this.elapsed * 7.2) % 8,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    if (this.phase === 'ending_c_expose_dialogue' && this.guardLeftActor && this.guardRightActor) {
+      this.guardLeftActor.anim = {
+        sheet: 'penjaga_idle',
+        frame: Math.floor(this.elapsed * 5.2) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.guardRightActor.anim = {
+        sheet: 'pengawal_elit_idle',
+        frame: Math.floor(this.elapsed * 5.2) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -4035,7 +4426,8 @@ export class BattleController {
       this.phase === 'ending_b_raphael_wake' ||
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_finisher_prompt' ||
-      this.phase === 'ending_b_mutual_kill';
+      this.phase === 'ending_b_mutual_kill' ||
+      this.phase === 'ending_c_arrest';
     const target = showLetterbox ? 1 : 0;
     const rate = showLetterbox ? 7.5 : 9;
     this.vfx.letterboxAlpha += (target - this.vfx.letterboxAlpha) * (1 - Math.exp(-rate * dt));

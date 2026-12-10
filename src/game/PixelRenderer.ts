@@ -83,6 +83,8 @@ export class PixelRenderer {
       this.drawEndingBTragedyScene(data.time);
     } else if (vfx && vfx.customScene === 'ending_b_pan') {
       this.drawEndingBVerticalPanScene(data.time, vfx);
+    } else if (vfx && vfx.customScene === 'ending_c_pan') {
+      this.drawEndingCVerticalPanScene(data.time, vfx);
     } else {
       const customBg = this.spriteRegistry?.getLocationBackground?.(data.location.id);
       this.drawBackground(data.location, camX, data.time);
@@ -2770,6 +2772,226 @@ export class PixelRenderer {
       const pAlpha = 0.28 + 0.32 * Math.sin(time * 2.1 + i);
       ctx.fillStyle = i % 3 === 0 ? `rgba(255, 244, 224, ${pAlpha.toFixed(2)})` : `rgba(226, 236, 244, ${pAlpha.toFixed(2)})`;
       ctx.fillRect(px, py, i % 4 === 0 ? 3 : 2, 1);
+    }
+
+    ctx.restore();
+  }
+
+  private drawEndingCVerticalPanScene(time: number, vfx: BattleVfxState): void {
+    const { ctx } = this;
+    const rawP = Math.max(0, Math.min(1, vfx.endingCPanProgress ?? 0));
+    const easedP = -(Math.cos(Math.PI * rawP) - 1) / 2;
+    const scrollY = Math.round((1 - easedP) * 690);
+
+    ctx.save();
+    ctx.translate(0, -scrollY);
+
+    // --------------------------------------------------------- Unified Golden Dawn Sky (y: 0..760)
+    const sky = ctx.createLinearGradient(0, 0, 0, 740);
+    sky.addColorStop(0, '#274268');
+    sky.addColorStop(0.24, '#5a6e8c');
+    sky.addColorStop(0.5, '#c88b74');
+    sky.addColorStop(0.75, '#f2b872');
+    sky.addColorStop(1, '#fce2a6');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, VIEW_WIDTH, 760);
+
+    // --------------------------------------------------------- Band 4 (y: 0..270): Rising Dawn Sun, Sunbeams & Birds
+    const sunX = 296;
+    const sunY = 178;
+    const sunHalo = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 130);
+    sunHalo.addColorStop(0, 'rgba(255, 248, 212, 0.72)');
+    sunHalo.addColorStop(0.35, 'rgba(255, 214, 128, 0.34)');
+    sunHalo.addColorStop(0.7, 'rgba(244, 162, 104, 0.12)');
+    sunHalo.addColorStop(1, 'rgba(244, 162, 104, 0)');
+    ctx.fillStyle = sunHalo;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 130, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle diagonal morning sunbeams
+    ctx.save();
+    ctx.globalAlpha = 0.08 + Math.sin(time * 0.9) * 0.02;
+    ctx.fillStyle = '#fff3c4';
+    for (let r = 0; r < 4; r++) {
+      ctx.beginPath();
+      const spread = -110 + r * 72;
+      ctx.moveTo(sunX - 10, sunY);
+      ctx.lineTo(sunX + spread - 36, 460);
+      ctx.lineTo(sunX + spread + 18, 460);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Rising sun disc
+    ctx.fillStyle = '#fff5cf';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Drifting golden-peach morning clouds
+    const cloudShift = Math.floor((time * 5.2) % (VIEW_WIDTH + 180)) - 150;
+    ctx.fillStyle = 'rgba(255, 225, 186, 0.34)';
+    ctx.fillRect(cloudShift, 94, 118, 7);
+    ctx.fillRect(cloudShift + 22, 88, 74, 6);
+    ctx.fillRect(VIEW_WIDTH - cloudShift - 84, 136, 134, 7);
+    ctx.fillRect(VIEW_WIDTH - cloudShift - 58, 130, 82, 6);
+    ctx.fillStyle = 'rgba(255, 238, 206, 0.28)';
+    ctx.fillRect(((cloudShift + 240) % (VIEW_WIDTH + 140)) - 100, 212, 98, 6);
+
+    // Pairs of birds gliding across the dawn sky
+    for (let b = 0; b < 5; b++) {
+      const bx = (64 + b * 46 + Math.floor(time * 9)) % VIEW_WIDTH;
+      const by = 104 + b * 15 + Math.round(Math.sin(time * 2.4 + b) * 3);
+      const wing = Math.sin(time * 5.4 + b) > 0 ? -1 : 1;
+      ctx.fillStyle = 'rgba(72, 48, 56, 0.65)';
+      ctx.fillRect(bx, by, 2, 1);
+      ctx.fillRect(bx - 2, by + wing, 2, 1);
+      ctx.fillRect(bx + 2, by + wing, 2, 1);
+    }
+
+    // --------------------------------------------------------- Band 3 (y: 230..500): Sunlit Misty Ridges & Palace Spires
+    ctx.fillStyle = '#9c7874';
+    ctx.beginPath();
+    ctx.moveTo(0, 326);
+    ctx.lineTo(84, 286);
+    ctx.lineTo(176, 314);
+    ctx.lineTo(270, 274);
+    ctx.lineTo(368, 308);
+    ctx.lineTo(480, 284);
+    ctx.lineTo(480, 520);
+    ctx.lineTo(0, 520);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#7c6266';
+    ctx.beginPath();
+    ctx.moveTo(0, 392);
+    ctx.lineTo(96, 362);
+    ctx.lineTo(192, 386);
+    ctx.lineTo(304, 348);
+    ctx.lineTo(408, 376);
+    ctx.lineTo(480, 358);
+    ctx.lineTo(480, 580);
+    ctx.lineTo(0, 580);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm morning mist band
+    const morningMist = Math.floor(Math.sin(time * 0.42) * 16);
+    ctx.fillStyle = 'rgba(255, 228, 186, 0.28)';
+    ctx.fillRect(-30 + morningMist, 426, VIEW_WIDTH + 60, 38);
+    ctx.fillStyle = 'rgba(255, 214, 174, 0.22)';
+    ctx.fillRect(-30 - morningMist, 456, VIEW_WIDTH + 60, 44);
+
+    // --------------------------------------------------------- Band 2 (y: 470..710): Palace Tiered Roofs Bathed in Dawn Gold
+    ctx.fillStyle = '#6c585c';
+    ctx.beginPath();
+    ctx.moveTo(0, 588);
+    ctx.lineTo(120, 560);
+    ctx.lineTo(240, 578);
+    ctx.lineTo(360, 548);
+    ctx.lineTo(480, 566);
+    ctx.lineTo(480, 740);
+    ctx.lineTo(0, 740);
+    ctx.closePath();
+    ctx.fill();
+
+    // Nusantara palace silhouette catching warm gold rim highlights
+    const px = 290;
+    const py = 562;
+    ctx.fillStyle = '#5c4b52';
+    ctx.fillRect(px + 8, py - 18, 132, 30);
+    ctx.fillRect(px, py - 34, 18, 46);
+    ctx.fillRect(px + 130, py - 32, 18, 44);
+    ctx.fillRect(px + 42, py - 44, 64, 30);
+    ctx.fillRect(px + 58, py - 64, 32, 22);
+    // Tiered roofs with sunlit gold eaves
+    ctx.fillStyle = '#3c313b';
+    ctx.fillRect(px - 4, py - 38, 26, 6);
+    ctx.fillRect(px + 126, py - 36, 26, 6);
+    ctx.fillRect(px + 34, py - 49, 80, 6);
+    ctx.fillRect(px + 50, py - 68, 48, 5);
+    ctx.fillRect(px + 64, py - 78, 20, 10);
+    ctx.fillStyle = '#f5ca7a';
+    ctx.fillRect(px - 4, py - 39, 26, 1);
+    ctx.fillRect(px + 126, py - 37, 26, 1);
+    ctx.fillRect(px + 34, py - 50, 80, 1);
+    ctx.fillRect(px + 50, py - 69, 48, 1);
+
+    // Sunlit cypress & garden trees below palace
+    ctx.fillStyle = '#384c3a';
+    for (let i = 0; i < 18; i++) {
+      const tx = 18 + i * 26;
+      const th = 22 + ((i * 9) % 16);
+      ctx.fillRect(tx, 694 - th, 16, th + 24);
+    }
+
+    // --------------------------------------------------------- Band 1 (y: 690..960): Sunlit Palace Terrace, Asep & Surni
+    const terraceGrad = ctx.createLinearGradient(0, 680, 0, 960);
+    terraceGrad.addColorStop(0, '#fae0a8');
+    terraceGrad.addColorStop(0.35, '#8a7a72');
+    terraceGrad.addColorStop(0.55, '#594e50');
+    terraceGrad.addColorStop(1, '#362e34');
+    ctx.fillStyle = terraceGrad;
+    ctx.fillRect(0, 680, VIEW_WIDTH, 280);
+
+    // Stone balustrade overlooking the morning garden
+    ctx.fillStyle = '#6c5d5c';
+    ctx.fillRect(0, 774, VIEW_WIDTH, 8);
+    ctx.fillStyle = '#c4a688';
+    ctx.fillRect(0, 773, VIEW_WIDTH, 2);
+    for (let bx = 12; bx < VIEW_WIDTH; bx += 24) {
+      ctx.fillStyle = '#574a4b';
+      ctx.fillRect(bx, 782, 8, 22);
+      ctx.fillStyle = '#8b776d';
+      ctx.fillRect(bx, 782, 2, 22);
+    }
+
+    // Warm stone terrace floor
+    ctx.fillStyle = '#473d42';
+    ctx.fillRect(0, 804, VIEW_WIDTH, 156);
+    ctx.fillStyle = '#5c4e50';
+    ctx.fillRect(0, 804, VIEW_WIDTH, 6);
+    for (let tx = 0; tx < VIEW_WIDTH; tx += 40) {
+      ctx.fillStyle = 'rgba(255, 224, 166, 0.08)';
+      ctx.fillRect(tx, 810, 38, 150);
+    }
+
+    // Garden lotus pillars & fading morning lanterns on both sides
+    for (const lx of [76, 404]) {
+      ctx.fillStyle = '#544649';
+      ctx.fillRect(lx - 8, 742, 16, 62);
+      ctx.fillStyle = '#b99362';
+      ctx.fillRect(lx - 10, 736, 20, 6);
+      const glow = 0.45 + Math.sin(time * 2.2 + lx) * 0.12;
+      ctx.fillStyle = `rgba(255, 224, 146, ${glow.toFixed(2)})`;
+      ctx.fillRect(lx - 4, 744, 8, 10);
+    }
+
+    // Asep & Surni standing together in the morning breeze (frames 5..9 of asep_surni_reunion)
+    const reunionFrame = 5 + (Math.floor(time * 3.4) % 5);
+    const drawnReunion = this.drawSpriteFrame(
+      { sheet: 'asep_surni_reunion', frame: reunionFrame, frameWidth: 96, frameHeight: 64 },
+      240,
+      862,
+      'right'
+    );
+    if (!drawnReunion) {
+      this.drawCharacter('asep', 226, 862, 'right', false, 0, time, 'idle', true);
+      this.drawCharacter('surni', 256, 862, 'left', false, 0, time, 'idle', true);
+    }
+
+    // Foreground lotus blossoms & golden dawn motes rising across all bands
+    ctx.fillStyle = '#2d3b2d';
+    ctx.fillRect(0, 932, VIEW_WIDTH, 28);
+    for (let i = 0; i < 30; i++) {
+      const mx = (i * 43 + Math.floor(time * 10 + Math.sin(time * 0.8 + i) * 12)) % VIEW_WIDTH;
+      const my = 960 - ((i * 37 + Math.floor(time * 14)) % 920);
+      const mAlpha = 0.34 + 0.38 * Math.sin(time * 2.4 + i);
+      ctx.fillStyle = i % 3 === 0 ? `rgba(255, 198, 212, ${mAlpha.toFixed(2)})` : `rgba(255, 232, 166, ${mAlpha.toFixed(2)})`;
+      ctx.fillRect(mx, my, i % 4 === 0 ? 3 : 2, 2);
     }
 
     ctx.restore();

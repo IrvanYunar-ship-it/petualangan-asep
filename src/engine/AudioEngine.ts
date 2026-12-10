@@ -11,6 +11,7 @@ import bgmBattlePhase3 from '../assets/audio/bgm/battle_phase3.mp3';
 import bgmEndingA from '../assets/audio/bgm/ending_a.mp3';
 import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
+import bgmEndingC from '../assets/audio/bgm/ending_c.mp3';
 
 import ambientAlunAlun from '../assets/audio/ambient/ambient_alun_alun.mp3';
 import ambientTamanIstana from '../assets/audio/ambient/ambient_taman_istana.mp3';
@@ -40,7 +41,8 @@ const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
   battle_phase3: bgmBattlePhase3,
   ending_a: bgmEndingA,
   ending_b: bgmEndingB,
-  ending_b_requiem: bgmEndingBRequiem
+  ending_b_requiem: bgmEndingBRequiem,
+  ending_c: bgmEndingC
 };
 
 // Balanced below WebAudio SFX peak gains (0.03-0.19) so mastered MP3s don't drown out combat/UI cues
@@ -55,7 +57,8 @@ const BGM_VOLUMES: Record<Exclude<BgmTrack, 'none'>, number> = {
   battle_phase3: 0.40,
   ending_a: 0.38,
   ending_b: 0.40,
-  ending_b_requiem: 0.42
+  ending_b_requiem: 0.42,
+  ending_c: 0.38
 };
 
 const AMBIENT_URLS: Record<Exclude<AmbientTrack, 'none'>, string> = {
@@ -297,6 +300,26 @@ const TRACKS: Record<Exclude<BgmTrack, 'none'>, SequencerTrack> = {
     bassGain: 0.045,
     leadNotes: [null],
     bassNotes: [null]
+  },
+  // Warm major-key dawn melody for True Happy Ending
+  ending_c: {
+    stepMs: 360,
+    leadWave: 'triangle',
+    bassWave: 'sine',
+    leadGain: 0.065,
+    bassGain: 0.045,
+    leadNotes: [
+      60, 64, 67, null, 72, 71, 67, null,
+      65, 69, 72, null, 71, 67, 64, null,
+      62, 65, 69, null, 67, 71, 74, null,
+      72, null, 71, 67, 72, null, null, null
+    ],
+    bassNotes: [
+      48, null, null, null, 55, null, null, null,
+      41, null, null, null, 48, null, null, null,
+      50, null, null, null, 43, null, null, null,
+      48, null, 43, null, 48, null, null, null
+    ]
   }
 };
 

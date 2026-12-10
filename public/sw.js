@@ -1,5 +1,5 @@
 /* Petualangan Asep service worker: offline play + installable PWA. */
-const CACHE = 'asep-v4';
+const CACHE = 'asep-v5';
 const CORE = [
   './',
   './index.html',

@@ -1,4 +1,4 @@
-import { DialogueLine, EndingId, StoryFlags } from '../types';
+import { DialogueChoice, DialogueLine, EndingId, StoryFlags } from '../types';
 
 export function createInitialFlags(): StoryFlags {
   return {
@@ -401,32 +401,49 @@ export function getBattleUnmaskLines(flags: StoryFlags): DialogueLine[] {
   ];
 }
 
+export function canUnlockEndingC(flags: StoryFlags): boolean {
+  return Boolean(flags.confessedInGarden && flags.inspectedLetter);
+}
+
 export function getBattleFinalChoiceLines(
   flags: StoryFlags,
   onSelectEnding: (ending: EndingId) => void
 ): DialogueLine[] {
+  const unlockC = canUnlockEndingC(flags);
+  const choices: DialogueChoice[] = [
+    {
+      id: 'ending_a',
+      text: 'Jatuhkan golok.',
+      onSelect: () => onSelectEnding('ending_a')
+    },
+    {
+      id: 'ending_b',
+      text: 'Tebas Raphael.',
+      onSelect: () => onSelectEnding('ending_b')
+    }
+  ];
+
+  if (unlockC) {
+    choices.push({
+      id: 'ending_c',
+      text: 'Bongkar kebohongan Raphael dengan surat palsu.',
+      sublabel: '✦ Bukti & Hati Terpenuhi · True Ending',
+      onSelect: () => onSelectEnding('ending_c')
+    });
+  }
+
   return [
     {
       speaker: 'Asep',
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text:
-        flags.qteSuccessCount >= 2
+      text: unlockC
+        ? '(Salinan surat palsu dari koridor masih di sakuku, dan Surni percaya padaku. Aku nggak perlu menjatuhkan golok atau menumpahkan darahnya.)'
+        : flags.qteSuccessCount >= 2
           ? '(Golokku tepat di depan lehernya. Satu tebasan lagi dia tumbang... tapi surat itu masih di sakunya.)'
           : '(Tanganku mulai gemetar, tapi celahnya terbuka tepat di depanku. Kalau dia jatuh sekarang, gimana nasib keluarga Surni?)',
-      choices: [
-        {
-          id: 'ending_a',
-          text: 'Jatuhkan golok.',
-          onSelect: () => onSelectEnding('ending_a')
-        },
-        {
-          id: 'ending_b',
-          text: 'Tebas Raphael.',
-          onSelect: () => onSelectEnding('ending_b')
-        }
-      ]
+      choices
     }
   ];
 }
@@ -574,6 +591,102 @@ export function getEndingBPhase3WakeLines(): DialogueLine[] {
   ];
 }
 
+export function getEndingCExposeLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku nggak perlu membunuhmu, Raphael. Pengawal istana, tolong lihat salinan surat ini!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_marah',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Kertas apa itu?! Jangan percaya omong kosong pengawal rendahan! Tangkap dia sekarang!'
+    },
+    {
+      speaker: 'Penjaga Gerbang',
+      roleTitle: 'Prajurit Keraton',
+      portrait: 'npc_penjaga',
+      side: 'left',
+      voicePitch: 'npc',
+      text: 'Tunggu... nomor resi dan cap lilin di salinan ini persis dari meja kerja Panglima Raphael sendiri, bukan dari pihak bangsawan.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Benar! Raphael mengancamku dengan surat itu supaya aku mau bertunangan malam ini. Ayahku difitnah!'
+    },
+    {
+      speaker: 'Pengawal Elit',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'npc_penjaga',
+      side: 'left',
+      voicePitch: 'npc',
+      text: 'Kami sudah dengar keributan sampai koridor, dan bukti ini jelas. Maaf, Panglima — perintah penahanan darurat berlaku untuk Anda malam ini.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_kalap',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Berani kalian menyentuhku?! Kalian tahu siapa yang pegang komando istana—'
+    },
+    {
+      speaker: 'Penjaga Gerbang',
+      roleTitle: 'Prajurit Keraton',
+      portrait: 'npc_penjaga',
+      side: 'left',
+      voicePitch: 'npc',
+      text: 'Dakwaan terhadap ayah Putri Surni gugur dan perjodohan malam ini dibatalkan. Bawa Raphael ke sel pengawasan!'
+    }
+  ];
+}
+
+export function getEndingCDawnLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Menjelang subuh, lentera pesta di Balairung satu per satu dipadamkan. Di pelataran taman, langit timur mulai pecah oleh cahaya keemasan.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Ayah baru saja dikawal pulang dengan selamat. Rasanya baru kali ini aku bisa bernapas lega melihat matahari terbit, Sep.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Syukurlah... sekarang Anda nggak perlu takut lagi. Tugas saya mengawal dari belakang sudah selesai.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Jangan bilang begitu. Mulai pagi ini, kamu nggak usah berdiri di balik bayangan lagi. Tetaplah di sebelahku, Asep.'
+    }
+  ];
+}
+
 export interface CreatorCrawlBlock {
   lines: readonly string[];
   isSignature?: boolean;
@@ -688,6 +801,54 @@ export const ENDING_B_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   }
 ];
 
+export const ENDING_C_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
+  {
+    lines: [
+      'Malam panjang di Balairung akhirnya berakhir',
+      'bukan oleh tajamnya golok atau amarah yang meluap,',
+      'melainkan oleh kejujuran dan keberanian menjaga kebenaran.'
+    ]
+  },
+  {
+    lines: [
+      'Dari alun-alun yang hangat sampai koridor yang sunyi,',
+      'Asep memperhatikan hal-hal kecil yang orang lain lewatkan —',
+      'dan memilih jujur di saat hatinya paling ragu.'
+    ]
+  },
+  {
+    lines: [
+      'Ketika bukti surat palsu terbuka di hadapan para pengawal,',
+      'takhta dan seragam kebesaran tak lagi bisa menutupi kebohongan Raphael.'
+    ]
+  },
+  {
+    lines: [
+      'Fitnah terhadap ayah Putri Surni pun gugur.',
+      'Tak ada nyawa yang harus padam di lantai marmer,',
+      'dan tak ada perpisahan sunyi di balik bukit berkabut.'
+    ]
+  },
+  {
+    lines: [
+      'Di pelataran istana yang disinari fajar pertama,',
+      'pengawal rendahan yang tiga tahun berjaga dari belakang',
+      'akhirnya boleh melangkah sejajar di samping orang yang ia lindungi.'
+    ]
+  },
+  {
+    lines: [
+      'Jujur, sebagai orang yang menulis cerita ini,',
+      'lega rasanya bisa mengantar mereka berdua sampai di pagi yang tenang ini.',
+      'Terima kasih sudah ikut berjalan dan mencari jalan terbaik untuk Asep & Surni.'
+    ]
+  },
+  {
+    isSignature: true,
+    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+  }
+];
+
 export interface EpilogueInfo {
   badge: string;
   title: string;
@@ -697,18 +858,25 @@ export interface EpilogueInfo {
 
 export const EPILOGUE_DATA: Record<EndingId, EpilogueInfo> = {
   ending_a: {
-    badge: 'AKHIR 1 / 2',
+    badge: 'AKHIR 1 / 3',
     title: 'Pergi Tanpa Pamit',
     subtitle: 'Mengalah agar keluarga Surni tetap selamat',
     summary:
       'Asep memilih menjatuhkan goloknya dan menerima pengasingan. Dari balik bukit berkabut, ia mendengar lonceng pernikahan istana dari kejauhan. Surni selamat bersama keluarganya, tapi keduanya tak pernah bertemu lagi.'
   },
   ending_b: {
-    badge: 'AKHIR 2 / 2',
+    badge: 'AKHIR 2 / 3',
     title: 'Malam Tanpa Pemenang',
     subtitle: 'Tiga nyawa padam di lantai marmer Balairung',
     summary:
       'Surni gugur saat menahan tebasan Asep, memicu bangkitnya Raphael untuk pertarungan hidup-mati terakhir. Di ujung malam, Asep dan Raphael saling menebas hingga keduanya tumbang. Tak ada yang selamat dari Balairung malam itu.'
+  },
+  ending_c: {
+    badge: 'AKHIR 3 / 3 · TRUE ENDING',
+    title: 'Fajar di Pelataran Istana',
+    subtitle: 'Kebenaran terungkap, tak lagi menjaga dari balik bayangan',
+    summary:
+      'Dengan bukti surat palsu dari Koridor dan kejujuran di Taman Senja, Asep membongkar rekayasa Panglima Raphael di hadapan para pengawal istana. Fitnah terhadap ayah Surni gugur, perjodohan paksa dibatalkan, dan keduanya menyambut fajar baru berdampingan.'
   }
 };
 
@@ -802,11 +970,18 @@ export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine
         },
         {
           speaker: 'Asep',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Nomor resi dan tintanya persis keluar dari ruang kerja Raphael. Rumor pedagang di Alun-Alun tadi benar — ini surat jebakan.)'
+        },
+        {
+          speaker: 'Asep',
           roleTitle: 'Pengawal Istana',
           portrait: 'asep_tegas',
           side: 'left',
           voicePitch: 'asep',
-          text: '(Nomor resi dan tintanya persis keluar dari ruang kerja Raphael. Rumor pedagang di Alun-Alun tadi benar — ini surat jebakan.)'
+          text: '(Kubawa salinan surat ini. Kalau malam ini Raphael berkilah di depan para pengawal istana, kertas ini yang bakal bicara.)'
         }
       ];
 
