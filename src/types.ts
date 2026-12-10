@@ -139,6 +139,9 @@ export type BattleSheetId =
   | 'pengawal_elit_thrust'
   | 'pengawal_elit_stagger'
   | 'pengawal_elit_down'
+  | 'pengawal_elit_walk'
+  | 'penjaga_walk'
+  | 'asep_surni_reunion'
   | 'asep_hd_combo'
   | 'raphael_hd_attacks';
 

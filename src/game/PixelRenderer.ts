@@ -942,14 +942,14 @@ export class PixelRenderer {
       if (isMoving) {
         return {
           sheet: 'asep_explore_walk',
-          frame: Math.floor((walkCycle / Math.PI) * 3) % 6,
+          frame: Math.floor((walkCycle / Math.PI) * 4) % 8,
           frameWidth: 64,
           frameHeight: 64
         };
       }
       return {
         sheet: 'asep_explore_idle',
-        frame: Math.floor(time * 4.5 + phaseOffset) % 4,
+        frame: Math.floor(time * 7.5 + phaseOffset) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -957,7 +957,7 @@ export class PixelRenderer {
     if (visual === 'surni') {
       return {
         sheet: 'surni_idle_battle',
-        frame: Math.floor(time * 4.2 + phaseOffset) % 4,
+        frame: Math.floor(time * 7.2 + phaseOffset) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -965,7 +965,7 @@ export class PixelRenderer {
     if (visual === 'raphael') {
       return {
         sheet: forcedPose === 'unmasked' ? 'raphael_p2_idle' : 'raphael_p1_idle',
-        frame: Math.floor(time * 4.2 + phaseOffset) % 4,
+        frame: Math.floor(time * 7.5 + phaseOffset) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -973,7 +973,7 @@ export class PixelRenderer {
     if (visual === 'warga') {
       return {
         sheet: 'warga_idle',
-        frame: Math.floor(time * 4.0 + phaseOffset) % 4,
+        frame: Math.floor(time * 6.8 + phaseOffset) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -981,7 +981,7 @@ export class PixelRenderer {
     if (visual === 'penjaga') {
       return {
         sheet: 'penjaga_idle',
-        frame: Math.floor(time * 3.8 + phaseOffset) % 4,
+        frame: Math.floor(time * 6.5 + phaseOffset) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -989,14 +989,14 @@ export class PixelRenderer {
     if (visual === 'pengawal_elit') {
       return {
         sheet: 'pengawal_elit_idle',
-        frame: Math.floor(time * 2.5 + phaseOffset) % 2,
+        frame: Math.floor(time * 7.2 + phaseOffset) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
     }
     return {
       sheet: 'pelayan_idle',
-      frame: Math.floor(time * 4.2 + phaseOffset) % 4,
+      frame: Math.floor(time * 7.0 + phaseOffset) % 8,
       frameWidth: 64,
       frameHeight: 64
     };

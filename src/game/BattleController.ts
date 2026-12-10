@@ -1675,14 +1675,14 @@ export class BattleController {
         if (a.moving) {
           ac.anim = {
             sheet: 'asep_run',
-            frame: Math.floor(t * (a.buffTimer > 0 ? 13 : 10)) % 6,
+            frame: Math.floor(t * (a.buffTimer > 0 ? 15 : 12)) % 8,
             frameWidth: 64,
             frameHeight: 64
           };
         } else {
           ac.anim = {
             sheet: 'asep_idle_battle',
-            frame: Math.floor(t * (a.buffTimer > 0 ? 7.5 : 5.5)) % 4,
+            frame: Math.floor(t * (a.buffTimer > 0 ? 10 : 8)) % 8,
             frameWidth: 64,
             frameHeight: 64
           };
@@ -1695,7 +1695,7 @@ export class BattleController {
         const isHeavy = a.step === COMBO.length;
         const inPeak = a.t >= s.windup && a.t <= s.windup + s.active;
         const sheet = a.step === 1 ? 'asep_atk1' : a.step === 2 ? 'asep_atk2' : 'asep_atk3';
-        const frames = isHeavy ? 8 : 6;
+        const frames = isHeavy ? 10 : 8;
         ac.anim = { sheet, frame: Math.floor(p * frames), frameWidth: 64, frameHeight: 64 };
 
         // Subtle pixel-safe punch (the sprite sheet already carries full body poses & smears!)
@@ -1709,14 +1709,19 @@ export class BattleController {
       case 'parry': {
         const active = a.t <= PARRY_ACTIVE;
         const p = Math.min(0.999, a.t / 0.5);
-        ac.anim = { sheet: 'asep_parry', frame: active ? (a.t < 0.08 ? 0 : 1) : 2 + Math.floor(p * 2), frameWidth: 64, frameHeight: 64 };
+        ac.anim = {
+          sheet: 'asep_parry',
+          frame: active ? Math.min(3, Math.floor((a.t / Math.max(0.01, PARRY_ACTIVE)) * 4)) : 4 + Math.floor(p * 4),
+          frameWidth: 64,
+          frameHeight: 64
+        };
         ac.flash = active ? 0.18 + 0.14 * Math.sin(t * 40) : 0;
         ac.flashColor = '#ffe08a';
         break;
       }
       case 'riposte': {
         const p = Math.min(0.999, a.t / RIPOSTE_TIME);
-        ac.anim = { sheet: 'asep_riposte', frame: Math.floor(p * 6), frameWidth: 64, frameHeight: 64 };
+        ac.anim = { sheet: 'asep_riposte', frame: Math.floor(p * 8), frameWidth: 64, frameHeight: 64 };
         ac.shiftX = p < 0.2 ? 0 : 4 * (1 - p * 0.5);
         ac.flash = p < 0.35 ? 0.28 : 0;
         ac.flashColor = '#fff3c4';
@@ -1724,36 +1729,40 @@ export class BattleController {
       }
       case 'dash': {
         const p = Math.min(0.999, a.t / DASH_TIME);
-        ac.anim = { sheet: 'asep_dash', frame: Math.floor(p * 4), frameWidth: 64, frameHeight: 64 };
+        ac.anim = { sheet: 'asep_dash', frame: Math.floor(p * 8), frameWidth: 64, frameHeight: 64 };
         ac.alpha = 0.85;
         break;
       }
       case 'hurt': {
         const p = Math.min(0.999, a.t / 0.32);
-        ac.anim = { sheet: 'asep_hurt', frame: Math.floor(p * 4), frameWidth: 64, frameHeight: 64 };
+        ac.anim = { sheet: 'asep_hurt', frame: Math.floor(p * 6), frameWidth: 64, frameHeight: 64 };
         ac.flash = 0.65 * (1 - p * 0.6);
         break;
       }
       case 'special': {
-        // 10-frame choreography synced to Dash-In (0), 5-Hit Flurry (1..5), Coil (6), Finisher (7..8), Rise (9)
+        // 12-frame choreography synced to Dash-In (0), 5-Hit Flurry (1..5), Coil/Apex (6..7), Finisher (8..9), Rise (10..11)
         let frame = 0;
-        if (a.t < 0.2) {
+        if (a.t < 0.18) {
           frame = 0;
-        } else if (a.t < 0.84) {
-          frame = Math.min(5, 1 + Math.floor(((a.t - 0.2) / 0.64) * 5));
-        } else if (a.t < 1.02) {
+        } else if (a.t < 0.82) {
+          frame = Math.min(5, 1 + Math.floor(((a.t - 0.18) / 0.64) * 5));
+        } else if (a.t < 0.96) {
           frame = 6;
-        } else if (a.t < 1.18) {
+        } else if (a.t < 1.04) {
           frame = 7;
-        } else if (a.t < 1.29) {
+        } else if (a.t < 1.18) {
           frame = 8;
-        } else {
+        } else if (a.t < 1.28) {
           frame = 9;
+        } else if (a.t < 1.38) {
+          frame = 10;
+        } else {
+          frame = 11;
         }
         ac.anim = { sheet: 'asep_special', frame, frameWidth: 64, frameHeight: 64 };
-        ac.shiftX = frame === 7 ? 5 : frame >= 1 && frame <= 5 ? 3 : 0;
-        ac.flash = frame === 7 ? 0.38 : frame >= 1 && frame <= 5 ? 0.14 : 0;
-        ac.flashColor = frame === 7 ? '#fff3c4' : '#9ec8ff';
+        ac.shiftX = frame === 8 ? 5 : frame >= 1 && frame <= 5 ? 3 : 0;
+        ac.flash = frame === 8 ? 0.38 : frame >= 1 && frame <= 5 ? 0.14 : 0;
+        ac.flashColor = frame === 8 ? '#fff3c4' : '#9ec8ff';
         break;
       }
       case 'down': {
@@ -1792,22 +1801,22 @@ export class BattleController {
     if (isSkirmish) {
       switch (r.state) {
         case 'idle':
-          rc.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+          rc.anim = {
+            sheet: 'pengawal_elit_idle',
+            frame: Math.floor(t * (r.moving ? 10 : 7.5)) % 8,
+            frameWidth: 80,
+            frameHeight: 64
+          };
           if (r.moving) {
             const stride = Math.abs(Math.sin(t * 9.5));
-            rc.yOffset = -stride * 2.5;
-            rc.lean = 0.06;
-            rc.scaleX = 1.02;
-            rc.scaleY = 0.98 + stride * 0.03;
-          } else {
-            rc.scaleY = 1 + Math.sin(t * 3.4) * 0.015;
+            rc.yOffset = -stride * 2.0;
+            rc.lean = 0.05;
           }
           break;
         case 'windup': {
           const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelWindupTime()));
-          rc.anim = { sheet: 'pengawal_elit_windup', frame: p > 0.45 ? 1 : 0, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'pengawal_elit_windup', frame: Math.floor(p * 8), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = -3 * p;
-          rc.lean = -0.08 * p;
           rc.flash = 0.14 + 0.22 * Math.abs(Math.sin(t * 30));
           rc.flashColor = '#ffd875';
           rc.glint = { color: '#ffe08a', intensity: 0.45 + 0.55 * p, offsetX: 20, offsetY: -36 };
@@ -1815,32 +1824,31 @@ export class BattleController {
         }
         case 'strike': {
           const p = Math.min(0.999, r.t / 0.12);
-          rc.anim = { sheet: 'pengawal_elit_thrust', frame: p > 0.5 ? 1 : 0, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'pengawal_elit_thrust', frame: 1 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 6 * (1 - p * 0.35);
-          rc.lean = 0.09;
-          rc.scaleX = 1.05;
-          rc.scaleY = 0.96;
+          rc.scaleX = 1.04;
+          rc.scaleY = 0.97;
           break;
         }
         case 'recover': {
           const p = Math.min(0.999, r.t / 0.8);
-          rc.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'pengawal_elit_thrust', frame: 4 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 2 * (1 - p);
           break;
         }
         case 'hurt':
           rc.anim = { sheet: 'pengawal_elit_stagger', frame: 0, frameWidth: 80, frameHeight: 64 };
-          rc.lean = -0.1;
           rc.shiftX = -2;
           rc.flash = 0.65;
           break;
-        case 'stagger':
-          rc.anim = { sheet: 'pengawal_elit_stagger', frame: 1, frameWidth: 80, frameHeight: 64 };
-          rc.lean = -0.12;
+        case 'stagger': {
+          const p = Math.min(0.999, r.t / Math.max(0.1, r.staggerDur));
+          rc.anim = { sheet: 'pengawal_elit_stagger', frame: Math.min(5, Math.floor(p * 6)), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = -3;
           rc.flash = Math.floor(t * 12) % 2 === 0 ? 0.3 : 0;
           rc.flashColor = '#9ec8ff';
           break;
+        }
       }
       return;
     }
@@ -1850,14 +1858,14 @@ export class BattleController {
         if (r.moving) {
           rc.anim = {
             sheet: isPhase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
-            frame: Math.floor(t * (isPhase3 ? 11.5 : isPhase2 ? 10 : 7)) % 6,
+            frame: Math.floor(t * (isPhase3 ? 13 : isPhase2 ? 11.5 : 8.5)) % 8,
             frameWidth: 80,
             frameHeight: 64
           };
         } else {
           rc.anim = {
             sheet: isPhase2 ? 'raphael_p2_idle' : 'raphael_p1_idle',
-            frame: Math.floor(t * (isPhase3 ? 7.2 : isPhase2 ? 6 : 4.5)) % 4,
+            frame: Math.floor(t * (isPhase3 ? 10 : isPhase2 ? 8.5 : 7.2)) % 8,
             frameWidth: 80,
             frameHeight: 64
           };
@@ -1868,9 +1876,9 @@ export class BattleController {
         const windupDur = this.duel.raphaelWindupTime();
         const p = Math.min(0.999, r.t / Math.max(0.05, windupDur));
         if (attackKind === 'p3_leap') {
-          rc.anim = { sheet: 'raphael_p3_leap', frame: Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'raphael_p3_leap', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_frenzy') {
-          const wFrame = r.hitIndex === 0 ? 0 : r.hitIndex === 1 ? 2 : 4;
+          const wFrame = r.hitIndex === 0 ? 0 : r.hitIndex === 1 ? 3 : 6;
           rc.anim = { sheet: 'raphael_p3_frenzy', frame: wFrame, frameWidth: 80, frameHeight: 64 };
         } else {
           const isSlam = attackKind === 'p2_slam';
@@ -1884,7 +1892,7 @@ export class BattleController {
                   : attackKind === 'p2_combo2'
                     ? 'raphael_p2_combo2'
                     : 'raphael_p2_combo1';
-          const windupFrames = isSlam ? 3 : 2;
+          const windupFrames = 3;
           rc.anim = { sheet, frame: Math.min(windupFrames - 1, Math.floor(p * windupFrames)), frameWidth: 80, frameHeight: 64 };
         }
         rc.flash = 0.16 + 0.24 * Math.abs(Math.sin(t * 32));
@@ -1902,11 +1910,11 @@ export class BattleController {
         const activeDur = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
         const p = Math.min(0.999, r.t / activeDur);
         if (attackKind === 'p3_leap') {
-          rc.anim = { sheet: 'raphael_p3_leap', frame: 2 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'raphael_p3_leap', frame: 3 + Math.floor(p * 5), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 5;
         } else if (attackKind === 'p3_frenzy') {
-          const sFrame = r.hitIndex === 0 ? 1 : r.hitIndex === 1 ? 3 : 5;
-          rc.anim = { sheet: 'raphael_p3_frenzy', frame: sFrame, frameWidth: 80, frameHeight: 64 };
+          const base = r.hitIndex === 0 ? 1 : r.hitIndex === 1 ? 4 : 7;
+          rc.anim = { sheet: 'raphael_p3_frenzy', frame: base + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4;
         } else {
           const isSlam = attackKind === 'p2_slam';
@@ -1920,7 +1928,7 @@ export class BattleController {
                   : attackKind === 'p2_combo2'
                     ? 'raphael_p2_combo2'
                     : 'raphael_p2_combo1';
-          const strikeStart = isSlam ? 3 : 2;
+          const strikeStart = 3;
           rc.anim = { sheet, frame: strikeStart + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = r.lunge ? 5 : 3;
         }
@@ -1931,10 +1939,11 @@ export class BattleController {
 
       case 'recover': {
         if (attackKind === 'p3_leap') {
-          rc.anim = { sheet: 'raphael_p3_leap', frame: 6, frameWidth: 80, frameHeight: 64 };
+          const p = Math.min(0.999, r.t / 0.45);
+          rc.anim = { sheet: 'raphael_p3_leap', frame: 8 + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_frenzy') {
-          const rFrame = r.hitIndex === 0 ? 2 : r.hitIndex === 1 ? 4 : 6 + Math.floor(Math.min(0.999, r.t / 0.48) * 2);
-          rc.anim = { sheet: 'raphael_p3_frenzy', frame: Math.min(7, rFrame), frameWidth: 80, frameHeight: 64 };
+          const rFrame = r.hitIndex === 0 ? 3 : r.hitIndex === 1 ? 6 : 9 + Math.floor(Math.min(0.999, r.t / 0.48) * 3);
+          rc.anim = { sheet: 'raphael_p3_frenzy', frame: Math.min(11, rFrame), frameWidth: 80, frameHeight: 64 };
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
@@ -1947,8 +1956,8 @@ export class BattleController {
                   : attackKind === 'p2_combo2'
                     ? 'raphael_p2_combo2'
                     : 'raphael_p2_combo1';
-          const recStart = isSlam ? 5 : 4;
-          const recCount = isSlam ? 3 : 2;
+          const recStart = 5;
+          const recCount = isSlam ? 5 : 3;
           const p = Math.min(0.999, r.t / 0.55);
           rc.anim = { sheet, frame: recStart + Math.floor(p * recCount), frameWidth: 80, frameHeight: 64 };
         }
@@ -1970,7 +1979,7 @@ export class BattleController {
         const p = Math.min(0.999, r.t / Math.max(0.1, r.staggerDur));
         rc.anim = {
           sheet: isPhase2 ? 'raphael_p2_stagger' : 'raphael_p1_stagger',
-          frame: Math.min(3, Math.floor(p * 4)),
+          frame: Math.min(5, Math.floor(p * 6)),
           frameWidth: 80,
           frameHeight: 64
         };
@@ -1992,7 +2001,7 @@ export class BattleController {
     } else {
       this.surniActor.anim = {
         sheet: 'surni_idle_battle',
-        frame: Math.floor(t * 4.5) % 4,
+        frame: Math.floor(t * 7.2) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -3913,7 +3922,7 @@ export class BattleController {
       actor.pose = phase2 ? 'unmasked' : 'idle';
       actor.anim = {
         sheet: phase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
-        frame: Math.floor(this.elapsed * (cadence * 0.65)) % 6,
+        frame: Math.floor(this.elapsed * (cadence * 0.85)) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -3925,7 +3934,7 @@ export class BattleController {
       actor.pose = 'idle';
       actor.anim = {
         sheet: 'surni_run',
-        frame: Math.floor(this.elapsed * (cadence * 0.75)) % 6,
+        frame: Math.floor(this.elapsed * (cadence * 0.95)) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -3970,11 +3979,11 @@ export class BattleController {
     } else {
       const asepRate =
         this.phase === 'final_choice_dialogue' || this.phase === 'ending_b_clash_dialogue'
-          ? 6.0
-          : 4.8;
+          ? 8.5
+          : 7.2;
       this.asepActor.anim = {
         sheet: 'asep_idle_battle',
-        frame: Math.floor(this.elapsed * asepRate) % 4,
+        frame: Math.floor(this.elapsed * asepRate) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -3982,7 +3991,7 @@ export class BattleController {
 
     this.surniActor.anim = {
       sheet: 'surni_idle_battle',
-      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frame: Math.floor(this.elapsed * 7.2) % 8,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -3991,7 +4000,7 @@ export class BattleController {
       this.raphaelActor.darkAura = true;
       this.raphaelActor.anim = {
         sheet: 'raphael_p2_idle',
-        frame: Math.floor(this.elapsed * 5.5) % 4,
+        frame: Math.floor(this.elapsed * 8.2) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -4006,7 +4015,7 @@ export class BattleController {
       this.raphaelActor.darkAura = this.flags.raphaelUnmasked;
       this.raphaelActor.anim = {
         sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
-        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frame: Math.floor(this.elapsed * 7.2) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
