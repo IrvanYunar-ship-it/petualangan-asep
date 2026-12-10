@@ -1932,22 +1932,23 @@ export class PixelRenderer {
 
     // 1-2 frame high-contrast impact flash on heavy clashes
     if ((vfx.sakugaInvertFrames ?? 0) > 0) {
-      // Anime sakuga impact frame: dark wash with stark crimson/white diagonal beams
+      // Anime sakuga impact frame: stark B&W silhouette flash with crimson/white cross-slash beams
+      const isAlt = (vfx.sakugaInvertFrames ?? 0) % 2 === 1;
       ctx.save();
-      ctx.fillStyle = '#09060c';
+      ctx.fillStyle = isAlt ? '#08060b' : '#f7f5f0';
       ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
       ctx.translate(VIEW_WIDTH / 2, VIEW_HEIGHT / 2);
       ctx.rotate(-0.42);
-      ctx.fillStyle = '#ff2b40';
-      ctx.fillRect(-VIEW_WIDTH, -7, VIEW_WIDTH * 2, 14);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isAlt ? '#ff2b40' : '#08060b';
+      ctx.fillRect(-VIEW_WIDTH, -8, VIEW_WIDTH * 2, 16);
+      ctx.fillStyle = isAlt ? '#ffffff' : '#ff2b40';
       ctx.fillRect(-VIEW_WIDTH, -2, VIEW_WIDTH * 2, 4);
       ctx.rotate(0.84);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-VIEW_WIDTH, -3, VIEW_WIDTH * 2, 6);
+      ctx.fillStyle = isAlt ? '#ffffff' : '#08060b';
+      ctx.fillRect(-VIEW_WIDTH, -4, VIEW_WIDTH * 2, 8);
       ctx.restore();
       ctx.save();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = isAlt ? '#ffffff' : '#08060b';
       ctx.lineWidth = 3;
       ctx.strokeRect(1.5, 1.5, VIEW_WIDTH - 3, VIEW_HEIGHT - 3);
       ctx.restore();

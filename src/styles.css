@@ -2163,6 +2163,11 @@ img {
   animation: cg-fade-out 1.5s ease-in-out forwards;
 }
 
+#cg-overlay.is-active[data-cg='mutual_impale'].is-fading-out {
+  pointer-events: none;
+  animation: cg-fade-out 0.9s ease-in-out forwards;
+}
+
 .cg-bg {
   position: absolute;
   inset: -4%;

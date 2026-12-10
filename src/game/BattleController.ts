@@ -182,12 +182,13 @@ const CLIMAX_CHARGE_TIME = 1.35;
 const CLIMAX_TOTAL_TIME = 3.4;
 const DEFEAT_WAIT_TIME = 1.6;
 const ENDING_A_DEPART_TIME = 12.2;
-const ENDING_B_STRIKE_TIME = 1.35;
+const ENDING_B_STRIKE_TIME = 2.45;
 const ENDING_B_COLLAPSE_TIME = 1.35;
 const ENDING_B_KNEEL_TIME = 1.95;
 const ENDING_B_RAPHAEL_WAKE_TIME = 2.15;
 const ENDING_B_ASEP_COUNTER_TIME = 1.25;
-const ENDING_B_MUTUAL_KILL_TIME = 8.4;
+const ENDING_B_MUTUAL_KILL_TIME = 11.6;
+const ENDING_B_FINISHER_BUILDUP_TIME = 1.65;
 const ENDING_B_BERSERK_CG_TIME = 2.4;
 const ENDING_C_ARREST_TIME = 7.6;
 const ENDING_A_CRAWL_DURATION = 58.0;
@@ -264,6 +265,7 @@ export class BattleController {
   private endingBFromSurniX = SURNI_CLIMAX_X;
   private endingBGolokDropped = false;
   private endingBLandingDustDone = false;
+  private endingBStrikeImpacted = false;
   private raphaelSwordPickedUp = false;
   private asepGolokPickedUp = false;
   private asepCounterParryDone = false;
@@ -471,6 +473,7 @@ export class BattleController {
     this.bannerTimer = 0;
     this.cgShown = false;
     this.endingAFromDefeat = false;
+    this.endingBStrikeImpacted = false;
     this.departZoomTriggered = false;
     this.departTransitionStarted = false;
     this.arrestTransitionStarted = false;
@@ -544,6 +547,7 @@ export class BattleController {
     this.flags.qteSuccessCount = 0;
     this.checkpointPhase = 1;
     this.endingAFromDefeat = false;
+    this.endingBStrikeImpacted = false;
     this.approachFromX = Math.max(260, Math.min(340, startPlayerX));
 
     this.els.duel.enemyName.textContent = 'RAPHAEL';
@@ -638,6 +642,7 @@ export class BattleController {
     this.flags = flags;
     this.flags.raphaelUnmasked = true;
     this.endingAFromDefeat = false;
+    this.endingBStrikeImpacted = false;
 
     this.setupActors(FINAL_ASEP_X, FINAL_RAPHAEL_KNEEL_X, SURNI_CLIMAX_X, true);
     this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
@@ -972,6 +977,15 @@ export class BattleController {
           if (this.phaseTimer >= ENDING_B_BERSERK_CG_TIME) {
             this.finishBerserkCg();
           }
+        }
+        break;
+      }
+
+      case 'ending_b_finisher_prompt': {
+        this.phaseTimer += dt;
+        this.vfx.letterboxAlpha = Math.min(1, this.phaseTimer / 0.35);
+        if (this.phaseTimer >= ENDING_B_FINISHER_BUILDUP_TIME) {
+          this.triggerEndingBMutualKill();
         }
         break;
       }
@@ -2660,7 +2674,13 @@ export class BattleController {
     }
   }
 
-  private showActionCg(cgId: CgId, tag: string, title: string, asBackdrop = false): void {
+  private showActionCg(
+    cgId: CgId,
+    tag: string,
+    title: string,
+    asBackdrop = false,
+    resetPhaseTimer = true
+  ): void {
     const cg = this.els.cg;
     cg.overlay.dataset.cg = cgId;
     cg.imgA.src = this.assets.getCgUrl(cgId);
@@ -2677,7 +2697,9 @@ export class BattleController {
     cg.overlay.classList.add('is-active');
     this.cgShown = true;
     this.cgFadeOutTimer = 0;
-    this.phaseTimer = 0;
+    if (resetPhaseTimer) {
+      this.phaseTimer = 0;
+    }
     this.callbacks.onCgShown?.(cgId);
   }
 
@@ -2767,6 +2789,7 @@ export class BattleController {
   private openFinalChoiceDialogue(): void {
     this.phase = 'final_choice_dialogue';
     this.endingAFromDefeat = false;
+    this.endingBStrikeImpacted = false;
     this.setHudVisible(false);
     this.callbacks.onDuelActiveChange(false);
     this.asepActor.x = FINAL_ASEP_X;
@@ -3174,13 +3197,15 @@ export class BattleController {
       this.endingBFromSurniX = this.surniActor.x;
       this.endingBGolokDropped = false;
       this.endingBLandingDustDone = false;
+      this.endingBStrikeImpacted = false;
       this.camera.pulseZoom(1.06, 0.8);
     });
   }
 
   private updateEndingBStrike(dt: number): void {
     this.phaseTimer += dt;
-    const p = Math.min(1, this.phaseTimer / ENDING_B_STRIKE_TIME);
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_B_STRIKE_TIME);
 
     // Keep defeated Raphael resting flat on the marble throughout the strike
     this.raphaelActor.yOffset = 0;
@@ -3189,46 +3214,88 @@ export class BattleController {
     this.raphaelActor.scaleY = 1;
     this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
 
-    // Smooth swinging-arm sprint for Asep, then raising sword high overhead & cleaving down in the final 34%
-    const asepEase = this.easeInOutSine(p);
-    this.asepActor.x = this.endingBFromAsepX + (454 - this.endingBFromAsepX) * asepEase;
-    this.asepActor.facing = 'right';
-    if (p < 0.66) {
+    // 0.00..1.00s: fast sprint; 1.00..1.95s: dramatic slow-motion cleave; 1.95..2.45s: stunned silence hold
+    if (t < 1.0) {
+      const runP = t / 1.0;
+      const asepEase = this.easeInOutSine(runP);
+      this.asepActor.x = this.endingBFromAsepX + (442 - this.endingBFromAsepX) * asepEase;
+      this.asepActor.facing = 'right';
+      this.asepActor.shiftX = 0;
       this.applyCutsceneRun(this.asepActor, dt, 14, 0, '#e2d7c5', 'sprint_swing');
-    } else {
-      const atkP = (p - 0.66) / 0.34;
+    } else if (t < 1.95) {
+      const slowP = (t - 1.0) / 0.95;
+      const slowEase = this.easeOutCubic(slowP);
+      this.asepActor.x = 442 + (454 - 442) * slowEase;
+      this.asepActor.facing = 'right';
       this.asepActor.lean = 0;
       this.asepActor.yOffset = 0;
       this.asepActor.scaleX = 1;
       this.asepActor.scaleY = 1;
+      this.asepActor.shiftX = 0;
       this.asepActor.anim = {
         sheet: 'asep_atk3',
-        frame: Math.min(4, Math.floor(atkP * 5)),
+        frame: Math.min(4, Math.floor(slowP * 5)),
         frameWidth: 64,
         frameHeight: 64
       };
+      this.vfx.speedlinesAlpha = 0.25 * (1 - slowP * 0.6);
+      this.afterimageAccum += dt;
+      if (slowP < 0.8 && this.afterimageAccum >= 0.09) {
+        this.afterimageAccum = 0;
+        this.spawnAfterimage(this.asepActor, '#9fb8e8', 0.28, 0.22);
+      }
+    } else {
+      this.vfx.speedlinesAlpha = 0;
+      this.asepActor.x = 454;
+      this.asepActor.facing = 'right';
+      this.asepActor.lean = 0;
+      this.asepActor.yOffset = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.shiftX = 0;
+      this.asepActor.anim = { sheet: 'asep_atk3', frame: 4, frameWidth: 64, frameHeight: 64 };
     }
 
-    // Surni runs smoothly into the center to intercept the blow with arms flung wide
-    const surniP = Math.max(0, Math.min(1, (this.phaseTimer - 0.12) / (ENDING_B_STRIKE_TIME - 0.12)));
-    const surniEase = this.easeInOutSine(surniP);
-    this.surniActor.x = this.endingBFromSurniX + (472 - this.endingBFromSurniX) * surniEase;
-    this.surniActor.facing = 'left';
-    if (surniP > 0) {
+    // Surni intercepts from t = 0.14s: fast rush up to 1.00s, then slow-mo into the blade until 1.95s
+    if (t >= 0.14 && t < 1.95) {
+      let surniEase: number;
+      let frame: number;
+      if (t < 1.0) {
+        const fastP = (t - 0.14) / 0.86;
+        surniEase = 0.72 * this.easeInOutSine(fastP);
+        frame = Math.min(3, Math.floor(fastP * 4));
+      } else {
+        const slowP = (t - 1.0) / 0.95;
+        surniEase = 0.72 + 0.28 * this.easeOutCubic(slowP);
+        frame = 3 + Math.min(2, Math.floor(slowP * 3));
+      }
+      this.surniActor.x = this.endingBFromSurniX + (472 - this.endingBFromSurniX) * surniEase;
+      this.surniActor.facing = 'left';
       this.surniActor.yOffset = 0;
       this.surniActor.lean = 0;
       this.surniActor.scaleX = 1;
       this.surniActor.scaleY = 1;
+      this.surniActor.shiftX = 0;
       this.surniActor.anim = {
         sheet: 'surni_intercept',
-        frame: Math.min(5, Math.floor(surniP * 6)),
+        frame,
         frameWidth: 64,
         frameHeight: 64
       };
+    } else if (t >= 1.95) {
+      this.surniActor.x = 472;
+      this.surniActor.facing = 'left';
+      this.surniActor.yOffset = 0;
+      this.surniActor.lean = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.shiftX = t < 2.13 ? Math.sin((t - 1.95) * 70) * 1.5 : 0;
+      this.surniActor.anim = { sheet: 'surni_down', frame: 0, frameWidth: 64, frameHeight: 64 };
     }
 
-    if (p >= 1) {
-      // Fatal tragic clash: crisp impact flash, tragedy CG & abrupt BGM silence!
+    if (t >= 1.95 && !this.endingBStrikeImpacted) {
+      this.endingBStrikeImpacted = true;
+      // Fatal tragic clash: crisp impact flash, abrupt BGM silence, then 0.50s silent shock hold
       this.audio.stopBgm();
       this.audio.playCutInDrop();
       this.audio.playSlash(3);
@@ -3241,26 +3308,13 @@ export class BattleController {
       this.vfx.flashAlpha = 0.85;
       this.vfx.flashColor = '#14080e';
       this.vfx.speedlinesAlpha = 0;
-      this.hitStopTimer = 0.2;
+      this.hitStopTimer = 0.22;
       this.camera.shake(6.5, 0.4);
-
       this.raphaelActor.x = 530;
-      this.raphaelActor.yOffset = 0;
-      this.raphaelActor.lean = 0;
-      this.raphaelActor.scaleX = 1;
-      this.raphaelActor.scaleY = 1;
-      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
-      this.asepActor.yOffset = 0;
-      this.asepActor.lean = 0;
-      this.asepActor.scaleX = 1;
-      this.asepActor.scaleY = 1;
-      this.asepActor.anim = { sheet: 'asep_atk3', frame: 4, frameWidth: 64, frameHeight: 64 };
-      this.surniActor.yOffset = 0;
-      this.surniActor.lean = 0;
-      this.surniActor.scaleX = 1;
-      this.surniActor.scaleY = 1;
-      this.surniActor.anim = { sheet: 'surni_down', frame: 0, frameWidth: 64, frameHeight: 64 };
+    }
 
+    if (p >= 1) {
+      this.surniActor.shiftX = 0;
       this.showTragedyCg();
       this.phase = 'ending_b_tragedy_cg';
       this.phaseTimer = 0;
@@ -3543,9 +3597,11 @@ export class BattleController {
     this.phaseTimer = 0;
     this.setHudVisible(false);
     this.callbacks.onDuelActiveChange(false);
-    this.vfx.criticalPulse = 0.4;
-    this.vfx.speedlinesAlpha = 0.55;
-    this.camera.pulseZoom(1.12, 2.5);
+    this.vfx.criticalPulse = 0.45;
+    this.vfx.speedlinesAlpha = 0.6;
+    this.vfx.letterboxAlpha = 0.05;
+    this.camera.pulseZoom(1.16, 1.85);
+    this.audio.stopBgm();
     this.audio.playFinalClashPrompt();
 
     this.asepActor.x = Math.max(365, Math.min(430, this.duel.asep.x));
@@ -3556,10 +3612,10 @@ export class BattleController {
     this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 2, frameWidth: 80, frameHeight: 64 };
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
 
-    this.showActionCg('clash_split', 'MOMEN PENENTU', 'Tatapan Terakhir', true);
+    // Beat 1 (Auto-play): CG clash_split with slow zoom & silence before the dash
+    this.els.finalClashPrompt.hidden = true;
+    this.showActionCg('clash_split', 'MOMEN PENENTU', 'Tatapan Terakhir', false, false);
     this.phaseTimer = 0;
-    this.els.finalClashPrompt.hidden = false;
-    this.els.finalClashButton.focus({ preventScroll: true });
   }
 
   private triggerEndingBMutualKill(): void {
@@ -3573,7 +3629,7 @@ export class BattleController {
 
     this.mutualKillFromAsepX = this.asepActor.x;
     this.mutualKillFromRaphaelX = this.raphaelActor.x;
-    this.mutualKillAsepStartX = Math.max(395, this.surniActor.x - 48);
+    this.mutualKillAsepStartX = Math.max(380, this.surniActor.x - 58);
     this.mutualKillRaphSwordDropped = false;
     this.mutualKillAsepGolokDropped = false;
     this.mutualKillRaphDustDone = false;
@@ -3581,9 +3637,10 @@ export class BattleController {
     this.mutualKillCgShown = false;
     this.mutualKillCgFading = false;
     this.mutualKillSeparated = false;
-    this.vfx.speedlinesAlpha = 0.75;
-    this.camera.pulseZoom(1.18, 0.9);
-    this.audio.playFinalClashPrompt();
+    this.vfx.letterboxAlpha = 1;
+    this.vfx.speedlinesAlpha = 0.82;
+    this.camera.pulseZoom(1.18, 0.95);
+    this.audio.playSlash(2);
     this.phase = 'ending_b_mutual_kill';
     this.phaseTimer = 0;
   }
@@ -3602,18 +3659,36 @@ export class BattleController {
     }
 
     const midX = this.surniActor.x + 12;
-    const raphFinalX = Math.max(505, Math.min(558, this.surniActor.x + 60));
-    const asepFinalX = this.surniActor.x - 24;
+    const raphFinalX = Math.max(515, Math.min(568, this.surniActor.x + 64));
+    const asepFinalX = this.surniActor.x - 44;
 
-    if (t < 0.55) {
-      // 0.00..0.55s: both abandon defence and lunge toward each other
-      const cP = t / 0.55;
-      const cEase = this.easeOutCubic(cP);
+    if (t < 1.05) {
+      // Beat 2: 0.00..0.60s fast lunge (78%); 0.60..1.05s dramatic slow-motion approach (22%)
+      let cEase: number;
+      let asepFrame: number;
+      let raphFrame: number;
+      if (t < 0.6) {
+        const fastP = t / 0.6;
+        cEase = 0.78 * this.easeOutCubic(fastP);
+        asepFrame = Math.min(3, Math.floor(fastP * 4));
+        raphFrame = Math.min(2, Math.floor(fastP * 3));
+        this.vfx.speedlinesAlpha = 0.82;
+      } else {
+        const slowP = (t - 0.6) / 0.45;
+        cEase = 0.78 + 0.22 * this.easeOutCubic(slowP);
+        asepFrame = slowP < 0.5 ? 4 : 5;
+        raphFrame = slowP < 0.5 ? 2 : 3;
+        this.vfx.speedlinesAlpha = 0.82 * (1 - slowP * 0.4);
+        if (slowP < 0.15) {
+          this.camera.pulseZoom(1.24, 0.55);
+        }
+      }
       this.asepActor.x = this.mutualKillFromAsepX + (midX - 12 - this.mutualKillFromAsepX) * cEase;
       this.asepActor.facing = 'right';
+      this.asepActor.shiftX = 0;
       this.asepActor.anim = {
         sheet: 'asep_p3_clash',
-        frame: Math.min(5, Math.floor(cP * 6)),
+        frame: asepFrame,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -3622,66 +3697,96 @@ export class BattleController {
       this.raphaelActor.darkAura = true;
       this.raphaelActor.anim = {
         sheet: 'raphael_p2_lunge',
-        frame: Math.min(3, Math.floor(cP * 4)),
+        frame: raphFrame,
         frameWidth: 80,
         frameHeight: 64
       };
       this.afterimageAccum += dt;
-      if (this.afterimageAccum >= 0.04) {
+      if (this.afterimageAccum >= (t < 0.6 ? 0.035 : 0.075)) {
         this.afterimageAccum = 0;
-        this.spawnAfterimage(this.asepActor, '#5aa0ff', 0.5, 0.18);
-        this.spawnAfterimage(this.raphaelActor, '#ff3a52', 0.5, 0.18);
+        this.spawnAfterimage(this.asepActor, '#5aa0ff', t < 0.6 ? 0.55 : 0.35, 0.2);
+        this.spawnAfterimage(this.raphaelActor, '#ff3a52', t < 0.6 ? 0.55 : 0.35, 0.2);
       }
-      this.vfx.speedlinesAlpha = 0.75;
-    } else if (t < 3.85) {
+    } else if (t < 7.0) {
       this.raphaelActor.darkAura = false;
-      // 0.55..: point-blank impale, both bodies merged into one sprite sheet centred at midX
+      // Beat 3 & 4: Sakuga B&W impact frame + giant X cross-slash -> point-blank mutual_impale_clash
       if (!this.mutualKillImpaleTriggered) {
         this.mutualKillImpaleTriggered = true;
         this.audio.playMutualKillImpact();
         this.audio.playHeavyImpact();
         this.audio.playSlash(3);
-        this.vfx.sakugaInvertFrames = 3;
+        this.vfx.sakugaInvertFrames = 5;
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#ffffff';
-        this.vfx.flashAlpha = 0.9;
+        this.vfx.flashAlpha = 0.92;
         this.vfx.flashColor = '#ff2b40';
         this.vfx.speedlinesAlpha = 0;
-        this.camera.shake(10, 0.55);
-        this.hitStopTimer = 0.14;
-        this.triggerRgbSplit(380);
-        this.spawnSparks(midX - 18, 192, '#ff4d5a', 26);
-        this.spawnSparks(midX + 18, 192, '#ff4d5a', 26);
-        this.spawnSparks(midX, 192, '#ffd875', 30);
-        this.spawnRing(midX - 18, 192, 6, 44, '#ff9aa2', 3, 0.34);
-        this.spawnRing(midX + 18, 192, 6, 44, '#ff9aa2', 3, 0.34);
+        this.camera.shake(12, 0.6);
+        this.hitStopTimer = 0.16;
+        this.triggerRgbSplit(420);
+        this.spawnSlash(midX - 58, 152, midX + 58, 224, '#ffffff', 4.5);
+        this.spawnSlash(midX + 58, 152, midX - 58, 224, '#ff2b40', 4.0);
+        this.spawnSparks(midX - 18, 192, '#ff4d5a', 28);
+        this.spawnSparks(midX + 18, 192, '#ff4d5a', 28);
+        this.spawnSparks(midX, 192, '#ffd875', 32);
+        this.spawnRing(midX - 18, 192, 6, 48, '#ff9aa2', 3.2, 0.36);
+        this.spawnRing(midX + 18, 192, 6, 48, '#ff9aa2', 3.2, 0.36);
       }
       this.raphaelActor.hidden = true;
       this.asepActor.hidden = false;
       this.asepActor.x = midX;
       this.asepActor.facing = 'right';
-      const impaleP = Math.min(1, (t - 0.55) / 0.35);
-      const recoilP = t >= 3.4 ? Math.min(1, (t - 3.4) / 0.45) : 0;
-      const frame = recoilP > 0 ? 5 + Math.min(2, Math.floor(recoilP * 3)) : Math.min(4, Math.floor(impaleP * 5));
+
+      let frame: number;
+      let trembleOffset = 0;
+      if (t < 1.85) {
+        // 1.05..1.30s: pierce f0..f2, then 1.30..1.85s: 0.55s pre-CG hold on impaled frames f2..f4
+        if (t < 1.3) {
+          const impaleP = (t - 1.05) / 0.25;
+          frame = Math.min(2, Math.floor(impaleP * 3));
+        } else {
+          const holdP = (t - 1.3) / 0.55;
+          frame = 2 + Math.min(2, Math.floor(holdP * 3));
+        }
+      } else if (t < 4.35) {
+        // 1.85..4.35s: full-screen anime CG mutual_impale
+        frame = 4;
+      } else if (t < 6.35) {
+        // 4.35..6.35s: CG fades out while both remain impaled & trembling in silence
+        if (t < 5.75) {
+          frame = Math.floor((t - 4.35) / 0.22) % 2 === 0 ? 3 : 4;
+          const decay = Math.max(0.25, 1 - (t - 4.35) / 1.4);
+          trembleOffset = Math.sin(t * 28) * 1.2 * decay;
+        } else {
+          frame = 5;
+          trembleOffset = Math.sin(t * 16) * 0.6;
+        }
+      } else {
+        // 6.35..7.00s: blades slowly slide free (f6 -> f7)
+        frame = t < 6.68 ? 6 : 7;
+      }
+
+      this.asepActor.shiftX = trembleOffset;
       this.asepActor.anim = { sheet: 'mutual_impale_clash', frame, frameWidth: 112, frameHeight: 64 };
 
-      // 0.90..3.40s: full-screen anime CG of the fatal exchange
-      if (t >= 0.9 && !this.mutualKillCgShown) {
+      // 1.85..4.35s: full-screen anime CG (without resetting phaseTimer)
+      if (t >= 1.85 && !this.mutualKillCgShown) {
         this.mutualKillCgShown = true;
-        this.showActionCg('mutual_impale', 'KLIMAKS TRAGEDI', 'Saling Menembus');
+        this.showActionCg('mutual_impale', 'KLIMAKS TRAGEDI', 'Saling Menembus', false, false);
       }
-      if (t >= 3.4 && !this.mutualKillCgFading) {
+      if (t >= 4.35 && !this.mutualKillCgFading) {
         this.mutualKillCgFading = true;
         this.els.cg.overlay.classList.add('is-fading-out');
-        this.cgFadeOutTimer = 0.65;
+        this.cgFadeOutTimer = 0.95;
         this.cgShown = false;
       }
     } else {
+      this.asepActor.shiftX = 0;
       this.vfx.speedlinesAlpha = 0;
       this.raphaelActor.darkAura = false;
       this.raphaelActor.hidden = false;
 
-      // 3.85s: blades pull free, bodies separate
+      // 7.00s: blades pull free, bodies separate
       if (!this.mutualKillSeparated) {
         this.mutualKillSeparated = true;
         this.audio.playHeavyImpact();
@@ -3691,22 +3796,22 @@ export class BattleController {
         this.camera.shake(5, 0.3);
       }
 
-      // 3.85..5.70s: Raphael drops his sword and collapses lifeless
+      // 7.00..8.55s: Raphael drops his sword and collapses lifeless
       if (!this.mutualKillRaphSwordDropped) {
         this.mutualKillRaphSwordDropped = true;
         this.audio.playHelmetClang();
         this.spawnProp('raphael_sword', raphFinalX + 12, 200, 48, -110, 10);
       }
-      const rDeathP = Math.min(1, (t - 3.85) / 1.3);
-      const rSlide = this.easeOutCubic(Math.min(1, (t - 3.85) / 0.35));
+      const rDeathP = Math.min(1, (t - 7.0) / 1.55);
+      const rSlide = this.easeOutCubic(Math.min(1, (t - 7.0) / 0.4));
       this.raphaelActor.x = midX + 12 + (raphFinalX - (midX + 12)) * rSlide;
       this.raphaelActor.facing = 'left';
       this.raphaelActor.anim =
-        t < 4.2
+        t < 7.45
           ? { sheet: 'raphael_p2_stagger', frame: 3, frameWidth: 80, frameHeight: 64 }
           : {
               sheet: 'raphael_p3_death',
-              frame: Math.min(5, Math.floor(((t - 4.2) / 1.0) * 6)),
+              frame: Math.min(5, Math.floor(((t - 7.45) / 1.1) * 6)),
               frameWidth: 80,
               frameHeight: 64
             };
@@ -3717,9 +3822,9 @@ export class BattleController {
         this.camera.shake(3.5, 0.2);
       }
 
-      // Asep: staggers back, then drops golok and collapses beside Surni
-      if (t < 4.9) {
-        const sP = this.easeOutCubic(Math.min(1, (t - 3.85) / 0.35));
+      // 7.00..10.20s: Asep staggers back, then drops golok and collapses beside Surni without overlapping
+      if (t < 8.05) {
+        const sP = this.easeOutCubic(Math.min(1, (t - 7.0) / 0.45));
         this.asepActor.x = midX + (this.mutualKillAsepStartX - midX) * sP;
         this.asepActor.facing = 'right';
         this.asepActor.anim = { sheet: 'asep_p3_clash', frame: 5, frameWidth: 64, frameHeight: 64 };
@@ -3729,7 +3834,7 @@ export class BattleController {
           this.audio.playHelmetClang();
           this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
         }
-        const aDeathP = Math.min(1, (t - 4.9) / 2.3);
+        const aDeathP = Math.min(1, (t - 8.05) / 2.15);
         const moveP = Math.min(1, aDeathP / 0.55);
         this.asepActor.x = this.mutualKillAsepStartX + (asepFinalX - this.mutualKillAsepStartX) * this.easeInOutSine(moveP);
         this.asepActor.facing = 'right';
@@ -3742,12 +3847,13 @@ export class BattleController {
       }
     }
 
-    // 7.2..8.4s: dead silence, crimson vignette fades into cool moonlight on all three bodies
-    if (t >= 7.2) {
-      const calmP = Math.min(1, (t - 7.2) / 1.2);
+    // 10.20..11.60s: dead silence, crimson vignette fades into cool moonlight on all three bodies
+    if (t >= 10.2) {
+      const calmP = Math.min(1, (t - 10.2) / 1.4);
       this.vfx.criticalPulse = Math.max(0, (1 - calmP) * 0.4);
-      this.vfx.spotlightX = this.surniActor.x - 10;
+      this.vfx.spotlightX = this.surniActor.x - 14;
       this.vfx.spotlightAlpha = 0.68 * calmP;
+      this.vfx.letterboxAlpha = Math.max(0, 1 - calmP);
       if (calmP > 0.3) {
         this.vfx.phase3Atmosphere = false;
       }
