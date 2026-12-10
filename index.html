@@ -72,7 +72,7 @@
               type="button"
               aria-haspopup="dialog"
               aria-expanded="false"
-              title="Lihat Galeri Tokoh &amp; CG"
+              title="Lihat Galeri Tokoh, CG, &amp; Musik"
             >
               Galeri
             </button>
@@ -112,6 +112,9 @@
               </button>
               <button id="btn-title-gallery" class="title-menu-item" type="button" role="menuitem">
                 Galeri
+              </button>
+              <button id="btn-title-music" class="title-menu-item" type="button" role="menuitem">
+                Musik
               </button>
               <button id="btn-title-sound" class="title-menu-item" type="button" role="menuitem">
                 Suara: Nyala
@@ -313,11 +316,11 @@
             <div class="gallery-header">
               <div>
                 <div class="gallery-title-row">
-                  <h2 id="gallery-title">Galeri Tokoh &amp; CG</h2>
+                  <h2 id="gallery-title">Galeri &amp; Musik</h2>
                   <span id="gallery-progress" class="gallery-progress-pill">1 / 11 Terbuka</span>
                 </div>
                 <p class="gallery-subtitle">
-                  Kenali para tokoh dan kumpulkan ilustrasi adegan penting di sepanjang Petualangan Asep.
+                  Kenali para tokoh, kumpulkan ilustrasi adegan, dan dengarkan musik latar Petualangan Asep.
                 </p>
               </div>
               <button id="btn-close-gallery" type="button" aria-label="Tutup Galeri">✕</button>
@@ -340,6 +343,15 @@
                 aria-selected="false"
               >
                 CG Adegan <span id="tab-count-cgs" class="gallery-tab-count">0/5</span>
+              </button>
+              <button
+                id="tab-gallery-bgm"
+                class="gallery-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+              >
+                Musik <span id="tab-count-bgm" class="gallery-tab-count">10</span>
               </button>
             </div>
             <div id="gallery-content"></div>

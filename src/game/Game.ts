@@ -5,6 +5,7 @@ import { Transition } from '../engine/Transition';
 import {
   AmbientParticle,
   BgmTrack,
+  CgId,
   EndingId,
   GameMode,
   LocationDef,
@@ -17,6 +18,8 @@ import { AssetManager } from './AssetManager';
 import { BattleController, BattleElements } from './BattleController';
 import { DialogueElements, DialogueManager } from './DialogueManager';
 import {
+  BGM_TRACK_ENTRIES,
+  BgmTrackId,
   CG_GALLERY_ENTRIES,
   CgGalleryEntry,
   CHARACTER_GALLERY_ENTRIES,
@@ -52,8 +55,10 @@ export interface GameHudElements {
   galleryProgress: HTMLElement;
   galleryTabCharacters: HTMLButtonElement;
   galleryTabCgs: HTMLButtonElement;
+  galleryTabBgm: HTMLButtonElement;
   galleryCountCharacters: HTMLElement;
   galleryCountCgs: HTMLElement;
+  galleryCountBgm: HTMLElement;
   galleryContent: HTMLElement;
   galleryCloseButton: HTMLButtonElement;
   galleryLightbox: HTMLElement;
@@ -67,6 +72,7 @@ export interface GameHudElements {
   titleEndingsPill: HTMLElement;
   startGameButton: HTMLButtonElement;
   titleGalleryButton: HTMLButtonElement;
+  titleMusicButton: HTMLButtonElement;
   prologScreen: HTMLElement;
   prologText: HTMLElement;
   prologNextHint: HTMLElement;
@@ -113,8 +119,29 @@ export class Game {
   private dialogueCooldown = 0;
   private isGalleryOpen = false;
   private isLightboxOpen = false;
-  private activeGalleryTab: 'characters' | 'cgs' = 'characters';
+  private lightboxCgId: CgId | null = null;
+  private activeGalleryTab: 'characters' | 'cgs' | 'bgm' = 'characters';
   private readonly gallery = new GalleryManager();
+  private bgmPlayerTouched = false;
+  private selectedBgmId: BgmTrackId = 'title';
+  private bgmAutoNext = false;
+  private bgmSeekDragging = false;
+  private bgmProgressTimer: number | null = null;
+  private bgmUiRefs: {
+    eq: HTMLElement;
+    playBtn: HTMLButtonElement;
+    nowNum: HTMLElement;
+    nowTitle: HTMLElement;
+    nowScene: HTMLElement;
+    seekInput: HTMLInputElement;
+    timeCur: HTMLElement;
+    timeDur: HTMLElement;
+    modeBtn: HTMLButtonElement;
+    volBtn: HTMLButtonElement;
+    volInput: HTMLInputElement;
+    volLabel: HTMLElement;
+    rows: Map<BgmTrackId, HTMLButtonElement>;
+  } | null = null;
   private toastQueue: string[] = [];
   private toastHideTimer: number | null = null;
   private toastActive = false;
@@ -302,7 +329,7 @@ export class Game {
   private bindUiEvents(): void {
     const unlockAudio = (): void => {
       this.audio.unlock();
-      if (this.mode === 'title') {
+      if (this.mode === 'title' && !this.isGalleryOpen) {
         this.audio.playBgm('title');
       }
     };
@@ -329,6 +356,33 @@ export class Game {
         return;
       }
       if (this.isGalleryOpen) {
+        if (this.isLightboxOpen && this.lightboxCgId) {
+          if (event.code === 'ArrowLeft') {
+            event.preventDefault();
+            this.stepCgLightbox(-1);
+          } else if (event.code === 'ArrowRight') {
+            event.preventDefault();
+            this.stepCgLightbox(1);
+          }
+        } else if (!this.isLightboxOpen && this.activeGalleryTab === 'bgm') {
+          if (
+            event.code === 'Space' &&
+            !(document.activeElement instanceof HTMLButtonElement)
+          ) {
+            event.preventDefault();
+            this.toggleSelectedBgmPlay();
+          } else if (event.code === 'ArrowDown' || event.code === 'ArrowRight') {
+            if (!(document.activeElement instanceof HTMLInputElement)) {
+              event.preventDefault();
+              this.stepBgmTrack(1);
+            }
+          } else if (event.code === 'ArrowUp' || event.code === 'ArrowLeft') {
+            if (!(document.activeElement instanceof HTMLInputElement)) {
+              event.preventDefault();
+              this.stepBgmTrack(-1);
+            }
+          }
+        }
         return;
       }
 
@@ -393,7 +447,13 @@ export class Game {
     this.hud.titleGalleryButton.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playUiClick();
-      this.setGalleryOpen(true);
+      this.openGalleryOnTab(this.activeGalleryTab === 'bgm' ? 'characters' : this.activeGalleryTab);
+    });
+
+    this.hud.titleMusicButton.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiClick();
+      this.openGalleryOnTab('bgm');
     });
 
     this.hud.prologScreen.addEventListener('click', () => {
@@ -837,6 +897,14 @@ export class Game {
           }
         }
       }
+      // Retroactively sync ending CGs if player unlocked endings in an earlier session
+      if (this.unlockedEndings.has('ending_a')) {
+        this.gallery.unlockCg('ending_a');
+        this.gallery.unlockCg('ending_a_hug');
+      }
+      if (this.unlockedEndings.has('ending_b')) {
+        this.gallery.unlockCg('ending_b');
+      }
     } catch {
       // Ignore invalid or inaccessible storage.
     }
@@ -895,28 +963,65 @@ export class Game {
     }
   }
 
+  private openGalleryOnTab(tab: 'characters' | 'cgs' | 'bgm'): void {
+    this.activeGalleryTab = tab;
+    this.syncGalleryTabButtons();
+    this.setGalleryOpen(true);
+  }
+
+  private syncGalleryTabButtons(): void {
+    const tab = this.activeGalleryTab;
+    this.hud.galleryTabCharacters.classList.toggle('is-active', tab === 'characters');
+    this.hud.galleryTabCharacters.setAttribute('aria-selected', tab === 'characters' ? 'true' : 'false');
+    this.hud.galleryTabCgs.classList.toggle('is-active', tab === 'cgs');
+    this.hud.galleryTabCgs.setAttribute('aria-selected', tab === 'cgs' ? 'true' : 'false');
+    this.hud.galleryTabBgm.classList.toggle('is-active', tab === 'bgm');
+    this.hud.galleryTabBgm.setAttribute('aria-selected', tab === 'bgm' ? 'true' : 'false');
+  }
+
   private setGalleryOpen(open: boolean): void {
     this.isGalleryOpen = open;
     if (open) {
+      this.bgmPlayerTouched = false;
+      const cur = this.audio.getCurrentTrack();
+      if (cur !== 'none') {
+        this.selectedBgmId = cur;
+      }
+      this.syncGalleryTabButtons();
       this.renderGallery();
+      if (this.activeGalleryTab === 'bgm') {
+        this.startBgmProgressTimer();
+      }
     } else {
+      this.stopBgmProgressTimer();
+      this.bgmUiRefs = null;
       this.closeLightbox();
+      this.audio.setBgmLoop(true);
+      this.audio.setOnBgmEnded(null);
+      if (this.bgmPlayerTouched) {
+        this.bgmPlayerTouched = false;
+        this.syncBgmForCurrentState();
+      }
     }
     this.hud.galleryModal.hidden = !open;
     this.hud.appRoot.classList.toggle('is-gallery-open', open);
     this.hud.galleryButton.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  private setGalleryTab(tab: 'characters' | 'cgs'): void {
+  private setGalleryTab(tab: 'characters' | 'cgs' | 'bgm'): void {
     if (this.activeGalleryTab === tab) {
       return;
     }
     this.activeGalleryTab = tab;
-    this.hud.galleryTabCharacters.classList.toggle('is-active', tab === 'characters');
-    this.hud.galleryTabCharacters.setAttribute('aria-selected', tab === 'characters' ? 'true' : 'false');
-    this.hud.galleryTabCgs.classList.toggle('is-active', tab === 'cgs');
-    this.hud.galleryTabCgs.setAttribute('aria-selected', tab === 'cgs' ? 'true' : 'false');
+    this.syncGalleryTabButtons();
+    if (tab !== 'bgm') {
+      this.stopBgmProgressTimer();
+      this.bgmUiRefs = null;
+    }
     this.renderGallery();
+    if (tab === 'bgm' && this.isGalleryOpen) {
+      this.startBgmProgressTimer();
+    }
   }
 
   private renderGallery(): void {
@@ -924,8 +1029,14 @@ export class Game {
     this.hud.galleryProgress.textContent = `${counts.totalUnlocked} / ${counts.totalAll} Terbuka`;
     this.hud.galleryCountCharacters.textContent = `${counts.charactersUnlocked}/${counts.charactersTotal}`;
     this.hud.galleryCountCgs.textContent = `${counts.cgsUnlocked}/${counts.cgsTotal}`;
+    this.hud.galleryCountBgm.textContent = `${BGM_TRACK_ENTRIES.length}`;
 
     this.hud.galleryContent.innerHTML = '';
+
+    if (this.activeGalleryTab === 'bgm') {
+      this.renderBgmPlayer();
+      return;
+    }
 
     if (this.activeGalleryTab === 'characters') {
       const grid = document.createElement('div');
@@ -1120,6 +1231,7 @@ export class Game {
 
   private openCgLightbox(entry: CgGalleryEntry): void {
     this.isLightboxOpen = true;
+    this.lightboxCgId = entry.id;
     this.hud.galleryLightboxBody.innerHTML = '';
 
     const wrap = document.createElement('div');
@@ -1149,9 +1261,52 @@ export class Game {
     caption.textContent = entry.caption;
 
     meta.append(tag, title, caption);
+
+    const unlockedCgs = CG_GALLERY_ENTRIES.filter((cg) => this.gallery.isCgUnlocked(cg.id));
+    if (unlockedCgs.length > 1) {
+      const idx = unlockedCgs.findIndex((cg) => cg.id === entry.id);
+      const nav = document.createElement('div');
+      nav.className = 'lightbox-cg-nav';
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'lightbox-nav-btn';
+      prevBtn.textContent = '‹ Sebelumnya';
+      prevBtn.addEventListener('click', () => {
+        this.audio.playUiClick();
+        this.stepCgLightbox(-1);
+      });
+
+      const counter = document.createElement('span');
+      counter.className = 'lightbox-nav-count';
+      counter.textContent = `${idx + 1} / ${unlockedCgs.length}`;
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'lightbox-nav-btn';
+      nextBtn.textContent = 'Berikutnya ›';
+      nextBtn.addEventListener('click', () => {
+        this.audio.playUiClick();
+        this.stepCgLightbox(1);
+      });
+
+      nav.append(prevBtn, counter, nextBtn);
+      meta.appendChild(nav);
+    }
+
     wrap.append(imgWrap, meta);
     this.hud.galleryLightboxBody.appendChild(wrap);
     this.hud.galleryLightbox.hidden = false;
+  }
+
+  private stepCgLightbox(delta: number): void {
+    const unlockedCgs = CG_GALLERY_ENTRIES.filter((cg) => this.gallery.isCgUnlocked(cg.id));
+    if (unlockedCgs.length <= 1 || !this.lightboxCgId) {
+      return;
+    }
+    const idx = unlockedCgs.findIndex((cg) => cg.id === this.lightboxCgId);
+    const nextIdx = (Math.max(0, idx) + delta + unlockedCgs.length) % unlockedCgs.length;
+    this.openCgLightbox(unlockedCgs[nextIdx]);
   }
 
   private closeLightbox(): void {
@@ -1159,8 +1314,390 @@ export class Game {
       return;
     }
     this.isLightboxOpen = false;
+    this.lightboxCgId = null;
     this.hud.galleryLightbox.hidden = true;
     this.hud.galleryLightboxBody.innerHTML = '';
+  }
+
+  private formatAudioTime(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      return '--:--';
+    }
+    const total = Math.floor(seconds);
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  private renderBgmPlayer(): void {
+    const wrap = document.createElement('div');
+    wrap.className = 'bgm-player-wrap';
+
+    const deck = document.createElement('div');
+    deck.className = 'bgm-player-deck';
+
+    const nowHeader = document.createElement('div');
+    nowHeader.className = 'bgm-now-header';
+
+    const eq = document.createElement('div');
+    eq.className = 'bgm-eq';
+    eq.setAttribute('aria-hidden', 'true');
+    eq.innerHTML = '<span></span><span></span><span></span>';
+
+    const nowMeta = document.createElement('div');
+    nowMeta.className = 'bgm-now-meta';
+
+    const nowTop = document.createElement('div');
+    nowTop.className = 'bgm-now-top';
+
+    const nowNum = document.createElement('span');
+    nowNum.className = 'bgm-now-num';
+    const nowTitle = document.createElement('strong');
+    nowTitle.className = 'bgm-now-title';
+    nowTop.append(nowNum, nowTitle);
+
+    const nowScene = document.createElement('span');
+    nowScene.className = 'bgm-now-scene';
+    nowMeta.append(nowTop, nowScene);
+
+    nowHeader.append(eq, nowMeta);
+
+    const seekRow = document.createElement('div');
+    seekRow.className = 'bgm-seek-row';
+
+    const timeCur = document.createElement('span');
+    timeCur.className = 'bgm-time';
+    timeCur.textContent = '0:00';
+
+    const seekInput = document.createElement('input');
+    seekInput.type = 'range';
+    seekInput.className = 'bgm-seek';
+    seekInput.min = '0';
+    seekInput.max = '1000';
+    seekInput.value = '0';
+    seekInput.setAttribute('aria-label', 'Posisi lagu');
+
+    const timeDur = document.createElement('span');
+    timeDur.className = 'bgm-time';
+    timeDur.textContent = '--:--';
+
+    seekInput.addEventListener('pointerdown', () => {
+      this.bgmSeekDragging = true;
+    });
+    seekInput.addEventListener('touchstart', () => {
+      this.bgmSeekDragging = true;
+    }, { passive: true });
+    seekInput.addEventListener('input', () => {
+      const info = this.audio.getBgmPlaybackInfo();
+      if (info.duration > 0) {
+        const previewSec = (Number(seekInput.value) / 1000) * info.duration;
+        timeCur.textContent = this.formatAudioTime(previewSec);
+      }
+    });
+    const commitSeek = (): void => {
+      const info = this.audio.getBgmPlaybackInfo();
+      if (info.track === this.selectedBgmId && info.duration > 0) {
+        this.audio.seekBgm((Number(seekInput.value) / 1000) * info.duration);
+      }
+      this.bgmSeekDragging = false;
+      this.syncBgmPlayerUi();
+    };
+    seekInput.addEventListener('change', commitSeek);
+    seekInput.addEventListener('pointerup', () => {
+      if (this.bgmSeekDragging) {
+        commitSeek();
+      }
+    });
+
+    seekRow.append(timeCur, seekInput, timeDur);
+
+    const controlsRow = document.createElement('div');
+    controlsRow.className = 'bgm-controls-row';
+
+    const transport = document.createElement('div');
+    transport.className = 'bgm-transport';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'bgm-ctrl-btn';
+    prevBtn.title = 'Lagu Sebelumnya';
+    prevBtn.setAttribute('aria-label', 'Lagu Sebelumnya');
+    prevBtn.textContent = '⏮';
+    prevBtn.addEventListener('click', () => {
+      this.audio.playUiClick();
+      this.stepBgmTrack(-1);
+    });
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'bgm-ctrl-btn is-primary';
+    playBtn.addEventListener('click', () => {
+      this.audio.playUiClick();
+      this.toggleSelectedBgmPlay();
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'bgm-ctrl-btn';
+    nextBtn.title = 'Lagu Berikutnya';
+    nextBtn.setAttribute('aria-label', 'Lagu Berikutnya');
+    nextBtn.textContent = '⏭';
+    nextBtn.addEventListener('click', () => {
+      this.audio.playUiClick();
+      this.stepBgmTrack(1);
+    });
+
+    const modeBtn = document.createElement('button');
+    modeBtn.type = 'button';
+    modeBtn.className = 'bgm-ctrl-btn bgm-mode-btn';
+    modeBtn.addEventListener('click', () => {
+      this.audio.playUiClick();
+      this.bgmAutoNext = !this.bgmAutoNext;
+      this.audio.setBgmLoop(!this.bgmAutoNext);
+      this.audio.setOnBgmEnded(() => {
+        if (this.isGalleryOpen && this.bgmAutoNext) {
+          this.stepBgmTrack(1);
+        }
+      });
+      this.syncBgmPlayerUi();
+    });
+
+    transport.append(prevBtn, playBtn, nextBtn, modeBtn);
+
+    const volWrap = document.createElement('div');
+    volWrap.className = 'bgm-volume-wrap';
+
+    const volBtn = document.createElement('button');
+    volBtn.type = 'button';
+    volBtn.className = 'bgm-ctrl-btn bgm-vol-btn';
+    volBtn.setAttribute('aria-label', 'Bisukan atau nyalakan suara');
+    volBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.toggleMute();
+      this.syncMuteButton();
+      if (!this.audio.isMuted) {
+        this.audio.playUiClick();
+        if (this.bgmPlayerTouched) {
+          this.audio.resumeBgm();
+        }
+      }
+      this.syncBgmPlayerUi();
+    });
+
+    const volInput = document.createElement('input');
+    volInput.type = 'range';
+    volInput.className = 'bgm-volume';
+    volInput.min = '0';
+    volInput.max = '100';
+    volInput.value = String(Math.round(this.audio.getBgmVolumeScale() * 100));
+    volInput.setAttribute('aria-label', 'Volume BGM');
+
+    const volLabel = document.createElement('span');
+    volLabel.className = 'bgm-vol-label';
+
+    volInput.addEventListener('input', () => {
+      const pct = Number(volInput.value);
+      this.audio.setBgmVolumeScale(pct / 100);
+      if (pct > 0 && this.audio.isMuted) {
+        this.audio.setMuted(false);
+        this.syncMuteButton();
+      }
+      this.syncBgmPlayerUi();
+    });
+
+    volWrap.append(volBtn, volInput, volLabel);
+    controlsRow.append(transport, volWrap);
+    deck.append(nowHeader, seekRow, controlsRow);
+
+    const list = document.createElement('div');
+    list.className = 'bgm-track-list';
+    const rows = new Map<BgmTrackId, HTMLButtonElement>();
+
+    for (const entry of BGM_TRACK_ENTRIES) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'bgm-track-item';
+      row.dataset.track = entry.id;
+
+      const num = document.createElement('span');
+      num.className = 'bgm-track-num';
+      num.textContent = entry.number;
+
+      const info = document.createElement('span');
+      info.className = 'bgm-track-info';
+      const title = document.createElement('span');
+      title.className = 'bgm-track-title';
+      title.textContent = entry.title;
+      const scene = document.createElement('span');
+      scene.className = 'bgm-track-scene';
+      scene.textContent = `${entry.scene} · ${entry.mood}`;
+      info.append(title, scene);
+
+      const state = document.createElement('span');
+      state.className = 'bgm-track-state';
+      state.setAttribute('aria-hidden', 'true');
+
+      row.append(num, info, state);
+      row.addEventListener('click', () => {
+        this.audio.unlock();
+        if (this.selectedBgmId === entry.id && this.audio.getCurrentTrack() === entry.id) {
+          this.toggleSelectedBgmPlay();
+        } else {
+          this.audio.playUiClick();
+          this.playSoundTestTrack(entry.id);
+        }
+      });
+
+      rows.set(entry.id, row);
+      list.appendChild(row);
+    }
+
+    wrap.append(deck, list);
+    this.hud.galleryContent.appendChild(wrap);
+
+    this.bgmUiRefs = {
+      eq,
+      playBtn,
+      nowNum,
+      nowTitle,
+      nowScene,
+      seekInput,
+      timeCur,
+      timeDur,
+      modeBtn,
+      volBtn,
+      volInput,
+      volLabel,
+      rows
+    };
+
+    this.syncBgmPlayerUi();
+  }
+
+  private playSoundTestTrack(id: BgmTrackId): void {
+    this.selectedBgmId = id;
+    this.bgmPlayerTouched = true;
+    if (this.audio.isMuted) {
+      this.audio.setMuted(false);
+      this.syncMuteButton();
+    }
+    this.audio.setBgmLoop(!this.bgmAutoNext);
+    this.audio.setOnBgmEnded(() => {
+      if (this.isGalleryOpen && this.bgmAutoNext) {
+        this.stepBgmTrack(1);
+      }
+    });
+    this.audio.playBgm(id);
+    this.syncBgmPlayerUi();
+  }
+
+  private toggleSelectedBgmPlay(): void {
+    this.bgmPlayerTouched = true;
+    if (this.audio.isMuted) {
+      this.audio.setMuted(false);
+      this.syncMuteButton();
+    }
+    const info = this.audio.getBgmPlaybackInfo();
+    if (info.track !== this.selectedBgmId) {
+      this.playSoundTestTrack(this.selectedBgmId);
+      return;
+    }
+    if (info.isPlaying) {
+      this.audio.pauseBgm();
+    } else {
+      this.audio.setBgmLoop(!this.bgmAutoNext);
+      this.audio.setOnBgmEnded(() => {
+        if (this.isGalleryOpen && this.bgmAutoNext) {
+          this.stepBgmTrack(1);
+        }
+      });
+      this.audio.resumeBgm();
+    }
+    this.syncBgmPlayerUi();
+  }
+
+  private stepBgmTrack(delta: number): void {
+    const idx = BGM_TRACK_ENTRIES.findIndex((t) => t.id === this.selectedBgmId);
+    const nextIdx =
+      (Math.max(0, idx) + delta + BGM_TRACK_ENTRIES.length) % BGM_TRACK_ENTRIES.length;
+    this.playSoundTestTrack(BGM_TRACK_ENTRIES[nextIdx].id);
+    const row = this.bgmUiRefs?.rows.get(BGM_TRACK_ENTRIES[nextIdx].id);
+    row?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private syncBgmPlayerUi(): void {
+    const refs = this.bgmUiRefs;
+    if (!refs) {
+      return;
+    }
+
+    const entry =
+      BGM_TRACK_ENTRIES.find((t) => t.id === this.selectedBgmId) ?? BGM_TRACK_ENTRIES[0];
+    const info = this.audio.getBgmPlaybackInfo();
+    const isCurrentTrack = info.track === entry.id;
+    const isPlaying = isCurrentTrack && info.isPlaying;
+
+    refs.nowNum.textContent = `TRACK ${entry.number}`;
+    refs.nowTitle.textContent = entry.title;
+    refs.nowScene.textContent = info.isSynthFallback && isCurrentTrack
+      ? `${entry.scene} · Mode Synth`
+      : `${entry.scene} · ${entry.mood}`;
+    refs.eq.classList.toggle('is-playing', isPlaying);
+
+    refs.playBtn.textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
+    refs.playBtn.setAttribute('aria-label', isPlaying ? 'Jeda musik' : 'Putar musik');
+
+    refs.modeBtn.textContent = this.bgmAutoNext ? '↷ Lanjut' : '↻ Ulang';
+    refs.modeBtn.title = this.bgmAutoNext
+      ? 'Otomatis lanjut ke lagu berikutnya'
+      : 'Ulangi lagu ini';
+    refs.modeBtn.classList.toggle('is-active', this.bgmAutoNext);
+
+    const volPct = Math.round(this.audio.getBgmVolumeScale() * 100);
+    refs.volBtn.textContent = this.audio.isMuted || volPct === 0 ? '🔇' : '🔊';
+    refs.volInput.value = String(volPct);
+    refs.volLabel.textContent = `${volPct}%`;
+
+    const canSeek = isCurrentTrack && info.duration > 0 && !info.isSynthFallback;
+    refs.seekInput.disabled = !canSeek;
+    if (!this.bgmSeekDragging) {
+      if (canSeek) {
+        refs.seekInput.value = String(Math.round((info.currentTime / info.duration) * 1000));
+        refs.timeCur.textContent = this.formatAudioTime(info.currentTime);
+        refs.timeDur.textContent = this.formatAudioTime(info.duration);
+      } else {
+        refs.seekInput.value = '0';
+        refs.timeCur.textContent = '0:00';
+        refs.timeDur.textContent = '--:--';
+      }
+    }
+
+    for (const [id, row] of refs.rows.entries()) {
+      const selected = id === entry.id;
+      const rowPlaying = selected && isPlaying;
+      row.classList.toggle('is-active', selected);
+      row.classList.toggle('is-playing', rowPlaying);
+      const stateEl = row.querySelector('.bgm-track-state');
+      if (stateEl) {
+        stateEl.textContent = rowPlaying ? '♪' : selected ? '❚❚' : '';
+      }
+    }
+  }
+
+  private startBgmProgressTimer(): void {
+    this.stopBgmProgressTimer();
+    this.bgmProgressTimer = window.setInterval(() => {
+      if (this.isGalleryOpen && this.activeGalleryTab === 'bgm') {
+        this.syncBgmPlayerUi();
+      }
+    }, 220);
+  }
+
+  private stopBgmProgressTimer(): void {
+    if (this.bgmProgressTimer !== null) {
+      window.clearInterval(this.bgmProgressTimer);
+      this.bgmProgressTimer = null;
+    }
   }
 
   private enqueueGalleryToast(label: string): void {
@@ -1220,6 +1757,11 @@ export class Game {
     this.hud.galleryTabCgs.addEventListener('click', () => {
       this.audio.playUiClick();
       this.setGalleryTab('cgs');
+    });
+
+    this.hud.galleryTabBgm.addEventListener('click', () => {
+      this.audio.playUiClick();
+      this.setGalleryTab('bgm');
     });
 
     this.hud.galleryModal.addEventListener('click', (event: MouseEvent) => {

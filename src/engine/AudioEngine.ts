@@ -12,6 +12,16 @@ import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
 
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
+const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
+
+export interface BgmPlaybackInfo {
+  track: BgmTrack;
+  isPlaying: boolean;
+  isPaused: boolean;
+  currentTime: number;
+  duration: number;
+  isSynthFallback: boolean;
+}
 
 const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
   title: bgmTitle,
@@ -292,10 +302,21 @@ export class AudioEngine {
   private failedTracks = new Set<Exclude<BgmTrack, 'none'>>();
   private backgroundPaused = false;
   private pausedSynthTrack: Exclude<BgmTrack, 'none'> | null = null;
+  private bgmVolumeScale = 1;
+  private manuallyPaused = false;
+  private bgmLoop = true;
+  private onBgmEnded: (() => void) | null = null;
 
   constructor() {
     try {
       this.muted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+      const rawVol = window.localStorage.getItem(BGM_VOL_STORAGE_KEY);
+      if (rawVol !== null) {
+        const parsed = parseFloat(rawVol);
+        if (Number.isFinite(parsed)) {
+          this.bgmVolumeScale = Math.max(0, Math.min(1, parsed));
+        }
+      }
     } catch {
       this.muted = false;
     }
@@ -303,6 +324,49 @@ export class AudioEngine {
 
   public get isMuted(): boolean {
     return this.muted;
+  }
+
+  public getCurrentTrack(): BgmTrack {
+    return this.currentTrack;
+  }
+
+  public setMuted(muted: boolean): boolean {
+    if (this.muted !== muted) {
+      this.toggleMute();
+    }
+    return this.muted;
+  }
+
+  public getBgmVolumeScale(): number {
+    return this.bgmVolumeScale;
+  }
+
+  public setBgmVolumeScale(scale: number): void {
+    const clamped = Math.max(0, Math.min(1, scale));
+    this.bgmVolumeScale = clamped;
+    try {
+      window.localStorage.setItem(BGM_VOL_STORAGE_KEY, String(clamped));
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+
+    if (this.currentTrack !== 'none') {
+      this.activeBgmTargetVol = BGM_VOLUMES[this.currentTrack] * this.bgmVolumeScale;
+    }
+    if (this.activeBgmEl) {
+      this.activeBgmEl.volume = this.muted ? 0 : this.activeBgmTargetVol;
+    }
+  }
+
+  public setBgmLoop(loop: boolean): void {
+    this.bgmLoop = loop;
+    if (this.activeBgmEl) {
+      this.activeBgmEl.loop = loop;
+    }
+  }
+
+  public setOnBgmEnded(cb: (() => void) | null): void {
+    this.onBgmEnded = cb;
   }
 
   public unlock(): void {
@@ -316,6 +380,7 @@ export class AudioEngine {
     if (
       this.currentTrack !== 'none' &&
       !this.muted &&
+      !this.manuallyPaused &&
       this.activeBgmEl &&
       this.activeBgmEl.paused
     ) {
@@ -379,7 +444,7 @@ export class AudioEngine {
       });
     }
 
-    if (this.currentTrack !== 'none') {
+    if (this.currentTrack !== 'none' && !this.manuallyPaused) {
       if (this.activeBgmEl) {
         if (!this.muted && this.activeBgmEl.paused) {
           this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
@@ -438,8 +503,12 @@ export class AudioEngine {
       return;
     }
 
+    this.manuallyPaused = false;
+
     if (this.currentTrack === track) {
       if (this.activeBgmEl) {
+        this.activeBgmEl.loop = this.bgmLoop;
+        this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
         if (!this.muted && this.activeBgmEl.paused) {
           this.tryPlayElement(this.activeBgmEl, track, this.playToken);
           this.ensureFadeLoop();
@@ -468,6 +537,7 @@ export class AudioEngine {
 
     const el = this.getOrCreateBgmElement(track);
     this.fadingOut.delete(el);
+    el.loop = this.bgmLoop;
     try {
       el.currentTime = 0;
     } catch {
@@ -477,7 +547,7 @@ export class AudioEngine {
     el.muted = this.muted;
 
     this.activeBgmEl = el;
-    this.activeBgmTargetVol = BGM_VOLUMES[track];
+    this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
     this.activeFadeInMs =
       track === 'battle' || track === 'battle_intense' || track === 'battle_phase3' ? 180 : 450;
 
@@ -485,8 +555,88 @@ export class AudioEngine {
     this.tryPlayElement(el, track, token);
   }
 
+  public pauseBgm(): void {
+    if (this.currentTrack === 'none') {
+      return;
+    }
+    this.manuallyPaused = true;
+    if (this.activeBgmEl && !this.activeBgmEl.paused) {
+      this.activeBgmEl.pause();
+    }
+    if (this.seqTimer !== null) {
+      this.pausedSynthTrack = this.currentTrack;
+      this.stopSynthSequencer();
+    }
+  }
+
+  public resumeBgm(): void {
+    if (this.currentTrack === 'none') {
+      return;
+    }
+    this.manuallyPaused = false;
+    if (this.activeBgmEl) {
+      this.activeBgmEl.muted = this.muted;
+      this.activeBgmEl.loop = this.bgmLoop;
+      this.activeBgmTargetVol = BGM_VOLUMES[this.currentTrack] * this.bgmVolumeScale;
+      if (!this.muted && this.activeBgmEl.paused) {
+        this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+        this.ensureFadeLoop();
+      }
+      return;
+    }
+    if (this.pausedSynthTrack === this.currentTrack || this.failedTracks.has(this.currentTrack)) {
+      this.pausedSynthTrack = null;
+      this.startSynthFallback(this.currentTrack, false);
+    }
+  }
+
+  public seekBgm(seconds: number): void {
+    if (!this.activeBgmEl) {
+      return;
+    }
+    const dur = this.activeBgmEl.duration;
+    if (!Number.isFinite(dur) || dur <= 0) {
+      return;
+    }
+    try {
+      this.activeBgmEl.currentTime = Math.max(0, Math.min(dur - 0.05, seconds));
+    } catch {
+      // Ignore seek errors before metadata is ready.
+    }
+  }
+
+  public getBgmPlaybackInfo(): BgmPlaybackInfo {
+    if (this.activeBgmEl) {
+      const duration = Number.isFinite(this.activeBgmEl.duration) ? this.activeBgmEl.duration : 0;
+      const currentTime = Number.isFinite(this.activeBgmEl.currentTime)
+        ? this.activeBgmEl.currentTime
+        : 0;
+      const isPlaying = !this.activeBgmEl.paused && !this.muted && !this.manuallyPaused;
+      return {
+        track: this.currentTrack,
+        isPlaying,
+        isPaused: this.activeBgmEl.paused || this.manuallyPaused,
+        currentTime,
+        duration,
+        isSynthFallback: false
+      };
+    }
+
+    const isSynthFallback = this.currentTrack !== 'none' && this.failedTracks.has(this.currentTrack);
+    const isPlaying = this.seqTimer !== null && !this.muted && !this.manuallyPaused;
+    return {
+      track: this.currentTrack,
+      isPlaying,
+      isPaused: this.currentTrack !== 'none' && !isPlaying,
+      currentTime: 0,
+      duration: 0,
+      isSynthFallback
+    };
+  }
+
   public stopBgm(): void {
     this.playToken++;
+    this.manuallyPaused = false;
     this.stopSynthSequencer();
 
     if (this.activeBgmEl) {
@@ -516,10 +666,16 @@ export class AudioEngine {
     }
 
     const el = new Audio(BGM_URLS[track]);
-    el.loop = true;
+    el.loop = this.bgmLoop;
     el.preload = 'auto';
     el.volume = 0;
     el.muted = this.muted;
+
+    el.addEventListener('ended', () => {
+      if (!this.bgmLoop && this.activeBgmEl === el && this.currentTrack === track) {
+        this.onBgmEnded?.();
+      }
+    });
 
     el.addEventListener('error', () => {
       this.failedTracks.add(track);

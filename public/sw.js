@@ -1,6 +1,15 @@
 /* Petualangan Asep service worker: offline play + installable PWA. */
-const CACHE = 'asep-v2';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
+const CACHE = 'asep-v3';
+const CORE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png',
+  './favicon.png',
+  './favicon.ico',
+  './apple-touch-icon.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -36,6 +45,14 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Audio range requests (206 Partial Content for seeking): network first, fallback to cache.
+  if (request.headers.has('range')) {
+    event.respondWith(
+      fetch(request).catch(() => caches.match(request, { ignoreSearch: true }))
     );
     return;
   }

@@ -1,4 +1,4 @@
-import { CgId, PortraitId } from '../types';
+import { BgmTrack, CgId, PortraitId } from '../types';
 
 export type CharacterGalleryId =
   | 'asep'
@@ -23,6 +23,89 @@ export interface CharacterGalleryEntry {
   unlockHint: string;
   expressions: CharacterExpression[];
 }
+
+export type BgmTrackId = Exclude<BgmTrack, 'none'>;
+
+export interface BgmGalleryEntry {
+  id: BgmTrackId;
+  number: string;
+  title: string;
+  scene: string;
+  mood: string;
+}
+
+export const BGM_TRACK_ENTRIES: BgmGalleryEntry[] = [
+  {
+    id: 'title',
+    number: '01',
+    title: 'Mahkota yang Tak Pernah Kumiliki',
+    scene: 'Layar Judul & Prolog',
+    mood: 'Melankolis · Kotak Musik'
+  },
+  {
+    id: 'alun_alun',
+    number: '02',
+    title: 'Sore di Alun-Alun',
+    scene: 'Alun-Alun Kerajaan',
+    mood: 'Hangat · Sore Hari'
+  },
+  {
+    id: 'taman_istana',
+    number: '03',
+    title: 'Senja di Taman Istana',
+    scene: 'Taman Istana',
+    mood: 'Sendu · Intim'
+  },
+  {
+    id: 'koridor_istana',
+    number: '04',
+    title: 'Langkah di Koridor Malam',
+    scene: 'Koridor Istana',
+    mood: 'Tegang · Malam'
+  },
+  {
+    id: 'battle',
+    number: '05',
+    title: 'Bentrokan di Balairung',
+    scene: 'Duel Balairung · Fase 1',
+    mood: 'Heroik · Intens'
+  },
+  {
+    id: 'battle_intense',
+    number: '06',
+    title: 'Topeng yang Retak',
+    scene: 'Duel Balairung · Fase 2',
+    mood: 'Genting · Memuncak'
+  },
+  {
+    id: 'battle_phase3',
+    number: '07',
+    title: 'Amarah Tanpa Kembali',
+    scene: 'Duel Balairung · Fase 3',
+    mood: 'Putus Asa · Berserk'
+  },
+  {
+    id: 'ending_a',
+    number: '08',
+    title: 'Bayangan di Balik Altar',
+    scene: 'Ending A — Pergi Tanpa Pamit',
+    mood: 'Sunyi · Perpisahan'
+  },
+  {
+    id: 'ending_b',
+    number: '09',
+    title: 'Darah di Atas Mahkota',
+    scene: 'Ending B — Klimaks Tragedi',
+    mood: 'Pilu · Tragedi'
+  },
+  {
+    id: 'ending_b_requiem',
+    number: '10',
+    title: 'Requiem untuk yang Tersisa',
+    scene: 'Ending B — Epilog & Kredit',
+    mood: 'Khidmat · Duka'
+  }
+];
 
 export interface CgGalleryEntry {
   id: CgId;
@@ -146,11 +229,11 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   },
   {
     id: 'ending_a_hug',
-    title: 'Pelukan di Ujung Senja',
-    tag: 'EPILOG ENDING A',
+    title: 'Dekapan di Balairung',
+    tag: 'ADEGAN ENDING A',
     caption:
-      'Sebelum jalan mereka benar-benar berpisah, sebuah pelukan terakhir mengikat kenangan yang tak pernah sempat diucapkan di balik tembok istana.',
-    unlockHint: 'Saksikan epilog penuh Ending A'
+      'Saat Asep melangkah meninggalkan Balairung, Raphael memeluk Putri Surni yang terisak—memastikan cinta mereka berakhir di balik tembok istana.',
+    unlockHint: 'Saksikan adegan perpisahan Ending A'
   },
   {
     id: 'ending_b',
