@@ -78,8 +78,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       titleGalleryButton: getElement<HTMLButtonElement>('btn-title-gallery'),
       titleMusicButton: getElement<HTMLButtonElement>('btn-title-music'),
       prologScreen: getElement<HTMLElement>('prolog-screen'),
+      prologCgImg: getElement<HTMLImageElement>('prolog-cg-img'),
       prologText: getElement<HTMLElement>('prolog-text'),
       prologNextHint: getElement<HTMLElement>('prolog-next-hint'),
+      dialogueCgBackdrop: getElement<HTMLElement>('dialogue-cg-backdrop'),
+      dialogueCgImg: getElement<HTMLImageElement>('dialogue-cg-img'),
       epilogueScreen: getElement<HTMLElement>('epilogue-screen'),
       epilogueBadge: getElement<HTMLElement>('epilogue-badge'),
       epilogueTitle: getElement<HTMLElement>('epilogue-title'),
@@ -107,12 +110,15 @@ window.addEventListener('DOMContentLoaded', async () => {
           resolveFill: getElement<HTMLElement>('duel-resolve-fill'),
           resolveLabel: getElement<HTMLElement>('duel-resolve-label'),
           raphaelHpFill: getElement<HTMLElement>('duel-raphael-hp'),
+          enemyName: getElement<HTMLElement>('duel-enemy-name'),
+          phaseMark: getElement<HTMLElement>('duel-phase-mark'),
           phaseLabel: getElement<HTMLElement>('duel-phase'),
           banner: getElement<HTMLElement>('duel-banner'),
           defeatPanel: getElement<HTMLElement>('duel-defeat'),
           retryButton: getElement<HTMLButtonElement>('btn-duel-retry'),
           acceptButton: getElement<HTMLButtonElement>('btn-duel-accept'),
-          specialButton: getElement<HTMLButtonElement>('btn-duel-special')
+          specialButton: getElement<HTMLButtonElement>('btn-duel-special'),
+          parryButton: getElement<HTMLButtonElement>('btn-duel-parry')
         },
         cutin: {
           overlay: getElement<HTMLElement>('cutin-overlay'),

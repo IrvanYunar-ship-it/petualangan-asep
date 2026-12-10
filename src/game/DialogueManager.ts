@@ -1,5 +1,5 @@
 import { AudioEngine } from '../engine/AudioEngine';
-import { DialogueChoice, DialogueLine, PortraitId } from '../types';
+import { CgId, DialogueChoice, DialogueLine, PortraitId } from '../types';
 import { AssetManager } from './AssetManager';
 
 export interface DialogueElements {
@@ -40,6 +40,8 @@ export class DialogueManager {
   private choiceButtons: HTMLButtonElement[] = [];
   private readonly slotPortrait: Record<StageSide, PortraitId | null> = { left: null, right: null };
   private onPortraitShown: ((portrait: PortraitId) => void) | null = null;
+  private onCgBackdropChange: ((cg: CgId | 'clear' | null) => void) | null = null;
+  private activeCgBackdrop: CgId | null = null;
 
   constructor(el: DialogueElements, assets: AssetManager, audio: AudioEngine) {
     this.el = el;
@@ -70,6 +72,10 @@ export class DialogueManager {
     this.onPortraitShown = cb;
   }
 
+  public setOnCgBackdropChange(cb: (cg: CgId | 'clear' | null) => void): void {
+    this.onCgBackdropChange = cb;
+  }
+
   public start(lines: DialogueLine[], onComplete: () => void): void {
     if (lines.length === 0) {
       onComplete();
@@ -91,6 +97,10 @@ export class DialogueManager {
     this.el.choices.innerHTML = '';
     this.el.choices.hidden = true;
     this.el.overlay.hidden = true;
+    if (this.activeCgBackdrop) {
+      this.activeCgBackdrop = null;
+      this.onCgBackdropChange?.('clear');
+    }
     this.clearStage();
   }
 
@@ -144,7 +154,7 @@ export class DialogueManager {
       if (speaking) {
         void slot.offsetWidth;
         slot.classList.add('is-bounce');
-        if (line.portrait && /marah|cemas/.test(line.portrait)) {
+        if (line.portrait && /marah|cemas|kalap|menangis|terluka/.test(line.portrait)) {
           slot.classList.add('is-shake');
         }
       }
@@ -255,6 +265,15 @@ export class DialogueManager {
     }
 
     this.currentLine = next;
+    if (next.cgBackdrop) {
+      if (next.cgBackdrop === 'clear') {
+        this.activeCgBackdrop = null;
+        this.onCgBackdropChange?.('clear');
+      } else {
+        this.activeCgBackdrop = next.cgBackdrop;
+        this.onCgBackdropChange?.(next.cgBackdrop);
+      }
+    }
     next.onEnter?.();
 
     const side = next.side ?? (next.portrait ? 'left' : 'center');

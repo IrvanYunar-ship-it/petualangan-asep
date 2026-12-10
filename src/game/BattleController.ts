@@ -22,6 +22,7 @@ import {
   DuelFx,
   DuelInput,
   DuelSystem,
+  ELITE_GUARD_MAX_HP,
   PARRY_ACTIVE,
   RAPHAEL_MAX_HP,
   RAPHAEL_P3_MAX_HP,
@@ -42,7 +43,8 @@ import {
   getEndingAHillLines,
   getEndingBClashLines,
   getEndingBPhase3WakeLines,
-  getEndingBSurniDeathLines
+  getEndingBSurniDeathLines,
+  getKoridorGuardVictoryLines
 } from './storyData';
 
 export interface DuelHudElements {
@@ -51,12 +53,15 @@ export interface DuelHudElements {
   resolveFill: HTMLElement;
   resolveLabel: HTMLElement;
   raphaelHpFill: HTMLElement;
+  enemyName: HTMLElement;
+  phaseMark: HTMLElement;
   phaseLabel: HTMLElement;
   banner: HTMLElement;
   defeatPanel: HTMLElement;
   retryButton: HTMLButtonElement;
   acceptButton: HTMLButtonElement;
   specialButton: HTMLButtonElement;
+  parryButton: HTMLButtonElement;
 }
 
 export interface CutInElements {
@@ -112,6 +117,8 @@ type BattlePhase =
   | 'unmask_dialogue'
   | 'phase2_banner'
   | 'phase3_banner'
+  | 'skirmish_victory_collapse'
+  | 'skirmish_victory_dialogue'
   | 'climax'
   | 'final_choice_dialogue'
   | 'defeat_wait'
@@ -124,6 +131,7 @@ type BattlePhase =
   | 'ending_a_cinematic_crawl'
   | 'ending_b_clash_dialogue'
   | 'ending_b_strike'
+  | 'ending_b_tragedy_cg'
   | 'ending_b_collapse'
   | 'ending_b_kneel'
   | 'ending_b_surni_dialogue'
@@ -174,6 +182,8 @@ const ENDING_B_MUTUAL_KILL_TIME = 4.8;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
 const CG_TIME = 5.0;
+const SURNI_TRAGEDY_CG_TIME = 2.8;
+const INPUT_BUFFER_WINDOW = 0.15;
 
 /**
  * Orchestrates the Balairung real-time duel (2 phases), Battle Cut-Ins, the narrative
@@ -199,6 +209,10 @@ export class BattleController {
   private cutsceneDustAccum = 0;
 
   private flags!: StoryFlags;
+  private duelMode: 'boss' | 'skirmish' = 'boss';
+  private onSkirmishComplete: ((finalPlayerX: number) => void) | null = null;
+  private skirmishCollapseDustDone = false;
+  private skirmishFromEnemyX = 755;
   private checkpointPhase: 1 | 2 = 1;
   private approachFromX = 300;
 
@@ -255,14 +269,15 @@ export class BattleController {
   private crawlSpeedUpKey = false;
   private crawlSpeedUpPointer = false;
 
-  // Presses that arrive during hit-stop are kept so inputs never feel dropped.
-  private readonly buffered = { attack: false, parry: false, dash: false, special: false };
+  // Presses that arrive during hit-stop or mid-animation are kept for 150ms so inputs never feel dropped.
+  private readonly buffered = { attack: 0, parry: 0, dash: 0, special: 0 };
 
   private lastAsepHp = -1;
   private lastRaphaelHp = -1;
   private lastResolve = -1;
   private lastResolveReady = false;
   private lastPhaseLabel = '';
+  private lastParryAlert = false;
 
   private asepActor!: CutsceneActor;
   private raphaelActor!: CutsceneActor;
@@ -363,6 +378,9 @@ export class BattleController {
     if (this.phase === 'idle') {
       return 'none';
     }
+    if (this.duelMode === 'skirmish') {
+      return 'koridor_skirmish';
+    }
     if (
       this.phase === 'ending_a_balairung' ||
       this.phase === 'ending_a_depart' ||
@@ -400,6 +418,8 @@ export class BattleController {
 
   public reset(): void {
     this.phase = 'idle';
+    this.duelMode = 'boss';
+    this.onSkirmishComplete = null;
     this.phaseTimer = 0;
     this.hitStopTimer = 0;
     this.bannerTimer = 0;
@@ -417,6 +437,10 @@ export class BattleController {
     this.clearBuffered();
     this.els.duel.root.hidden = true;
     this.els.duel.defeatPanel.hidden = true;
+    this.els.duel.acceptButton.hidden = false;
+    this.els.duel.enemyName.textContent = 'RAPHAEL';
+    this.els.duel.phaseMark.hidden = false;
+    this.els.duel.parryButton.classList.remove('is-telegraph-alert', 'is-telegraph-crimson');
     this.els.duel.banner.className = '';
     this.els.duel.banner.textContent = '';
     this.els.finalClashPrompt.hidden = true;
@@ -462,12 +486,18 @@ export class BattleController {
   }
 
   public startDuel(flags: StoryFlags, startPlayerX: number): void {
+    this.duelMode = 'boss';
+    this.onSkirmishComplete = null;
     this.flags = flags;
     this.flags.raphaelUnmasked = false;
     this.flags.qteSuccessCount = 0;
     this.checkpointPhase = 1;
     this.endingAFromDefeat = false;
     this.approachFromX = Math.max(260, Math.min(340, startPlayerX));
+
+    this.els.duel.enemyName.textContent = 'RAPHAEL';
+    this.els.duel.phaseMark.hidden = false;
+    this.els.duel.acceptButton.hidden = false;
 
     this.setupActors(this.approachFromX, 515, SURNI_X, false);
     this.asepActor.anim = { sheet: 'asep_explore_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
@@ -476,11 +506,73 @@ export class BattleController {
     this.vfx.customScene = 'none';
     this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
 
+    this.audio.stopAmbient();
     this.callbacks.onEnterCinematic();
     this.audio.playBgm('battle');
 
     this.phase = 'approach';
     this.phaseTimer = 0;
+  }
+
+  private get floorYOffset(): number {
+    return this.duelMode === 'skirmish' ? 10 : 0;
+  }
+
+  public startKoridorSkirmish(
+    flags: StoryFlags,
+    startPlayerX: number,
+    onComplete: (finalPlayerX: number) => void
+  ): void {
+    this.transition.start(
+      () => {
+        this.reset();
+        this.duelMode = 'skirmish';
+        this.onSkirmishComplete = onComplete;
+        this.flags = flags;
+
+        const asepX = Math.max(540, Math.min(635, startPlayerX));
+        this.setupActors(asepX, 755, SURNI_X, false);
+        this.surniActor.hidden = true;
+        this.raphaelActor.visual = 'pengawal_elit';
+        this.raphaelActor.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+
+        this.duel.reset({
+          phase: 1,
+          mode: 'skirmish',
+          arenaMinX: 460,
+          arenaMaxX: 880,
+          asepX,
+          raphaelX: 755,
+          raphaelHp: ELITE_GUARD_MAX_HP,
+          resolve: 0
+        });
+
+        this.neutralizeAnim();
+        this.clearBuffered();
+        this.vfx.active = true;
+        this.vfx.customScene = 'none';
+        this.vfx.actorOverrides = [this.raphaelActor, this.asepActor];
+        this.invalidateHudCache();
+
+        this.els.duel.enemyName.textContent = 'PENGAWAL ELIT';
+        this.els.duel.phaseMark.hidden = true;
+        this.els.duel.acceptButton.hidden = true;
+
+        this.camera.snap((asepX + 755) / 2, 960);
+        this.audio.stopAmbient();
+        this.callbacks.onEnterCinematic();
+        this.setHudVisible(true);
+        this.callbacks.onDuelActiveChange(true);
+        this.phase = 'fight_banner';
+        this.phaseTimer = 0;
+        this.popBanner('HADAPI PENGAWAL ELIT!', 'big');
+        this.audio.playBgm('koridor_skirmish');
+        this.audio.playSwordDraw();
+        this.syncActors();
+        this.updateHud();
+      },
+      { fadeOut: 0.2, hold: 0.05, fadeIn: 0.24 }
+    );
   }
 
   public jumpToFinalChoice(flags: StoryFlags): void {
@@ -523,7 +615,7 @@ export class BattleController {
     if (this.phase === 'defeat_panel') {
       if (code === 'Digit1' || code === 'Enter' || code === 'Space') {
         this.retryDuel();
-      } else if (code === 'Digit2') {
+      } else if (code === 'Digit2' && this.duelMode === 'boss') {
         this.acceptDefeat();
       }
       return true;
@@ -547,7 +639,7 @@ export class BattleController {
       }
       return false;
     }
-    if (this.phase === 'ending_a_cg' && this.cgShown) {
+    if ((this.phase === 'ending_a_cg' || this.phase === 'ending_b_tragedy_cg') && this.cgShown) {
       if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
         this.skipCg();
         return true;
@@ -700,6 +792,11 @@ export class BattleController {
         break;
       }
 
+      case 'skirmish_victory_collapse': {
+        this.updateSkirmishVictoryCollapse(dt);
+        break;
+      }
+
       case 'cutin_special': {
         this.phaseTimer += dt;
         if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
@@ -766,6 +863,16 @@ export class BattleController {
 
       case 'ending_b_strike': {
         this.updateEndingBStrike(dt);
+        break;
+      }
+
+      case 'ending_b_tragedy_cg': {
+        if (this.cgShown) {
+          this.phaseTimer += dt;
+          if (this.phaseTimer >= SURNI_TRAGEDY_CG_TIME) {
+            this.finishTragedyCg();
+          }
+        }
         break;
       }
 
@@ -875,17 +982,32 @@ export class BattleController {
   }
 
   private bufferInput(input: Readonly<InputState>): void {
-    this.buffered.attack ||= input.attackPressed;
-    this.buffered.parry ||= input.parryPressed;
-    this.buffered.dash ||= input.dashPressed;
-    this.buffered.special ||= input.specialPressed;
+    if (input.attackPressed) {
+      this.buffered.attack = INPUT_BUFFER_WINDOW;
+    }
+    if (input.parryPressed) {
+      this.buffered.parry = INPUT_BUFFER_WINDOW;
+    }
+    if (input.dashPressed) {
+      this.buffered.dash = INPUT_BUFFER_WINDOW;
+    }
+    if (input.specialPressed) {
+      this.buffered.special = INPUT_BUFFER_WINDOW;
+    }
+  }
+
+  private decayBuffers(dt: number): void {
+    this.buffered.attack = Math.max(0, this.buffered.attack - dt);
+    this.buffered.parry = Math.max(0, this.buffered.parry - dt);
+    this.buffered.dash = Math.max(0, this.buffered.dash - dt);
+    this.buffered.special = Math.max(0, this.buffered.special - dt);
   }
 
   private clearBuffered(): void {
-    this.buffered.attack = false;
-    this.buffered.parry = false;
-    this.buffered.dash = false;
-    this.buffered.special = false;
+    this.buffered.attack = 0;
+    this.buffered.parry = 0;
+    this.buffered.dash = 0;
+    this.buffered.special = 0;
   }
 
   // ------------------------------------------------------------------ duel flow
@@ -956,29 +1078,47 @@ export class BattleController {
   }
 
   private updateFight(dt: number, input: Readonly<InputState>): void {
+    this.decayBuffers(dt);
     this.bufferInput(input);
     const duelInput: DuelInput = {
       move: (input.right ? 1 : 0) - (input.left ? 1 : 0),
-      attack: this.buffered.attack,
-      parry: this.buffered.parry,
-      dash: this.buffered.dash,
-      special: this.buffered.special
+      attack: this.buffered.attack > 0,
+      parry: this.buffered.parry > 0,
+      dash: this.buffered.dash > 0,
+      special: this.buffered.special > 0
     };
-    this.clearBuffered();
 
     if (duelInput.special) {
       if (this.duel.canSpecial()) {
+        this.buffered.special = 0;
         this.startSpecialCutIn();
         return;
       }
-      if (!this.duel.resolveReady) {
+      if (!this.duel.resolveReady && input.specialPressed) {
+        this.buffered.special = 0;
         this.audio.playUiClick();
         const pct = Math.round((this.duel.asep.resolve / RESOLVE_MAX) * 100);
         this.pushText(this.duel.asep.x, 158, `JURUS ${pct}%`, '#ffd875', 8);
       }
     }
 
+    const prevState = this.duel.asep.state;
+    const prevStep = this.duel.asep.step;
+    const prevBuffered = this.duel.asep.buffered;
     this.duel.update(dt, duelInput);
+
+    // Clear individual buffers only when consumed by a state transition or combo queue
+    if (this.duel.asep.state === 'attack' && (prevState !== 'attack' || this.duel.asep.step !== prevStep)) {
+      this.buffered.attack = 0;
+    } else if (this.duel.asep.buffered && !prevBuffered) {
+      this.buffered.attack = 0;
+    }
+    if (this.duel.asep.state === 'parry' && prevState !== 'parry') {
+      this.buffered.parry = 0;
+    }
+    if (this.duel.asep.state === 'dash' && prevState !== 'dash') {
+      this.buffered.dash = 0;
+    }
 
     // Phase 3 semi-scripted 1 HP survival heartbeat & crimson vignette
     if (this.duel.phase === 3 && this.duel.asep.hp <= 1) {
@@ -997,7 +1137,9 @@ export class BattleController {
     this.updateHud();
 
     const pending = this.duel.pending;
-    if (pending === 'phase_break') {
+    if (pending === 'skirmish_victory') {
+      this.startSkirmishVictory();
+    } else if (pending === 'phase_break') {
       this.startPhaseBreak();
     } else if (pending === 'climax') {
       this.startClimax();
@@ -1008,20 +1150,93 @@ export class BattleController {
     }
   }
 
+  private startSkirmishVictory(): void {
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.audio.playParryDeflect();
+    this.audio.playHeavyImpact();
+    this.hitStopTimer = 0.16;
+    this.camera.shake(5.5, 0.32);
+    this.vfx.flashAlpha = 0.45;
+    this.vfx.flashColor = '#ffe8a8';
+    this.spawnSparks(this.duel.raphael.x, 194 + this.floorYOffset, '#ffd875', 22);
+    this.spawnDust(this.duel.raphael.x, 224 + this.floorYOffset, -this.duel.raphael.facing, 6, '#d4c9b8');
+    this.neutralizeAnim();
+    this.asepActor.x = this.duel.asep.x;
+    this.asepActor.facing = this.duel.asep.facing >= 0 ? 'right' : 'left';
+    this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.skirmishFromEnemyX = this.duel.raphael.x;
+    this.skirmishCollapseDustDone = false;
+    this.raphaelActor.x = this.skirmishFromEnemyX;
+    this.raphaelActor.facing = this.duel.raphael.facing >= 0 ? 'right' : 'left';
+    this.raphaelActor.visual = 'pengawal_elit';
+    this.raphaelActor.anim = { sheet: 'pengawal_elit_down', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.phase = 'skirmish_victory_collapse';
+    this.phaseTimer = 0;
+  }
+
+  private updateSkirmishVictoryCollapse(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / 1.1);
+    const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.8));
+    const pushDir = this.raphaelActor.facing === 'left' ? 1 : -1;
+
+    this.raphaelActor.x = Math.min(865, Math.max(475, this.skirmishFromEnemyX + pushDir * 18 * fallEase));
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.anim = {
+      sheet: 'pengawal_elit_down',
+      frame: Math.min(4, Math.floor(fallEase * 5)),
+      frameWidth: 80,
+      frameHeight: 64
+    };
+
+    if (!this.skirmishCollapseDustDone && this.phaseTimer >= 0.52) {
+      this.skirmishCollapseDustDone = true;
+      this.audio.playHeavyImpact();
+      this.spawnDust(this.raphaelActor.x, 224 + this.floorYOffset, pushDir, 7, '#d4c9b8');
+      this.camera.shake(2.8, 0.18);
+    }
+
+    if (p >= 1) {
+      this.raphaelActor.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      this.phase = 'skirmish_victory_dialogue';
+      this.dialogue.start(getKoridorGuardVictoryLines(this.flags), () => {
+        const done = this.onSkirmishComplete;
+        const finalX = this.asepActor.x;
+        this.transition.start(
+          () => {
+            this.reset();
+            done?.(finalX);
+          },
+          { fadeOut: 0.2, hold: 0.05, fadeIn: 0.24 }
+        );
+      });
+    }
+  }
+
   private startSpecialCutIn(): void {
     this.phase = 'cutin_special';
     this.phaseTimer = 0;
     this.setHudVisible(false);
     const isPhase3 = this.duel.phase === 3;
+    const isSkirmish = this.duelMode === 'skirmish';
     this.vfx.speedlinesAlpha = 0.8;
     this.vfx.flashAlpha = 0.7;
     this.vfx.flashColor = isPhase3 ? '#ff8a94' : '#fff3c4';
+    this.audio.playCutInDrop();
     this.audio.playQteSuccess();
     this.audio.playSwordClash();
     this.showCutIn({
       cg: 'cutin_tekad',
       title: isPhase3 ? 'DENDAM DUKA' : 'AMARAH PENGAWAL',
-      shout: isPhase3 ? 'INI UNTUK SURNI, RAPHAEL!!' : 'LEPASKAN SURNI, RAPHAEL!!',
+      shout: isSkirmish
+        ? 'MINGGIR DARI JALANKU!!'
+        : isPhase3
+          ? 'INI UNTUK SURNI, RAPHAEL!!'
+          : 'LEPASKAN SURNI, RAPHAEL!!',
       side: 'left',
       theme: isPhase3 ? 'crimson' : 'azure'
     });
@@ -1048,6 +1263,7 @@ export class BattleController {
     this.raphaelActor.pose = 'unmasked';
     this.raphaelActor.alert = false;
     this.raphaelActor.flash = 0;
+    this.audio.playCutInDrop();
     this.audio.playHelmetClang();
     this.audio.playHeavyImpact();
     this.vfx.flashAlpha = 1;
@@ -1350,17 +1566,24 @@ export class BattleController {
       frameHeight: 64
     };
 
-    // Raphael takes two calm, imposing steps forward
+    // Enemy takes calm steps forward
     const stepP = Math.max(0, Math.min(1, (this.phaseTimer - 0.35) / 0.9));
     const stepEase = this.easeInOutSine(stepP);
     const dir = this.asepActor.x >= this.defeatFromRaphaelX ? 1 : -1;
-    const targetRX = Math.max(ARENA_MIN_X + 20, Math.min(ARENA_MAX_X - 20, this.defeatFromRaphaelX + dir * 24));
+    const minBound = this.duel.arenaMinX + 20;
+    const maxBound = this.duel.arenaMaxX - 20;
+    const targetRX = Math.max(minBound, Math.min(maxBound, this.defeatFromRaphaelX + dir * 24));
     this.raphaelActor.x = this.defeatFromRaphaelX + (targetRX - this.defeatFromRaphaelX) * stepEase;
     this.raphaelActor.facing = dir >= 0 ? 'right' : 'left';
     this.raphaelActor.alert = false;
     this.raphaelActor.glint = undefined;
     this.raphaelActor.flash = 0;
-    if (stepP > 0 && stepP < 0.92) {
+    if (this.duelMode === 'skirmish') {
+      this.raphaelActor.visual = 'pengawal_elit';
+      this.raphaelActor.lean = stepP > 0 && stepP < 0.92 ? 0.05 : 0;
+      this.raphaelActor.yOffset = stepP > 0 && stepP < 0.92 ? -Math.abs(Math.sin(this.elapsed * 9)) * 2 : 0;
+      this.raphaelActor.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+    } else if (stepP > 0 && stepP < 0.92) {
       this.applyCutsceneRun(this.raphaelActor, dt, 9, 0.08, '#cfc3b0');
     } else {
       this.raphaelActor.yOffset = 0;
@@ -1390,6 +1613,13 @@ export class BattleController {
     }
     this.els.duel.defeatPanel.hidden = true;
     this.audio.playChoiceConfirm();
+    if (this.duelMode === 'skirmish') {
+      const done = this.onSkirmishComplete;
+      if (done) {
+        this.startKoridorSkirmish(this.flags, 600, done);
+      }
+      return;
+    }
     const phase = this.checkpointPhase;
     this.vfx.props = [];
     this.vfx.spotlightAlpha = 0;
@@ -1463,12 +1693,13 @@ export class BattleController {
         const total = s.windup + s.active + s.recover;
         const p = Math.min(0.999, a.t / Math.max(0.01, total));
         const isHeavy = a.step === COMBO.length;
+        const inPeak = a.t >= s.windup && a.t <= s.windup + s.active;
         const sheet = a.step === 1 ? 'asep_atk1' : a.step === 2 ? 'asep_atk2' : 'asep_atk3';
         const frames = isHeavy ? 8 : 6;
         ac.anim = { sheet, frame: Math.floor(p * frames), frameWidth: 64, frameHeight: 64 };
 
         // Subtle pixel-safe punch (the sprite sheet already carries full body poses & smears!)
-        if (a.t >= s.windup && a.t < s.windup + s.active) {
+        if (inPeak) {
           ac.shiftX = isHeavy ? 4 : 2;
           ac.scaleX = isHeavy ? 1.05 : 1.03;
           ac.scaleY = isHeavy ? 0.96 : 0.98;
@@ -1535,13 +1766,15 @@ export class BattleController {
       ac.alpha = Math.floor(t * 18) % 2 === 0 ? 0.5 : 1;
     }
 
-    // --- Raphael
+    // --- Enemy (Raphael or Pengawal Elit)
     const rc = this.raphaelActor;
-    const isPhase2 = this.duel.phase >= 2 || this.flags.raphaelUnmasked;
-    const isPhase3 = this.duel.phase === 3;
+    const isSkirmish = this.duelMode === 'skirmish';
+    const isPhase2 = !isSkirmish && (this.duel.phase >= 2 || this.flags.raphaelUnmasked);
+    const isPhase3 = !isSkirmish && this.duel.phase === 3;
     const attackKind = this.duel.getRaphaelAttackKind();
     rc.x = r.x;
     rc.facing = r.facing >= 0 ? 'right' : 'left';
+    rc.visual = isSkirmish ? 'pengawal_elit' : 'raphael';
     rc.pose = isPhase2 ? 'unmasked' : 'idle';
     rc.anim = undefined;
     rc.lean = 0;
@@ -1555,6 +1788,62 @@ export class BattleController {
     rc.alert = false;
     rc.alpha = undefined;
     rc.yOffset = 0;
+
+    if (isSkirmish) {
+      switch (r.state) {
+        case 'idle':
+          rc.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+          if (r.moving) {
+            const stride = Math.abs(Math.sin(t * 9.5));
+            rc.yOffset = -stride * 2.5;
+            rc.lean = 0.06;
+            rc.scaleX = 1.02;
+            rc.scaleY = 0.98 + stride * 0.03;
+          } else {
+            rc.scaleY = 1 + Math.sin(t * 3.4) * 0.015;
+          }
+          break;
+        case 'windup': {
+          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelWindupTime()));
+          rc.anim = { sheet: 'pengawal_elit_windup', frame: p > 0.45 ? 1 : 0, frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = -3 * p;
+          rc.lean = -0.08 * p;
+          rc.flash = 0.14 + 0.22 * Math.abs(Math.sin(t * 30));
+          rc.flashColor = '#ffd875';
+          rc.glint = { color: '#ffe08a', intensity: 0.45 + 0.55 * p, offsetX: 20, offsetY: -36 };
+          break;
+        }
+        case 'strike': {
+          const p = Math.min(0.999, r.t / 0.12);
+          rc.anim = { sheet: 'pengawal_elit_thrust', frame: p > 0.5 ? 1 : 0, frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 6 * (1 - p * 0.35);
+          rc.lean = 0.09;
+          rc.scaleX = 1.05;
+          rc.scaleY = 0.96;
+          break;
+        }
+        case 'recover': {
+          const p = Math.min(0.999, r.t / 0.8);
+          rc.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 2 * (1 - p);
+          break;
+        }
+        case 'hurt':
+          rc.anim = { sheet: 'pengawal_elit_stagger', frame: 0, frameWidth: 80, frameHeight: 64 };
+          rc.lean = -0.1;
+          rc.shiftX = -2;
+          rc.flash = 0.65;
+          break;
+        case 'stagger':
+          rc.anim = { sheet: 'pengawal_elit_stagger', frame: 1, frameWidth: 80, frameHeight: 64 };
+          rc.lean = -0.12;
+          rc.shiftX = -3;
+          rc.flash = Math.floor(t * 12) % 2 === 0 ? 0.3 : 0;
+          rc.flashColor = '#9ec8ff';
+          break;
+      }
+      return;
+    }
 
     switch (r.state) {
       case 'idle':
@@ -1805,7 +2094,8 @@ export class BattleController {
 
     if (inDuel && this.asepActor && this.raphaelActor) {
       const mid = (this.asepActor.x + this.raphaelActor.x) / 2;
-      this.camera.follow(mid, 'right', 860, dt);
+      const worldWidth = this.duelMode === 'skirmish' ? 960 : 860;
+      this.camera.follow(mid, 'right', worldWidth, dt);
     } else {
       this.camera.follow(455, 'right', 860, dt);
     }
@@ -1816,7 +2106,7 @@ export class BattleController {
   private handleFx(fx: DuelFx): void {
     switch (fx.type) {
       case 'swing': {
-        this.audio.playSlash();
+        this.audio.playSlash(fx.step);
         const x = fx.x;
         const d = fx.dir;
         if (fx.step === 1) {
@@ -1966,8 +2256,7 @@ export class BattleController {
       }
 
       case 'parry': {
-        this.audio.playSwordClash();
-        this.audio.playQteSuccess();
+        this.audio.playParryDeflect();
         this.spawnSparks(fx.x, 192, '#ffe9a8', 30);
         this.spawnRing(fx.x, 192, 5, 44, '#fff7d6', 3, 0.28);
         this.spawnSlash(fx.x - 20, 176, fx.x + 20, 208, '#ffffff', 3);
@@ -1990,23 +2279,28 @@ export class BattleController {
         break;
 
       case 'dash':
-        this.audio.playPortalStep();
+        this.audio.playDashWhoosh();
         this.spawnDust(fx.x, 220, -fx.dir, 5, '#cfd8ff');
         this.spawnAfterimage(this.asepActor, '#5e7fd4', 0.55, 0.18);
         break;
 
       case 'windup':
-        this.audio.playQtePrompt();
+        this.audio.playTelegraphGlint(this.duel.phase >= 2);
         if (fx.lunge) {
           this.spawnDust(this.duel.raphael.x, 220, -this.duel.raphael.facing, 4, '#a61c2c');
         }
         break;
 
       case 'strike': {
-        this.audio.playSlash();
+        this.audio.playSlash(2);
         const d = fx.dir;
         const x = fx.x;
-        if (fx.kind === 'p1_cleave') {
+        const dy = this.floorYOffset;
+        if (fx.kind === 'elite_thrust') {
+          this.spawnSlash(x, 194 + dy, x + d * 56, 194 + dy, '#ffd875', 4.5);
+          this.spawnSlash(x + d * 6, 194 + dy, x + d * 52, 194 + dy, '#ffffff', 1.8);
+          this.spawnDust(x, 220 + dy, -d, 4, '#d4c9b8');
+        } else if (fx.kind === 'p1_cleave') {
           // Phase 1: Clean, noble silver-gold long cleave
           this.spawnArcSlash(x + d * 14, 192, 42, 24, -1.3, 0.8, '#e8c47a', '#ffffff', 5.5, d, 0.24);
           this.spawnDust(x + d * 18, 220, d, 4, '#d4c9b8');
@@ -2071,6 +2365,7 @@ export class BattleController {
     this.lastResolve = -1;
     this.lastResolveReady = false;
     this.lastPhaseLabel = '';
+    this.lastParryAlert = false;
   }
 
   private updateHud(): void {
@@ -2085,7 +2380,12 @@ export class BattleController {
       hud.asepHpFill.classList.toggle('is-low', asepHp <= 30);
     }
 
-    const raphMax = this.duel.phase === 3 ? RAPHAEL_P3_MAX_HP : RAPHAEL_MAX_HP;
+    const raphMax =
+      this.duelMode === 'skirmish'
+        ? ELITE_GUARD_MAX_HP
+        : this.duel.phase === 3
+          ? RAPHAEL_P3_MAX_HP
+          : RAPHAEL_MAX_HP;
     const raphaelHp = Math.round((r.hp / raphMax) * 100);
     if (raphaelHp !== this.lastRaphaelHp) {
       this.lastRaphaelHp = raphaelHp;
@@ -2107,12 +2407,29 @@ export class BattleController {
     }
 
     const buffSec = a.buffTimer > 0 ? Math.ceil(a.buffTimer) : 0;
-    const baseLabel = this.duel.phase === 1 ? 'FASE 1' : this.duel.phase === 2 ? 'FASE 2' : 'FASE 3';
+    const baseLabel =
+      this.duelMode === 'skirmish'
+        ? 'KORIDOR'
+        : this.duel.phase === 1
+          ? 'FASE 1'
+          : this.duel.phase === 2
+            ? 'FASE 2'
+            : 'FASE 3';
     const label = buffSec > 0 ? `${baseLabel} • TEKAD ${buffSec}s` : baseLabel;
     if (label !== this.lastPhaseLabel) {
       this.lastPhaseLabel = label;
       hud.phaseLabel.textContent = label;
-      hud.root.dataset.phase = String(this.duel.phase);
+      hud.root.dataset.phase = this.duelMode === 'skirmish' ? 'skirmish' : String(this.duel.phase);
+    }
+
+    const parryAlert = r.state === 'windup';
+    if (parryAlert !== this.lastParryAlert) {
+      this.lastParryAlert = parryAlert;
+      hud.parryButton.classList.toggle('is-telegraph-alert', parryAlert);
+      hud.parryButton.classList.toggle(
+        'is-telegraph-crimson',
+        parryAlert && this.duelMode === 'boss' && this.duel.phase >= 2
+      );
     }
   }
 
@@ -2182,10 +2499,41 @@ export class BattleController {
     this.cgFadeOutTimer = 0;
   }
 
+  private showTragedyCg(): void {
+    const cg = this.els.cg;
+    cg.overlay.dataset.cg = 'surni_terluka';
+    cg.imgA.src = this.assets.getCgUrl('surni_terluka');
+    cg.imgB.hidden = true;
+    cg.imgB.removeAttribute('src');
+    cg.tag.textContent = 'KLIMAKS TRAGEDI';
+    cg.title.textContent = 'Perisai Terakhir';
+    cg.overlay.hidden = false;
+    cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
+    void cg.overlay.offsetWidth;
+    cg.overlay.classList.add('is-active');
+    this.cgShown = true;
+    this.cgFadeOutTimer = 0;
+    this.phaseTimer = 0;
+    this.callbacks.onCgShown?.('surni_terluka');
+  }
+
   private skipCg(): void {
     if (this.phase === 'ending_a_cg' && this.cgShown && this.phaseTimer > 1.4) {
       this.finishCg();
+    } else if (this.phase === 'ending_b_tragedy_cg' && this.cgShown && this.phaseTimer > 1.2) {
+      this.finishTragedyCg();
     }
+  }
+
+  private finishTragedyCg(): void {
+    if (this.phase !== 'ending_b_tragedy_cg') {
+      return;
+    }
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 0.85;
+    this.cgShown = false;
+    this.phase = 'ending_b_collapse';
+    this.phaseTimer = 0;
   }
 
   private finishCg(): void {
@@ -2619,6 +2967,7 @@ export class BattleController {
           this.vfx.actorOverrides = [];
           this.phase = 'ending_a_cg';
           this.phaseTimer = 0;
+          this.audio.playAmbient('bukit_lonceng');
           this.audio.playWeddingBell();
           this.showCg('ending_a');
         },
@@ -2695,9 +3044,10 @@ export class BattleController {
     }
 
     if (p >= 1) {
-      // Fatal tragic clash: crisp impact flash & abrupt BGM silence!
+      // Fatal tragic clash: crisp impact flash, tragedy CG & abrupt BGM silence!
       this.audio.stopBgm();
-      this.audio.playSlash();
+      this.audio.playCutInDrop();
+      this.audio.playSlash(3);
       this.audio.playHeavyImpact();
       this.spawnArcSlash(468, 192, 42, 28, -1.25, 0.85, '#ff4d5a', '#ffffff', 8, 1, 0.34);
       this.spawnRing(470, 192, 6, 46, '#ff9aa2', 3, 0.32);
@@ -2727,7 +3077,8 @@ export class BattleController {
       this.surniActor.scaleY = 1;
       this.surniActor.anim = { sheet: 'surni_down', frame: 0, frameWidth: 64, frameHeight: 64 };
 
-      this.phase = 'ending_b_collapse';
+      this.showTragedyCg();
+      this.phase = 'ending_b_tragedy_cg';
       this.phaseTimer = 0;
     }
   }

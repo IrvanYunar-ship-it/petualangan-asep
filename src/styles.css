@@ -444,29 +444,76 @@ img {
   color: rgba(212, 198, 174, 0.72);
 }
 
-/* Prolog Screen */
+/* Prolog Screen (2.5D Motion-Comic) */
 #prolog-screen {
   position: absolute;
   inset: 0;
   z-index: 21;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: clamp(16px, 4vw, 36px);
-  background: rgba(8, 7, 13, 0.93);
+  padding: clamp(16px, 4vw, 36px) clamp(16px, 4vw, 36px) clamp(26px, 9%, 56px);
+  background: #08070d;
   cursor: pointer;
+  overflow: hidden;
 }
 
 #prolog-screen[hidden] {
   display: none;
 }
 
+.prolog-cg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#prolog-cg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  opacity: 0.78;
+  filter: saturate(0.92) contrast(1.06);
+  animation: cg-ken-burns 18s ease-in-out infinite alternate;
+}
+
+.prolog-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.48;
+  background-image:
+    radial-gradient(circle, rgba(255, 224, 150, 0.72) 1.4px, transparent 2px),
+    radial-gradient(circle, rgba(255, 198, 130, 0.45) 1px, transparent 1.8px);
+  background-size: 88px 88px, 58px 58px;
+  animation: cg-petals-fall 9s linear infinite;
+}
+
+.prolog-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 6, 12, 0.45) 0%, rgba(7, 6, 12, 0.14) 38%, rgba(7, 6, 12, 0.88) 100%),
+    radial-gradient(circle at 50% 42%, transparent 38%, rgba(7, 6, 12, 0.78) 100%);
+}
+
 .prolog-card {
-  width: min(86%, 600px);
-  padding: clamp(16px, 3vw, 26px);
-  border-top: 1px solid rgba(229, 184, 105, 0.45);
-  border-bottom: 1px solid rgba(229, 184, 105, 0.45);
-  background: linear-gradient(180deg, rgba(16, 13, 25, 0.72), rgba(11, 9, 18, 0.85));
+  position: relative;
+  z-index: 3;
+  width: min(88%, 620px);
+  padding: clamp(14px, 2.6vw, 22px);
+  border-top: 1px solid rgba(229, 184, 105, 0.55);
+  border-bottom: 1px solid rgba(229, 184, 105, 0.55);
+  background: linear-gradient(180deg, rgba(14, 11, 22, 0.82), rgba(9, 7, 16, 0.92));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
   text-align: center;
 }
 
@@ -509,8 +556,64 @@ img {
   display: none;
 }
 
+/* 2.5D Parallax CG Backdrop inside Dialogue (e.g., Taman Senja) */
+#dialogue-cg-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+
+#dialogue-cg-backdrop[hidden] {
+  display: none;
+}
+
+#dialogue-cg-backdrop.is-visible {
+  opacity: 1;
+}
+
+#dialogue-cg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 36%;
+  animation: cg-ken-burns 16s ease-out forwards;
+}
+
+.dialogue-cg-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.52;
+  background-image:
+    radial-gradient(circle, rgba(255, 214, 180, 0.75) 1.5px, transparent 2.2px),
+    radial-gradient(circle, rgba(214, 255, 166, 0.65) 1.3px, transparent 2px);
+  background-size: 86px 86px, 64px 64px;
+  animation: cg-petals-fall 8s linear infinite;
+}
+
+.dialogue-cg-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 6, 14, 0.25) 0%, transparent 35%, rgba(8, 6, 14, 0.84) 100%),
+    radial-gradient(circle at 50% 42%, transparent 45%, rgba(8, 6, 14, 0.68) 100%);
+}
+
+#dialogue-overlay.has-cg-backdrop #vn-stage {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
 #dialogue-box {
   position: relative;
+  z-index: 3;
   pointer-events: auto;
   cursor: pointer;
   width: min(94%, 680px);
@@ -1969,7 +2072,8 @@ img {
   background: radial-gradient(circle at 50% 35%, #2e3b5c 0%, #121526 58%, #07080f 100%);
 }
 
-#cg-overlay[data-cg='b'] .cg-bg {
+#cg-overlay[data-cg='b'] .cg-bg,
+#cg-overlay[data-cg='surni_terluka'] .cg-bg {
   background: radial-gradient(circle at 50% 42%, #5e1320 0%, #240811 54%, #09050a 100%);
 }
 
@@ -2045,8 +2149,13 @@ img {
   background: #ff2b3a;
 }
 
-#cg-overlay.is-active[data-cg='b'] .cg-impact {
+#cg-overlay.is-active[data-cg='b'] .cg-impact,
+#cg-overlay.is-active[data-cg='surni_terluka'] .cg-impact {
   animation: cg-tragedy-flash 0.65s ease-out forwards;
+}
+
+#cg-overlay.is-active[data-cg='surni_terluka'] .cg-img {
+  animation: cg-ken-burns 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .cg-caption {
@@ -3169,30 +3278,38 @@ img {
 
 .duel-actions {
   display: none;
-  grid-template-areas:
-    'special dash'
-    'parry attack';
-  align-items: end;
-  justify-items: end;
-  gap: 9px;
+  position: relative;
+  width: clamp(166px, 24vw, 198px);
+  height: clamp(146px, 21vw, 174px);
   pointer-events: auto;
   touch-action: none;
 }
 
+#btn-duel-attack,
+#btn-duel-parry,
+#btn-duel-dash,
 #btn-duel-special {
-  grid-area: special;
-}
-
-#btn-duel-dash {
-  grid-area: dash;
-}
-
-#btn-duel-parry {
-  grid-area: parry;
+  position: absolute;
 }
 
 #btn-duel-attack {
-  grid-area: attack;
+  right: 0;
+  bottom: 0;
+}
+
+#btn-duel-parry {
+  right: clamp(86px, 12.6vw, 102px);
+  bottom: clamp(4px, 0.8vw, 8px);
+}
+
+#btn-duel-dash {
+  right: clamp(4px, 0.8vw, 8px);
+  bottom: clamp(86px, 12.6vw, 102px);
+}
+
+#btn-duel-special {
+  right: clamp(72px, 10.6vw, 88px);
+  bottom: clamp(74px, 10.8vw, 90px);
 }
 
 #app.is-duel-active .touch-action {
@@ -3200,60 +3317,77 @@ img {
 }
 
 #app.is-duel-active .duel-actions {
-  display: grid;
+  display: block;
 }
 
 .duel-btn {
-  min-width: clamp(60px, 10vw, 76px);
-  height: clamp(44px, 7.5vw, 54px);
-  padding: 4px 10px;
-  border-radius: 13px;
+  width: clamp(54px, 8.4vw, 66px);
+  height: clamp(54px, 8.4vw, 66px);
+  padding: 2px;
+  border-radius: 999px;
   flex-direction: column;
   gap: 2px;
-  font-size: clamp(9px, 1.35vw, 11px);
-  letter-spacing: 0.06em;
-  backdrop-filter: blur(2px);
+  font-size: clamp(8.5px, 1.25vw, 10.5px);
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(3px);
+  transition: transform 0.09s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .duel-btn-icon {
-  font-size: clamp(13px, 1.9vw, 17px);
+  font-size: clamp(14px, 2vw, 18px);
   line-height: 1;
 }
 
 .duel-btn-label {
-  font-size: clamp(8.5px, 1.15vw, 10px);
+  font-size: clamp(8px, 1.05vw, 9.5px);
   line-height: 1;
 }
 
 .duel-btn-attack {
-  min-width: clamp(72px, 12vw, 88px);
-  height: clamp(54px, 9vw, 66px);
-  border-color: #ff7a6b;
-  background: rgba(136, 30, 42, 0.86);
-  color: #fff3eb;
-  box-shadow: 0 4px 16px rgba(170, 28, 44, 0.52);
+  width: clamp(72px, 11vw, 86px);
+  height: clamp(72px, 11vw, 86px);
+  border-width: 2px;
+  border-color: #ff8e7b;
+  background: radial-gradient(circle at 32% 28%, rgba(176, 40, 52, 0.92), rgba(98, 18, 28, 0.94));
+  color: #fff5ee;
+  box-shadow: 0 5px 18px rgba(170, 28, 44, 0.58), inset 0 1px 0 rgba(255, 224, 210, 0.3);
 }
 
 .duel-btn-parry {
-  border-color: #6ea8ff;
-  background: rgba(28, 52, 98, 0.84);
-  color: #eaf3ff;
+  width: clamp(58px, 9vw, 70px);
+  height: clamp(58px, 9vw, 70px);
+  border-color: #74afff;
+  background: radial-gradient(circle at 35% 30%, rgba(36, 72, 134, 0.9), rgba(19, 38, 76, 0.92));
+  color: #ecf4ff;
+}
+
+.duel-btn-parry.is-telegraph-alert {
+  border-color: #ffe28a;
+  box-shadow: 0 0 0 3px rgba(255, 216, 107, 0.42), 0 0 18px rgba(255, 206, 92, 0.9);
+  transform: scale(1.06);
+}
+
+.duel-btn-parry.is-telegraph-alert.is-telegraph-crimson {
+  border-color: #ff7380;
+  box-shadow: 0 0 0 3px rgba(255, 77, 90, 0.45), 0 0 20px rgba(255, 59, 74, 0.92);
 }
 
 .duel-btn-dash {
-  min-width: clamp(58px, 9.5vw, 72px);
-  height: clamp(40px, 6.8vw, 48px);
-  border-color: rgba(206, 218, 240, 0.56);
-  background: rgba(28, 30, 48, 0.82);
+  width: clamp(52px, 8vw, 62px);
+  height: clamp(52px, 8vw, 62px);
+  border-color: rgba(206, 218, 240, 0.62);
+  background: radial-gradient(circle at 35% 30%, rgba(44, 48, 72, 0.88), rgba(22, 24, 40, 0.92));
   color: #edf2ff;
 }
 
 .duel-btn-special {
-  min-width: clamp(70px, 11vw, 88px);
-  height: clamp(40px, 6.8vw, 48px);
+  width: clamp(58px, 9vw, 70px);
+  height: clamp(58px, 9vw, 70px);
   border-color: #ffd86b;
-  background: rgba(145, 98, 22, 0.86);
+  background: rgba(145, 98, 22, 0.88);
   color: #fff8dc;
+  text-align: center;
+  line-height: 1.08;
 }
 
 .duel-btn-special::before {
@@ -3263,18 +3397,18 @@ img {
 }
 
 .duel-btn-special.is-charging {
-  opacity: 0.55;
-  border-color: rgba(229, 184, 105, 0.38);
-  background: rgba(24, 19, 34, 0.78);
+  opacity: 0.56;
+  border-color: rgba(229, 184, 105, 0.36);
+  background: rgba(24, 19, 34, 0.8);
   color: rgba(245, 238, 220, 0.78);
 }
 
 .duel-btn-special.is-ready {
   opacity: 1;
-  border-color: #fff1a8;
-  background: linear-gradient(180deg, rgba(220, 148, 28, 0.96), rgba(160, 95, 16, 0.96));
+  border-color: #fff3b0;
+  background: radial-gradient(circle at 35% 30%, rgba(235, 164, 34, 0.98), rgba(164, 96, 16, 0.96));
   color: #fffdf0;
-  box-shadow: 0 0 18px rgba(255, 214, 102, 0.85);
+  box-shadow: 0 0 0 3px rgba(255, 216, 107, 0.35), 0 0 22px rgba(255, 214, 102, 0.92);
   animation: hud-pulse 0.55s ease-in-out infinite alternate;
 }
 
@@ -3968,22 +4102,48 @@ img {
   }
 
   .duel-actions {
-    gap: 6px;
+    width: 148px;
+    height: 130px;
+  }
+
+  #btn-duel-parry {
+    right: 76px;
+    bottom: 4px;
+  }
+
+  #btn-duel-dash {
+    right: 4px;
+    bottom: 76px;
+  }
+
+  #btn-duel-special {
+    right: 64px;
+    bottom: 66px;
   }
 
   .duel-btn {
-    min-width: 54px;
-    height: 40px;
-    padding: 3px 8px;
+    width: 48px;
+    height: 48px;
+    padding: 2px;
   }
 
   .duel-btn-attack {
-    min-width: 66px;
-    height: 48px;
+    width: 64px;
+    height: 64px;
   }
 
-  .duel-btn-dash,
+  .duel-btn-parry {
+    width: 52px;
+    height: 52px;
+  }
+
+  .duel-btn-dash {
+    width: 46px;
+    height: 46px;
+  }
+
   .duel-btn-special {
-    height: 36px;
+    width: 50px;
+    height: 50px;
   }
 }

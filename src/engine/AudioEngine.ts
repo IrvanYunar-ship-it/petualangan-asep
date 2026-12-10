@@ -1,15 +1,21 @@
-import { BgmTrack, VoicePitch } from '../types';
+import { AmbientTrack, BgmTrack, VoicePitch } from '../types';
 
 import bgmTitle from '../assets/audio/bgm/title.mp3';
 import bgmAlunAlun from '../assets/audio/bgm/alun_alun.mp3';
 import bgmTamanIstana from '../assets/audio/bgm/taman_istana.mp3';
 import bgmKoridorIstana from '../assets/audio/bgm/koridor_istana.mp3';
+import bgmKoridorSkirmish from '../assets/audio/bgm/bgm_koridor_skirmish.mp3';
 import bgmBattle from '../assets/audio/bgm/battle.mp3';
 import bgmBattleIntense from '../assets/audio/bgm/battle_intense.mp3';
 import bgmBattlePhase3 from '../assets/audio/bgm/battle_phase3.mp3';
 import bgmEndingA from '../assets/audio/bgm/ending_a.mp3';
 import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
+
+import ambientAlunAlun from '../assets/audio/ambient/ambient_alun_alun.mp3';
+import ambientTamanIstana from '../assets/audio/ambient/ambient_taman_istana.mp3';
+import ambientKoridorIstana from '../assets/audio/ambient/ambient_koridor_istana.mp3';
+import ambientBukitLonceng from '../assets/audio/ambient/ambient_bukit_lonceng.mp3';
 
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
 const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
@@ -28,6 +34,7 @@ const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
   alun_alun: bgmAlunAlun,
   taman_istana: bgmTamanIstana,
   koridor_istana: bgmKoridorIstana,
+  koridor_skirmish: bgmKoridorSkirmish,
   battle: bgmBattle,
   battle_intense: bgmBattleIntense,
   battle_phase3: bgmBattlePhase3,
@@ -36,18 +43,33 @@ const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
   ending_b_requiem: bgmEndingBRequiem
 };
 
-// Balanced below WebAudio SFX peak gains (0.03-0.17) so mastered MP3s don't drown out combat/UI cues
+// Balanced below WebAudio SFX peak gains (0.03-0.19) so mastered MP3s don't drown out combat/UI cues
 const BGM_VOLUMES: Record<Exclude<BgmTrack, 'none'>, number> = {
   title: 0.36,
   alun_alun: 0.34,
   taman_istana: 0.36,
   koridor_istana: 0.34,
+  koridor_skirmish: 0.36,
   battle: 0.36,
   battle_intense: 0.38,
   battle_phase3: 0.40,
   ending_a: 0.38,
   ending_b: 0.40,
   ending_b_requiem: 0.42
+};
+
+const AMBIENT_URLS: Record<Exclude<AmbientTrack, 'none'>, string> = {
+  alun_alun: ambientAlunAlun,
+  taman_istana: ambientTamanIstana,
+  koridor_istana: ambientKoridorIstana,
+  bukit_lonceng: ambientBukitLonceng
+};
+
+const AMBIENT_VOLUMES: Record<Exclude<AmbientTrack, 'none'>, number> = {
+  alun_alun: 0.22,
+  taman_istana: 0.22,
+  koridor_istana: 0.20,
+  bukit_lonceng: 0.26
 };
 
 interface SequencerTrack {
@@ -144,6 +166,26 @@ const TRACKS: Record<Exclude<BgmTrack, 'none'>, SequencerTrack> = {
       41, null, 41, null, 40, null, 38, null,
       40, null, 40, null, 40, null, 43, null,
       41, null, 40, null, 38, null, 40, null
+    ]
+  },
+  // Fast warmup corridor skirmish
+  koridor_skirmish: {
+    stepMs: 155,
+    leadWave: 'square',
+    bassWave: 'triangle',
+    leadGain: 0.042,
+    bassGain: 0.065,
+    leadNotes: [
+      64, null, 67, 69, 71, null, 69, 67,
+      64, null, 67, 71, 72, 71, 69, 67,
+      65, null, 69, 72, 74, null, 72, 71,
+      69, 67, 65, 64, 63, null, 67, null
+    ],
+    bassNotes: [
+      40, 40, 52, 40, 40, 40, 52, 40,
+      43, 43, 55, 43, 43, 43, 55, 43,
+      41, 41, 53, 41, 41, 41, 53, 41,
+      40, 40, 52, 40, 39, 51, 52, 51
     ]
   },
   // Urgent rhythmic JRPG duel theme
@@ -295,6 +337,12 @@ export class AudioEngine {
   private activeBgmEl: HTMLAudioElement | null = null;
   private activeBgmTargetVol = 0.36;
   private activeFadeInMs = 450;
+  private ambientElements = new Map<Exclude<AmbientTrack, 'none'>, HTMLAudioElement>();
+  private activeAmbientEl: HTMLAudioElement | null = null;
+  private currentAmbient: AmbientTrack = 'none';
+  private activeAmbientTargetVol = 0.22;
+  private ambientToken = 0;
+  private failedAmbientTracks = new Set<Exclude<AmbientTrack, 'none'>>();
   private fadingOut = new Map<HTMLAudioElement, number>();
   private fadeTimer: number | null = null;
   private lastFadeTick = 0;
@@ -330,6 +378,10 @@ export class AudioEngine {
     return this.currentTrack;
   }
 
+  public getCurrentAmbient(): AmbientTrack {
+    return this.currentAmbient;
+  }
+
   public setMuted(muted: boolean): boolean {
     if (this.muted !== muted) {
       this.toggleMute();
@@ -355,6 +407,12 @@ export class AudioEngine {
     }
     if (this.activeBgmEl) {
       this.activeBgmEl.volume = this.muted ? 0 : this.activeBgmTargetVol;
+    }
+    if (this.currentAmbient !== 'none') {
+      this.activeAmbientTargetVol = AMBIENT_VOLUMES[this.currentAmbient] * this.bgmVolumeScale;
+    }
+    if (this.activeAmbientEl) {
+      this.activeAmbientEl.volume = this.muted ? 0 : this.activeAmbientTargetVol;
     }
   }
 
@@ -387,6 +445,15 @@ export class AudioEngine {
       this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
       this.ensureFadeLoop();
     }
+    if (
+      this.currentAmbient !== 'none' &&
+      !this.muted &&
+      this.activeAmbientEl &&
+      this.activeAmbientEl.paused
+    ) {
+      this.tryPlayAmbientElement(this.activeAmbientEl, this.currentAmbient, this.ambientToken);
+      this.ensureFadeLoop();
+    }
   }
 
   public pauseForBackground(): void {
@@ -397,6 +464,9 @@ export class AudioEngine {
 
     if (this.activeBgmEl && !this.activeBgmEl.paused) {
       this.activeBgmEl.pause();
+    }
+    if (this.activeAmbientEl && !this.activeAmbientEl.paused) {
+      this.activeAmbientEl.pause();
     }
     for (const el of this.fadingOut.keys()) {
       if (!el.paused) {
@@ -457,6 +527,11 @@ export class AudioEngine {
 
     this.pausedSynthTrack = null;
 
+    if (this.currentAmbient !== 'none' && this.activeAmbientEl && !this.muted && this.activeAmbientEl.paused) {
+      this.tryPlayAmbientElement(this.activeAmbientEl, this.currentAmbient, this.ambientToken);
+      this.ensureFadeLoop();
+    }
+
     if (this.fadingOut.size > 0) {
       for (const el of this.fadingOut.keys()) {
         if (!this.muted && el.paused) {
@@ -486,6 +561,15 @@ export class AudioEngine {
       if (!this.muted && this.currentTrack !== 'none') {
         if (this.activeBgmEl.paused) {
           this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+        }
+        this.ensureFadeLoop();
+      }
+    }
+    if (this.activeAmbientEl) {
+      this.activeAmbientEl.muted = this.muted;
+      if (!this.muted && this.currentAmbient !== 'none') {
+        if (this.activeAmbientEl.paused) {
+          this.tryPlayAmbientElement(this.activeAmbientEl, this.currentAmbient, this.ambientToken);
         }
         this.ensureFadeLoop();
       }
@@ -549,10 +633,76 @@ export class AudioEngine {
     this.activeBgmEl = el;
     this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
     this.activeFadeInMs =
-      track === 'battle' || track === 'battle_intense' || track === 'battle_phase3' ? 180 : 450;
+      track === 'battle' ||
+      track === 'battle_intense' ||
+      track === 'battle_phase3' ||
+      track === 'koridor_skirmish'
+        ? 180
+        : 450;
 
     this.ensureFadeLoop();
     this.tryPlayElement(el, track, token);
+  }
+
+  public playAmbient(track: AmbientTrack): void {
+    if (track === 'none') {
+      this.stopAmbient();
+      return;
+    }
+
+    if (this.currentAmbient === track) {
+      if (this.activeAmbientEl) {
+        this.activeAmbientTargetVol = AMBIENT_VOLUMES[track] * this.bgmVolumeScale;
+        if (!this.muted && this.activeAmbientEl.paused) {
+          this.tryPlayAmbientElement(this.activeAmbientEl, track, this.ambientToken);
+          this.ensureFadeLoop();
+        }
+      }
+      return;
+    }
+
+    const token = ++this.ambientToken;
+    if (this.activeAmbientEl) {
+      this.fadingOut.set(this.activeAmbientEl, 650);
+      this.activeAmbientEl = null;
+    }
+
+    this.currentAmbient = track;
+    if (this.failedAmbientTracks.has(track)) {
+      return;
+    }
+
+    const el = this.getOrCreateAmbientElement(track);
+    this.fadingOut.delete(el);
+    el.loop = true;
+    try {
+      el.currentTime = 0;
+    } catch {
+      // Ignore seek errors before metadata is ready.
+    }
+    el.volume = 0;
+    el.muted = this.muted;
+
+    this.activeAmbientEl = el;
+    this.activeAmbientTargetVol = AMBIENT_VOLUMES[track] * this.bgmVolumeScale;
+    this.ensureFadeLoop();
+    this.tryPlayAmbientElement(el, track, token);
+  }
+
+  public stopAmbient(): void {
+    this.ambientToken++;
+    if (this.activeAmbientEl) {
+      const el = this.activeAmbientEl;
+      this.activeAmbientEl = null;
+      if (el.paused || el.volume <= 0.005) {
+        el.pause();
+        el.volume = 0;
+      } else {
+        this.fadingOut.set(el, 550);
+        this.ensureFadeLoop();
+      }
+    }
+    this.currentAmbient = 'none';
   }
 
   public pauseBgm(): void {
@@ -715,6 +865,54 @@ export class AudioEngine {
     }
   }
 
+  private getOrCreateAmbientElement(track: Exclude<AmbientTrack, 'none'>): HTMLAudioElement {
+    const existing = this.ambientElements.get(track);
+    if (existing) {
+      return existing;
+    }
+
+    const el = new Audio(AMBIENT_URLS[track]);
+    el.loop = true;
+    el.preload = 'auto';
+    el.volume = 0;
+    el.muted = this.muted;
+
+    el.addEventListener('error', () => {
+      this.failedAmbientTracks.add(track);
+      this.fadingOut.delete(el);
+      if (this.currentAmbient === track && this.activeAmbientEl === el) {
+        this.activeAmbientEl = null;
+      }
+    });
+
+    this.ambientElements.set(track, el);
+    return el;
+  }
+
+  private tryPlayAmbientElement(
+    el: HTMLAudioElement,
+    track: Exclude<AmbientTrack, 'none'>,
+    token: number
+  ): void {
+    if (this.backgroundPaused) {
+      return;
+    }
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch((err: unknown) => {
+        if (token !== this.ambientToken || this.currentAmbient !== track || this.activeAmbientEl !== el) {
+          return;
+        }
+        const name = err instanceof Error ? err.name : '';
+        if (name === 'NotAllowedError' || name === 'AbortError') {
+          return;
+        }
+        this.failedAmbientTracks.add(track);
+        this.activeAmbientEl = null;
+      });
+    }
+  }
+
   private ensureFadeLoop(): void {
     if (this.fadeTimer !== null) {
       return;
@@ -736,6 +934,20 @@ export class AudioEngine {
           const step = (this.activeBgmTargetVol * dtMs) / Math.max(1, this.activeFadeInMs);
           const next = diff > 0 ? Math.min(target, current + step) : Math.max(target, current - step);
           this.activeBgmEl.volume = Math.max(0, Math.min(1, next));
+          activeDone = false;
+        }
+      }
+
+      if (this.activeAmbientEl) {
+        const target = this.muted ? 0 : this.activeAmbientTargetVol;
+        const current = this.activeAmbientEl.volume;
+        const diff = target - current;
+        if (Math.abs(diff) <= 0.004) {
+          this.activeAmbientEl.volume = target;
+        } else {
+          const step = (this.activeAmbientTargetVol * dtMs) / 750;
+          const next = diff > 0 ? Math.min(target, current + step) : Math.max(target, current - step);
+          this.activeAmbientEl.volume = Math.max(0, Math.min(1, next));
           activeDone = false;
         }
       }
@@ -875,31 +1087,64 @@ export class AudioEngine {
   }
 
   public playSwordClash(): void {
-    this.playNoiseBurst(0.11, 1800, 0.14);
-    this.playTone(1120, 0.12, 'square', 0.055, 0);
-    this.playTone(1680, 0.14, 'triangle', 0.045, 0.02);
+    this.playNoiseBurst(0.085, 2200, 0.14);
+    this.playMetallicRing([1140, 1780, 2640], 0.16, 0.048);
+    this.playFreqSweep(180, 62, 0.09, 'triangle', 0.075);
+  }
+
+  public playParryDeflect(): void {
+    // Resonant steel CLANG-SHING with reverb ring + crisp low-end thump
+    this.playNoiseBurst(0.09, 2800, 0.15);
+    this.playMetallicRing([1480, 2210, 3120], 0.28, 0.055, true);
+    this.playFreqSweep(150, 55, 0.14, 'sine', 0.12);
+  }
+
+  public playDashWhoosh(): void {
+    this.playBandpassNoiseSweep(1650, 460, 0.14, 0.085);
+    this.playFreqSweep(220, 90, 0.08, 'sine', 0.045);
   }
 
   public playSwordDraw(): void {
-    this.playNoiseBurst(0.12, 3400, 0.08);
-    this.playFreqSweep(900, 2100, 0.14, 'triangle', 0.06);
-    this.playTone(1760, 0.18, 'sine', 0.045, 0.06);
+    this.playBandpassNoiseSweep(1800, 3800, 0.16, 0.085);
+    this.playFreqSweep(900, 2200, 0.15, 'triangle', 0.058);
+    this.playMetallicRing([1760, 2640], 0.22, 0.04, true);
   }
 
-  public playSlash(): void {
-    this.playNoiseBurst(0.09, 2600, 0.11);
-    this.playFreqSweep(720, 190, 0.09, 'sawtooth', 0.05);
+  public playSlash(step = 1): void {
+    const heavy = step >= 3;
+    this.playBandpassNoiseSweep(heavy ? 1800 : 2800, heavy ? 420 : 880, heavy ? 0.12 : 0.085, heavy ? 0.13 : 0.1);
+    this.playFreqSweep(heavy ? 540 : 820 + step * 90, heavy ? 140 : 240, heavy ? 0.11 : 0.08, 'triangle', 0.055);
   }
 
   public playHeavyImpact(): void {
-    this.playNoiseBurst(0.16, 420, 0.16);
-    this.playFreqSweep(165, 48, 0.22, 'triangle', 0.14);
+    this.playNoiseBurst(0.16, 380, 0.17);
+    this.playFreqSweep(150, 38, 0.24, 'triangle', 0.16);
+    this.playFreqSweep(110, 48, 0.14, 'sawtooth', 0.045);
   }
 
   public playHelmetClang(): void {
-    this.playNoiseBurst(0.08, 2200, 0.1);
-    this.playTone(880, 0.24, 'triangle', 0.08, 0);
-    this.playTone(1340, 0.28, 'sine', 0.06, 0.015);
+    this.playNoiseBurst(0.11, 2400, 0.12);
+    this.playMetallicRing([880, 1340, 1980], 0.3, 0.065, true);
+    // Scattered shard pings
+    this.playTone(2320, 0.12, 'sine', 0.04, 0.06);
+    this.playTone(2960, 0.1, 'sine', 0.032, 0.13);
+    this.playTone(1860, 0.11, 'triangle', 0.03, 0.19);
+  }
+
+  public playCutInDrop(): void {
+    this.playFreqSweep(125, 32, 0.42, 'triangle', 0.17);
+    this.playBandpassNoiseSweep(1200, 3400, 0.22, 0.09);
+    this.playMetallicRing([1320, 1980], 0.35, 0.045, true);
+  }
+
+  public playTelegraphGlint(intense = false): void {
+    if (intense) {
+      this.playTone(1320, 0.06, 'triangle', 0.065, 0);
+      this.playTone(1760, 0.11, 'sine', 0.07, 0.045);
+    } else {
+      this.playTone(1046.5, 0.06, 'triangle', 0.06, 0);
+      this.playTone(1567.98, 0.11, 'sine', 0.065, 0.045);
+    }
   }
 
   public playQtePrompt(): void {
@@ -1184,5 +1429,83 @@ export class AudioEngine {
     filter.connect(gain);
     gain.connect(this.masterGain);
     src.start(start);
+  }
+
+  private playBandpassNoiseSweep(
+    fromFreq: number,
+    toFreq: number,
+    duration: number,
+    peakGain: number
+  ): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+
+    const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      channel[i] = Math.random() * 2 - 1;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const start = ctx.currentTime;
+    const end = start + duration;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.6;
+    filter.frequency.setValueAtTime(fromFreq, start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(60, toFreq), end);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.015, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(start);
+  }
+
+  private playMetallicRing(
+    partials: readonly number[],
+    duration: number,
+    peakGain: number,
+    useReverb = false
+  ): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain || ctx.state !== 'running') {
+      return;
+    }
+    const start = ctx.currentTime;
+    const end = start + duration;
+    partials.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      const level = peakGain * Math.pow(0.75, idx);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(level, start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(gain);
+      gain.connect(this.masterGain!);
+      if (useReverb && this.reverbSend) {
+        gain.connect(this.reverbSend);
+      }
+      osc.start(start);
+      osc.stop(end + 0.02);
+    });
   }
 }

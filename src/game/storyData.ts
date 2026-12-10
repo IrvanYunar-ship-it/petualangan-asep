@@ -9,7 +9,10 @@ export function createInitialFlags(): StoryFlags {
     spokeToPelayan: false,
     passedKoridorGuard: false,
     raphaelUnmasked: false,
-    qteSuccessCount: 0
+    qteSuccessCount: 0,
+    inspectedPoster: false,
+    inspectedPond: false,
+    inspectedLetter: false
   };
 }
 
@@ -182,6 +185,7 @@ export function getNpcDialogue(
           portrait: 'asep_sedih',
           side: 'left',
           voicePitch: 'asep',
+          cgBackdrop: 'taman_senja',
           text: '(Kalau tidak sekarang, mungkin aku tak akan pernah punya kesempatan lagi.)',
           choices: [
             {
@@ -203,7 +207,7 @@ export function getNpcDialogue(
                 {
                   speaker: 'Putri Surni',
                   roleTitle: 'Putri Bangsawan',
-                  portrait: 'surni_sedih',
+                  portrait: 'surni_menangis',
                   side: 'right',
                   voicePitch: 'surni',
                   text: 'Kenapa baru bilang sekarang, Sep? Besok aku sudah harus berdiri di samping orang lain...'
@@ -219,7 +223,7 @@ export function getNpcDialogue(
                 {
                   speaker: 'Putri Surni',
                   roleTitle: 'Putri Bangsawan',
-                  portrait: 'surni_cemas',
+                  portrait: 'surni_menangis',
                   side: 'right',
                   voicePitch: 'surni',
                   text: 'Dengar... lonceng aula sudah bunyi. Pengawal Raphael pasti sudah nyari aku. Aku harus masuk ke Balairung sekarang, Sep. Tolong jangan nekat.'
@@ -253,7 +257,7 @@ export function getNpcDialogue(
                 {
                   speaker: 'Putri Surni',
                   roleTitle: 'Putri Bangsawan',
-                  portrait: 'surni_cemas',
+                  portrait: 'surni_menangis',
                   side: 'right',
                   voicePitch: 'surni',
                   text: 'Lonceng aula sudah bunyi. Aku harus masuk ke Balairung sekarang sebelum Raphael curiga. Pulanglah, Sep. Jangan ikut campur.'
@@ -299,43 +303,15 @@ export function getNpcDialogue(
       return flags.passedKoridorGuard
         ? [
             {
-              speaker: 'Pengawal Dalam',
-              roleTitle: 'Penjaga Balairung',
+              speaker: 'Pengawal Elit',
+              roleTitle: 'Pengawal Elit Raphael',
               portrait: 'npc_penjaga',
               side: 'right',
               voicePitch: 'npc',
-              text: 'Pintunya di ujung kanan. Sekali kamu buka, nggak ada jalan balik lagi.'
+              text: 'Cukup... tombakku saja nggak sanggup menahanmu. Pintu Balairung ada di kanan, tapi di dalam sana ada Panglima Raphael sendiri.'
             }
           ]
-        : [
-            {
-              speaker: 'Pengawal Dalam',
-              roleTitle: 'Penjaga Balairung',
-              portrait: 'npc_penjaga',
-              side: 'right',
-              voicePitch: 'npc',
-              text: 'Stop, Sep. Perintah Panglima Raphael jelas, nggak boleh ada yang masuk Balairung malam ini.'
-            },
-            {
-              speaker: 'Asep',
-              roleTitle: 'Pengawal Istana',
-              portrait: 'asep_tegas',
-              side: 'left',
-              voicePitch: 'asep',
-              text: 'Minggir. Surat yang dipakai buat mengancam keluarga Putri Surni itu palsu. Aku nggak mau ribut sama kamu.'
-            },
-            {
-              speaker: 'Pengawal Dalam',
-              roleTitle: 'Penjaga Balairung',
-              portrait: 'npc_penjaga',
-              side: 'right',
-              voicePitch: 'npc',
-              text: '...Kamu cuma bawa golok dinas lawan panglima istana. Kalau memang sudah bulat, lewat saja. Aku nggak lihat apa-apa.',
-              onEnter: () => {
-                flags.passedKoridorGuard = true;
-              }
-            }
-          ];
+        : getKoridorGuardIntroLines(flags);
 
     case 'panglima_raphael':
     case 'putri_surni_balairung':
@@ -417,7 +393,7 @@ export function getBattleUnmaskLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'raphael_kalap',
       side: 'right',
       voicePitch: 'raphael',
       text: 'Jangan besar kepala! Surat itu masih ada di sakuku. Sekali kukasih ke raja, keluarga Surni tamat malam ini juga!'
@@ -468,7 +444,7 @@ export function getEndingABalairungLines(): DialogueLine[] {
     {
       speaker: 'Putri Surni',
       roleTitle: 'Putri Bangsawan',
-      portrait: 'surni_sedih',
+      portrait: 'surni_menangis',
       side: 'right',
       voicePitch: 'surni',
       text: 'Asep! Jangan turunkan senjatamu! Jangan ngalah cuma gara-gara aku!'
@@ -551,7 +527,7 @@ export function getEndingBSurniDeathLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Asep',
       roleTitle: 'Pengawal Istana',
-      portrait: 'asep_sedih',
+      portrait: 'asep_terluka',
       side: 'left',
       voicePitch: 'asep',
       text: 'Surni... kenapa kamu lari ke depan?! Lihat aku, tolong jangan pejamkan mata...!'
@@ -559,7 +535,7 @@ export function getEndingBSurniDeathLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Putri Surni',
       roleTitle: 'Putri Bangsawan',
-      portrait: 'surni_sedih',
+      portrait: 'surni_menangis',
       side: 'right',
       voicePitch: 'surni',
       text: flags.confessedInGarden
@@ -569,7 +545,7 @@ export function getEndingBSurniDeathLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Asep',
       roleTitle: 'Pengawal Istana',
-      portrait: 'asep_sedih',
+      portrait: 'asep_terluka',
       side: 'left',
       voicePitch: 'asep',
       text: 'Surni?! Surni, dengar aku... jangan tinggalin aku sendirian di sini...'
@@ -582,7 +558,7 @@ export function getEndingBPhase3WakeLines(): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'raphael_kalap',
       side: 'right',
       voicePitch: 'raphael',
       text: 'Lucu sekali. Kau sendiri yang menghabisinya, lalu sekarang menangis di lantai? Bangun, pengawal. Urusan kita belum selesai!'
@@ -590,7 +566,7 @@ export function getEndingBPhase3WakeLines(): DialogueLine[] {
     {
       speaker: 'Asep',
       roleTitle: 'Pengawal Istana',
-      portrait: 'asep_tegas',
+      portrait: 'asep_terluka',
       side: 'left',
       voicePitch: 'asep',
       text: '...Diam kau. Malam ini tidak ada satu pun dari kita yang keluar dari ruangan ini hidup-hidup.'
@@ -745,12 +721,151 @@ export function getDefeatLines(): DialogueLine[] {
       text: 'Golok Asep terpental ke lantai marmer. Lututnya menghantam karpet Balairung, tak sanggup bangkit lagi.'
     },
     {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_terluka',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Ugh... tanganku... sudah nggak kuat mengangkat golok lagi...'
+    },
+    {
       speaker: 'Putri Surni',
       roleTitle: 'Putri Bangsawan',
-      portrait: 'surni_sedih',
+      portrait: 'surni_menangis',
       side: 'right',
       voicePitch: 'surni',
       text: 'Sudah! Tolong hentikan... Raphael, aku turuti semua maumu. Jangan sakiti dia lagi!'
+    }
+  ];
+}
+
+export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine[] {
+  switch (propId) {
+    case 'poster_pengumuman':
+      return [
+        {
+          speaker: 'Narator',
+          side: 'center',
+          voicePitch: 'narrator',
+          text: 'Di papan pengumuman alun-alun tertempel maklumat bertinta merah muda dan cap segel Panglima Raphael.',
+          onEnter: () => {
+            flags.inspectedPoster = true;
+          }
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_tegas',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '"Pengumuman Resmi: Malam ini digelar ikrar pertunangan Putri Surni dan Panglima Raphael. Dilarang mendekati sayap Balairung tanpa izin."'
+        },
+        {
+          speaker: 'Asep',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Cap pengesahannya bukan dari keluarga Putri Surni... semua diurus terburu-buru oleh pihak Raphael sendiri.)'
+        }
+      ];
+
+    case 'kolam_teratai':
+      return [
+        {
+          speaker: 'Narator',
+          side: 'center',
+          voicePitch: 'narrator',
+          text: 'Permukaan kolam teratai memantulkan cahaya lentera senja. Beberapa kelopak bunga merah muda mengambang tenang di air.',
+          onEnter: () => {
+            flags.inspectedPond = true;
+          }
+        },
+        {
+          speaker: 'Asep',
+          portrait: 'asep_sedih',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Dulu Putri Surni sering duduk di bangku batu dekat sini kalau lagi lelah dengar aturan istana. Malam ini rasanya tempat ini sepi sekali.)'
+        }
+      ];
+
+    case 'surat_bersegel':
+      return [
+        {
+          speaker: 'Narator',
+          side: 'center',
+          voicePitch: 'narrator',
+          text: 'Di meja batu dekat tiang koridor tergeletak salinan surat dakwaan yang separuh tergulung, lengkap dengan cap lilin merah gelap.',
+          onEnter: () => {
+            flags.inspectedLetter = true;
+          }
+        },
+        {
+          speaker: 'Asep',
+          roleTitle: 'Pengawal Istana',
+          portrait: 'asep_tegas',
+          side: 'left',
+          voicePitch: 'asep',
+          text: '(Nomor resi dan tintanya persis keluar dari ruang kerja Raphael. Rumor pedagang di Alun-Alun tadi benar — ini surat jebakan.)'
+        }
+      ];
+
+    default:
+      return [];
+  }
+}
+
+export function getKoridorGuardIntroLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Pengawal Elit',
+      roleTitle: 'Pengawal Elit Raphael',
+      portrait: 'npc_penjaga',
+      side: 'right',
+      voicePitch: 'npc',
+      text: 'Berhenti di situ, Asep. Perintah Panglima Raphael jelas — pengawal luar tidak boleh melangkah ke Balairung malam ini.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.inspectedLetter
+        ? 'Minggir. Aku sudah lihat salinan surat palsu bertanda tangan Raphael di meja koridor. Aku harus menemui Surni sekarang!'
+        : 'Minggir. Surat yang dipakai buat mengancam keluarga Putri Surni itu palsu. Aku nggak mau ribut sama kamu.'
+    },
+    {
+      speaker: 'Pengawal Elit',
+      roleTitle: 'Pengawal Elit Raphael',
+      portrait: 'npc_penjaga',
+      side: 'right',
+      voicePitch: 'npc',
+      text: 'Kalau memang berniat menantang Panglima di dalam, lewati tombakku dulu! Tunjukkan seberapa tajam golok pengawal rendahan!'
+    }
+  ];
+}
+
+export function getKoridorGuardVictoryLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Pengawal Elit',
+      roleTitle: 'Pengawal Elit Raphael',
+      portrait: 'npc_penjaga',
+      side: 'right',
+      voicePitch: 'npc',
+      text: 'Ugh... tangkisanmu barusan gila. Tombakku sampai terpental...'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku nggak berniat melukaimu. Tetap di sini — urusanku cuma sama Panglima Raphael di Balairung.',
+      onEnter: () => {
+        flags.passedKoridorGuard = true;
+      }
     }
   ];
 }

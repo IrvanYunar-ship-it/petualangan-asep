@@ -8,6 +8,7 @@ import {
   CutsceneActor,
   Direction,
   DroppedProp,
+  InteractiveProp,
   LocationDef,
   LocationId,
   NpcEntity,
@@ -33,6 +34,8 @@ export interface RenderContextData {
   time: number;
   particles: readonly AmbientParticle[];
   nearestNpc: NpcEntity | null;
+  nearestProp?: InteractiveProp | null;
+  inspectedPropIds?: ReadonlySet<string>;
   nearestPortal: PortalDef | null;
   transitionAlpha: number;
   hidePrompts?: boolean;
@@ -100,6 +103,25 @@ export class PixelRenderer {
           this.drawActor(actor, camX, data.location.groundY - camY, data.time);
         }
       } else {
+        // Draw interactive props behind NPCs & player
+        if (data.location.props) {
+          for (const prop of data.location.props) {
+            const propX = Math.floor(prop.x - camX);
+            if (propX < -52 || propX > VIEW_WIDTH + 52) {
+              continue;
+            }
+            const inspected = Boolean(data.inspectedPropIds?.has(prop.id));
+            this.drawInteractiveProp(
+              prop,
+              propX,
+              data.location.groundY - camY,
+              data.time,
+              inspected,
+              data.nearestProp?.id === prop.id
+            );
+          }
+        }
+
         // Draw NPCs first, then player so Asep walks cleanly in the foreground plane
         for (const npc of data.location.npcs) {
           if (npc.hidden) {
@@ -676,7 +698,7 @@ export class PixelRenderer {
 
     const flash = actor.flash ?? 0;
     if (flash > 0.02) {
-      const size = 96;
+      const size = 112;
       const off = this.tintCanvas;
       if (off.width !== size) {
         off.width = size;
@@ -830,6 +852,16 @@ export class PixelRenderer {
     ctx.translate(Math.floor(x), Math.floor(y));
     ctx.globalAlpha = Math.min(1, intensity * 0.95);
 
+    // Contracting parry timing ring around weapon glint
+    const ringRadius = Math.max(4, Math.round(22 * (1 - intensity * 0.7)));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = intensity > 0.7 ? 1.5 : 1;
+    ctx.globalAlpha = Math.min(0.85, intensity * 0.68);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = Math.min(1, intensity * 0.95);
     // Outer colored flare
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
@@ -951,6 +983,14 @@ export class PixelRenderer {
         sheet: 'penjaga_idle',
         frame: Math.floor(time * 3.8 + phaseOffset) % 4,
         frameWidth: 64,
+        frameHeight: 64
+      };
+    }
+    if (visual === 'pengawal_elit') {
+      return {
+        sheet: 'pengawal_elit_idle',
+        frame: Math.floor(time * 2.5 + phaseOffset) % 2,
+        frameWidth: 80,
         frameHeight: 64
       };
     }
@@ -1241,7 +1281,14 @@ export class PixelRenderer {
 
   private drawNpcLabel(npc: NpcEntity, x: number, groundY: number, isNearest: boolean): void {
     const { ctx } = this;
-    const y = npc.visual === 'raphael' ? groundY - 58 : npc.visual === 'surni' ? groundY - 47 : groundY - 52;
+    const y =
+      npc.visual === 'raphael'
+        ? groundY - 58
+        : npc.visual === 'pengawal_elit'
+          ? groundY - 56
+          : npc.visual === 'surni'
+            ? groundY - 47
+            : groundY - 52;
 
     ctx.font = 'bold 8px "Courier New", monospace';
     ctx.textAlign = 'center';
@@ -1343,9 +1390,11 @@ export class PixelRenderer {
       const ny =
         nearestNpc.visual === 'raphael'
           ? location.groundY - camY - 72 + bob
-          : nearestNpc.visual === 'surni'
-            ? location.groundY - camY - 61 + bob
-            : location.groundY - camY - 66 + bob;
+          : nearestNpc.visual === 'pengawal_elit'
+            ? location.groundY - camY - 70 + bob
+            : nearestNpc.visual === 'surni'
+              ? location.groundY - camY - 61 + bob
+              : location.groundY - camY - 66 + bob;
 
       ctx.fillStyle = 'rgba(13, 11, 20, 0.92)';
       ctx.fillRect(nx - 14, ny - 11, 28, 12);
@@ -1357,7 +1406,97 @@ export class PixelRenderer {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd982';
       ctx.fillText('[E] ✦', nx, ny - 2);
+    } else if (data.nearestProp) {
+      const prop = data.nearestProp;
+      const px = Math.floor(prop.x - camX);
+      const py = location.groundY - camY - 46 + bob;
+      const label = `[E] ${prop.promptLabel ?? prop.name}`;
+
+      ctx.font = 'bold 8px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      const w = Math.ceil(ctx.measureText(label).width) + 10;
+
+      ctx.fillStyle = 'rgba(13, 11, 20, 0.92)';
+      ctx.fillRect(Math.floor(px - w / 2), py - 11, w, 12);
+      ctx.strokeStyle = '#e5b869';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.floor(px - w / 2) + 0.5, py - 10.5, w - 1, 11);
+
+      ctx.fillStyle = '#ffd982';
+      ctx.fillText(label, px, py - 2);
     }
+  }
+
+  private drawInteractiveProp(
+    prop: InteractiveProp,
+    x: number,
+    groundY: number,
+    time: number,
+    inspected: boolean,
+    isNearest: boolean
+  ): void {
+    const { ctx } = this;
+    ctx.save();
+
+    if (prop.kind === 'poster') {
+      // Wooden notice board with hanging decree & red wax seal
+      ctx.fillStyle = '#3b2419';
+      ctx.fillRect(x - 12, groundY - 38, 3, 38);
+      ctx.fillRect(x + 9, groundY - 38, 3, 38);
+      ctx.fillStyle = '#5c3826';
+      ctx.fillRect(x - 14, groundY - 42, 28, 22);
+      ctx.fillStyle = '#7c4c33';
+      ctx.fillRect(x - 12, groundY - 40, 24, 18);
+      // Parchment sheet
+      ctx.fillStyle = '#e9dcc0';
+      ctx.fillRect(x - 8, groundY - 38, 16, 14);
+      ctx.fillStyle = '#8b6e52';
+      ctx.fillRect(x - 6, groundY - 35, 11, 1);
+      ctx.fillRect(x - 6, groundY - 32, 9, 1);
+      ctx.fillRect(x - 6, groundY - 29, 10, 1);
+      // Crimson wax seal
+      ctx.fillStyle = '#b82534';
+      ctx.fillRect(x + 2, groundY - 28, 4, 4);
+    } else if (prop.kind === 'lotus_pond') {
+      // Glowing stone water lantern & pink lotus blossom beside pond edge
+      ctx.fillStyle = 'rgba(130, 195, 220, 0.25)';
+      ctx.fillRect(x - 18, groundY - 3, 36, 4);
+      ctx.fillStyle = '#3e4a4f';
+      ctx.fillRect(x - 6, groundY - 12, 12, 12);
+      ctx.fillStyle = '#58676e';
+      ctx.fillRect(x - 8, groundY - 22, 16, 4);
+      const glow = 0.7 + 0.3 * Math.sin(time * 4.5);
+      ctx.fillStyle = `rgba(255, 214, 120, ${glow.toFixed(2)})`;
+      ctx.fillRect(x - 4, groundY - 18, 8, 6);
+      // Pink lotus petals nearby
+      ctx.fillStyle = '#4c7c59';
+      ctx.fillRect(x + 11, groundY - 3, 8, 2);
+      ctx.fillStyle = '#f2a2bc';
+      ctx.fillRect(x + 13, groundY - 6, 4, 3);
+    } else {
+      // Sealed letter resting on carved stone pedestal
+      ctx.fillStyle = '#2d2438';
+      ctx.fillRect(x - 10, groundY - 22, 20, 22);
+      ctx.fillStyle = '#473957';
+      ctx.fillRect(x - 12, groundY - 24, 24, 4);
+      // Scroll & crimson seal
+      ctx.fillStyle = '#efe2c6';
+      ctx.fillRect(x - 8, groundY - 28, 16, 4);
+      ctx.fillStyle = '#c41e33';
+      ctx.fillRect(x - 1, groundY - 28, 3, 3);
+    }
+
+    // Subtle glint beacon when uninspected or nearest
+    if (!inspected || isNearest) {
+      const glintY = groundY - (prop.kind === 'poster' ? 48 : prop.kind === 'sealed_letter' ? 35 : 30);
+      const pulse = 0.55 + 0.45 * Math.sin(time * 5.2);
+      ctx.globalAlpha = isNearest ? 0.95 : pulse * 0.78;
+      ctx.fillStyle = isNearest ? '#fff2b8' : '#e5b869';
+      ctx.fillRect(x - 1, glintY - 3, 2, 6);
+      ctx.fillRect(x - 3, glintY - 1, 6, 2);
+    }
+
+    ctx.restore();
   }
 
   private drawBattleFloorVfx(

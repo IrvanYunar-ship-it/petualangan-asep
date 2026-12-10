@@ -4,12 +4,15 @@ import { SpriteRegistry } from './PixelRenderer';
 import portraitAsepNormal from '../assets/portraits/asep_normal.png';
 import portraitAsepSedih from '../assets/portraits/asep_sedih.png';
 import portraitAsepTegas from '../assets/portraits/asep_tegas.png';
+import portraitAsepTerluka from '../assets/portraits/asep_terluka.png';
 import portraitSurniLembut from '../assets/portraits/surni_lembut.png';
 import portraitSurniSedih from '../assets/portraits/surni_sedih.png';
 import portraitSurniCemas from '../assets/portraits/surni_cemas.png';
+import portraitSurniMenangis from '../assets/portraits/surni_menangis.png';
 import portraitRaphaelHelm from '../assets/portraits/raphael_helm.png';
 import portraitRaphaelAngkuh from '../assets/portraits/raphael_angkuh.png';
 import portraitRaphaelMarah from '../assets/portraits/raphael_marah.png';
+import portraitRaphaelKalap from '../assets/portraits/raphael_kalap.png';
 import portraitNpcWarga from '../assets/portraits/npc_warga.png';
 import portraitNpcPenjaga from '../assets/portraits/npc_penjaga.png';
 import portraitNpcPelayan from '../assets/portraits/npc_pelayan.png';
@@ -19,8 +22,11 @@ import bgTamanIstana from '../assets/backgrounds/bg_taman_istana.png';
 import bgKoridorIstana from '../assets/backgrounds/bg_koridor_istana.png';
 import bgBalairung from '../assets/backgrounds/bg_balairung.png';
 
+import cgPrologBayangan from '../assets/cg/cg_prolog_bayangan.png';
+import cgTamanSenja from '../assets/cg/cg_taman_senja.png';
 import cgCutinTekad from '../assets/cg/cg_cutin_tekad.png';
 import cgCutinHelmPecah from '../assets/cg/cg_cutin_helm_pecah.png';
+import cgSurniTerluka from '../assets/cg/cg_surni_terluka.png';
 import cgEndingA from '../assets/cg/cg_ending_a.png';
 import cgEndingAHug from '../assets/cg/cg_ending_a_hug.png';
 import cgEndingB from '../assets/cg/cg_ending_b.png';
@@ -55,7 +61,8 @@ export const PORTRAIT_GALLERY_GROUPS: PortraitGalleryGroup[] = [
     items: [
       { id: 'asep_normal', name: 'Asep', expression: 'Tenang', status: 'final' },
       { id: 'asep_sedih', name: 'Asep', expression: 'Murung', status: 'final' },
-      { id: 'asep_tegas', name: 'Asep', expression: 'Tegas', status: 'final' }
+      { id: 'asep_tegas', name: 'Asep', expression: 'Tegas', status: 'final' },
+      { id: 'asep_terluka', name: 'Asep', expression: 'Terluka', status: 'final' }
     ]
   },
   {
@@ -64,7 +71,8 @@ export const PORTRAIT_GALLERY_GROUPS: PortraitGalleryGroup[] = [
     items: [
       { id: 'surni_lembut', name: 'Putri Surni', expression: 'Lembut', status: 'final' },
       { id: 'surni_sedih', name: 'Putri Surni', expression: 'Sedih', status: 'final' },
-      { id: 'surni_cemas', name: 'Putri Surni', expression: 'Cemas', status: 'final' }
+      { id: 'surni_cemas', name: 'Putri Surni', expression: 'Cemas', status: 'final' },
+      { id: 'surni_menangis', name: 'Putri Surni', expression: 'Menangis', status: 'final' }
     ]
   },
   {
@@ -73,7 +81,8 @@ export const PORTRAIT_GALLERY_GROUPS: PortraitGalleryGroup[] = [
     items: [
       { id: 'raphael_helm', name: 'Raphael', expression: 'Berhelm', status: 'final' },
       { id: 'raphael_angkuh', name: 'Raphael', expression: 'Angkuh', status: 'final' },
-      { id: 'raphael_marah', name: 'Raphael', expression: 'Marah', status: 'final' }
+      { id: 'raphael_marah', name: 'Raphael', expression: 'Marah', status: 'final' },
+      { id: 'raphael_kalap', name: 'Raphael', expression: 'Kalap', status: 'final' }
     ]
   },
   {
@@ -91,12 +100,15 @@ const PORTRAIT_URLS: Record<PortraitId, string> = {
   asep_normal: portraitAsepNormal,
   asep_sedih: portraitAsepSedih,
   asep_tegas: portraitAsepTegas,
+  asep_terluka: portraitAsepTerluka,
   surni_lembut: portraitSurniLembut,
   surni_sedih: portraitSurniSedih,
   surni_cemas: portraitSurniCemas,
+  surni_menangis: portraitSurniMenangis,
   raphael_helm: portraitRaphaelHelm,
   raphael_angkuh: portraitRaphaelAngkuh,
   raphael_marah: portraitRaphaelMarah,
+  raphael_kalap: portraitRaphaelKalap,
   npc_warga: portraitNpcWarga,
   npc_penjaga: portraitNpcPenjaga,
   npc_pelayan: portraitNpcPelayan
@@ -110,8 +122,11 @@ const BACKGROUND_URLS: Partial<Record<LocationId, string>> = {
 };
 
 const CG_URLS: Record<CgId, string> = {
+  prolog_bayangan: cgPrologBayangan,
+  taman_senja: cgTamanSenja,
   cutin_tekad: cgCutinTekad,
   cutin_helm_pecah: cgCutinHelmPecah,
+  surni_terluka: cgSurniTerluka,
   ending_a: cgEndingA,
   ending_a_hug: cgEndingAHug,
   ending_b: cgEndingB

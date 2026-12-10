@@ -4,7 +4,14 @@ export type Direction = 'left' | 'right';
 
 export type TimeOfDay = 'sore' | 'senja' | 'malam' | 'klimaks';
 
-export type CharacterVisualId = 'asep' | 'surni' | 'raphael' | 'warga' | 'penjaga' | 'pelayan';
+export type CharacterVisualId =
+  | 'asep'
+  | 'surni'
+  | 'raphael'
+  | 'warga'
+  | 'penjaga'
+  | 'pelayan'
+  | 'pengawal_elit';
 
 export type GameMode =
   | 'title'
@@ -25,12 +32,20 @@ export type BgmTrack =
   | 'alun_alun'
   | 'taman_istana'
   | 'koridor_istana'
+  | 'koridor_skirmish'
   | 'battle'
   | 'battle_intense'
   | 'battle_phase3'
   | 'ending_a'
   | 'ending_b'
   | 'ending_b_requiem';
+
+export type AmbientTrack =
+  | 'none'
+  | 'alun_alun'
+  | 'taman_istana'
+  | 'koridor_istana'
+  | 'bukit_lonceng';
 
 export type VoicePitch = 'asep' | 'surni' | 'raphael' | 'npc' | 'narrator';
 
@@ -40,17 +55,28 @@ export type PortraitId =
   | 'asep_normal'
   | 'asep_sedih'
   | 'asep_tegas'
+  | 'asep_terluka'
   | 'surni_lembut'
   | 'surni_sedih'
   | 'surni_cemas'
+  | 'surni_menangis'
   | 'raphael_helm'
   | 'raphael_angkuh'
   | 'raphael_marah'
+  | 'raphael_kalap'
   | 'npc_warga'
   | 'npc_penjaga'
   | 'npc_pelayan';
 
-export type CgId = 'cutin_tekad' | 'cutin_helm_pecah' | 'ending_a' | 'ending_a_hug' | 'ending_b';
+export type CgId =
+  | 'prolog_bayangan'
+  | 'taman_senja'
+  | 'cutin_tekad'
+  | 'cutin_helm_pecah'
+  | 'surni_terluka'
+  | 'ending_a'
+  | 'ending_a_hug'
+  | 'ending_b';
 
 export type SpritePose = 'idle' | 'walk1' | 'walk2' | 'unmasked';
 
@@ -107,7 +133,14 @@ export type BattleSheetId =
   | 'surni_kneel_cry'
   | 'warga_idle'
   | 'penjaga_idle'
-  | 'pelayan_idle';
+  | 'pelayan_idle'
+  | 'pengawal_elit_idle'
+  | 'pengawal_elit_windup'
+  | 'pengawal_elit_thrust'
+  | 'pengawal_elit_stagger'
+  | 'pengawal_elit_down'
+  | 'asep_hd_combo'
+  | 'raphael_hd_attacks';
 
 export interface SpriteAnimFrame {
   sheet: BattleSheetId;
@@ -157,6 +190,16 @@ export interface NpcEntity {
   hidden?: boolean;
 }
 
+export type InteractivePropKind = 'poster' | 'lotus_pond' | 'sealed_letter';
+
+export interface InteractiveProp {
+  id: string;
+  kind: InteractivePropKind;
+  name: string;
+  x: number;
+  promptLabel?: string;
+}
+
 export interface LocationDef {
   id: LocationId;
   name: string;
@@ -167,6 +210,7 @@ export interface LocationDef {
   spawnX: number;
   portals: PortalDef[];
   npcs: NpcEntity[];
+  props?: InteractiveProp[];
 }
 
 export interface PlayerState {
@@ -200,6 +244,9 @@ export interface StoryFlags {
   passedKoridorGuard: boolean;
   raphaelUnmasked: boolean;
   qteSuccessCount: number;
+  inspectedPoster?: boolean;
+  inspectedPond?: boolean;
+  inspectedLetter?: boolean;
 }
 
 export interface DialogueChoice {
@@ -219,6 +266,7 @@ export interface DialogueLine {
   text: string;
   choices?: DialogueChoice[];
   onEnter?: () => void;
+  cgBackdrop?: CgId | 'clear';
 }
 
 export interface CutsceneActor {

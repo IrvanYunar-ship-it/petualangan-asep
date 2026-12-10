@@ -9,6 +9,7 @@ export const ARENA_MAX_X = 590;
 export const ASEP_MAX_HP = 100;
 export const RAPHAEL_MAX_HP = 100;
 export const RAPHAEL_P3_MAX_HP = 75;
+export const ELITE_GUARD_MAX_HP = 55;
 export const RESOLVE_MAX = 100;
 export const RAPHAEL_PHASE_BREAK_HP = 50;
 export const RAPHAEL_CRITICAL_HP = 12;
@@ -62,6 +63,7 @@ export type AsepState =
   | 'down';
 export type RaphaelState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
 export type RaphaelAttackKind =
+  | 'elite_thrust'
   | 'p1_cleave'
   | 'p2_combo1'
   | 'p2_combo2'
@@ -70,7 +72,12 @@ export type RaphaelAttackKind =
   | 'p3_leap'
   | 'p3_frenzy';
 
-export type DuelFlowEvent = 'phase_break' | 'climax' | 'asep_down' | 'phase3_finisher_prompt';
+export type DuelFlowEvent =
+  | 'phase_break'
+  | 'climax'
+  | 'asep_down'
+  | 'phase3_finisher_prompt'
+  | 'skirmish_victory';
 
 export type DuelFx =
   | { type: 'swing'; step: number; x: number; dir: number; hit: boolean }
@@ -135,6 +142,9 @@ export interface RaphaelFighter {
 
 export interface DuelResetOptions {
   phase: 1 | 2 | 3;
+  mode?: 'boss' | 'skirmish';
+  arenaMinX?: number;
+  arenaMaxX?: number;
   asepX: number;
   raphaelX: number;
   raphaelHp: number;
@@ -145,6 +155,9 @@ export class DuelSystem {
   public readonly asep: AsepFighter = DuelSystem.makeAsep(0);
   public readonly raphael: RaphaelFighter = DuelSystem.makeRaphael(0);
   public phase: 1 | 2 | 3 = 1;
+  public mode: 'boss' | 'skirmish' = 'boss';
+  public arenaMinX = ARENA_MIN_X;
+  public arenaMaxX = ARENA_MAX_X;
   public time = 0;
   public pending: DuelFlowEvent | null = null;
 
@@ -202,6 +215,9 @@ export class DuelSystem {
   }
 
   public reset(opts: DuelResetOptions): void {
+    this.mode = opts.mode ?? 'boss';
+    this.arenaMinX = opts.arenaMinX ?? ARENA_MIN_X;
+    this.arenaMaxX = opts.arenaMaxX ?? ARENA_MAX_X;
     Object.assign(this.asep, DuelSystem.makeAsep(opts.asepX));
     Object.assign(this.raphael, DuelSystem.makeRaphael(opts.raphaelX));
     this.asep.resolve = opts.resolve;
@@ -210,7 +226,8 @@ export class DuelSystem {
     this.pending = null;
     this.locked = false;
     this.time = 0;
-    this.raphael.thinkTimer = opts.phase === 1 ? 1.1 : opts.phase === 2 ? 0.6 : 0.45;
+    this.raphael.thinkTimer =
+      this.mode === 'skirmish' ? 0.75 : opts.phase === 1 ? 1.1 : opts.phase === 2 ? 0.6 : 0.45;
   }
 
   /** Called by the controller once a flow event (phase break etc.) has been handled. */
@@ -233,7 +250,7 @@ export class DuelSystem {
 
   public beginPhase3(asepX: number, raphaelX: number): void {
     this.phase = 3;
-    this.asep.x = clampX(asepX);
+    this.asep.x = this.clampArenaX(asepX);
     this.asep.hp = Math.max(65, this.asep.hp);
     this.asep.resolve = 45;
     this.asep.buffTimer = 0;
@@ -243,7 +260,7 @@ export class DuelSystem {
     this.asep.invuln = 0.8;
     this.asep.facing = raphaelX >= asepX ? 1 : -1;
 
-    this.raphael.x = clampX(raphaelX);
+    this.raphael.x = this.clampArenaX(raphaelX);
     this.raphael.hp = RAPHAEL_P3_MAX_HP;
     this.raphael.state = 'idle';
     this.raphael.t = 0;
@@ -275,7 +292,7 @@ export class DuelSystem {
     const r = this.raphael;
     const fromX = a.x;
     const dir = fromX <= r.x ? 1 : -1;
-    const targetX = clampX(r.x - dir * 32);
+    const targetX = this.clampArenaX(r.x - dir * 32);
     const armorBreak = r.state === 'windup' || r.state === 'strike';
 
     a.resolve = 0;
@@ -331,7 +348,7 @@ export class DuelSystem {
       a.facing = r.x >= a.x ? 1 : -1;
     }
 
-    a.x = clampX(a.x + a.kbVx * dt);
+    a.x = this.clampArenaX(a.x + a.kbVx * dt);
     a.kbVx *= Math.exp(-9 * dt);
 
     switch (a.state) {
@@ -339,7 +356,7 @@ export class DuelSystem {
         if (input.move !== 0) {
           a.moving = true;
           const speed = ASEP_SPEED * (buffed ? 1.28 : 1) * (p3Rage ? 1.14 : 1);
-          a.x = clampX(a.x + input.move * speed * dt);
+          a.x = this.clampArenaX(a.x + input.move * speed * dt);
         }
         if (input.dash && a.dashCd <= 0) {
           this.startDash(input.move);
@@ -361,7 +378,7 @@ export class DuelSystem {
         }
 
         if (a.t >= activeStart && a.t <= activeEnd) {
-          a.x = clampX(a.x + a.facing * (s.lunge / s.active) * dt);
+          a.x = this.clampArenaX(a.x + a.facing * (s.lunge / s.active) * dt);
           if (!a.hitDone) {
             a.hitDone = true;
             this.resolveAsepSwing(s);
@@ -402,7 +419,7 @@ export class DuelSystem {
       case 'riposte': {
         if (!a.hitDone && a.t >= RIPOSTE_HIT_AT) {
           a.hitDone = true;
-          a.x = clampX(a.x + a.facing * 14);
+          a.x = this.clampArenaX(a.x + a.facing * 14);
           this.emit({ type: 'riposte', x: a.x, dir: a.facing });
           this.damageRaphael(14, 125, true, true, a.facing);
           if (!this.locked) {
@@ -419,7 +436,7 @@ export class DuelSystem {
       }
 
       case 'dash': {
-        a.x = clampX(a.x + a.dashDir * DASH_SPEED * dt);
+        a.x = this.clampArenaX(a.x + a.dashDir * DASH_SPEED * dt);
         if (a.t >= DASH_TIME) {
           a.state = 'idle';
           a.t = 0;
@@ -440,11 +457,11 @@ export class DuelSystem {
         if (a.t <= SPECIAL_DASH_END) {
           const u = Math.min(1, a.t / SPECIAL_DASH_END);
           const eased = 1 - Math.pow(1 - u, 3);
-          a.x = clampX(a.specialStartX + (a.specialTargetX - a.specialStartX) * eased);
+          a.x = this.clampArenaX(a.specialStartX + (a.specialTargetX - a.specialStartX) * eased);
         } else {
           // Stay glued at melee distance during the 5-hit flurry
           if (!a.specialFinisherDone) {
-            const desiredX = clampX(r.x - a.facing * 30);
+            const desiredX = this.clampArenaX(r.x - a.facing * 30);
             a.x += (desiredX - a.x) * Math.min(1, dt * 18);
           }
         }
@@ -475,7 +492,7 @@ export class DuelSystem {
         // Stage 3: Grand Finisher Cleave + Tekad Membara 6s Buff!
         if (!a.specialFinisherDone && a.t >= SPECIAL_FINISHER_AT) {
           a.specialFinisherDone = true;
-          a.x = clampX(a.x + a.facing * 12);
+          a.x = this.clampArenaX(a.x + a.facing * 12);
           const finisherDmg = 16;
           this.emit({
             type: 'special_finisher',
@@ -517,6 +534,7 @@ export class DuelSystem {
   }
 
   private startParry(): void {
+    this.asep.facing = this.raphael.x >= this.asep.x ? 1 : -1;
     this.asep.state = 'parry';
     this.asep.t = 0;
     this.asep.step = 0;
@@ -586,6 +604,15 @@ export class DuelSystem {
       r.hitDone = true;
     }
 
+    if (this.mode === 'skirmish') {
+      if (r.hp <= 0) {
+        r.hp = 0;
+        this.pending = 'skirmish_victory';
+        this.locked = true;
+      }
+      return;
+    }
+
     if (this.phase === 1 && r.hp <= RAPHAEL_PHASE_BREAK_HP) {
       r.hp = RAPHAEL_PHASE_BREAK_HP;
       this.pending = 'phase_break';
@@ -603,6 +630,9 @@ export class DuelSystem {
 
   public getRaphaelAttackKind(): RaphaelAttackKind {
     const r = this.raphael;
+    if (this.mode === 'skirmish') {
+      return 'elite_thrust';
+    }
     if (r.leap) {
       return 'p3_leap';
     }
@@ -634,7 +664,7 @@ export class DuelSystem {
 
     r.t += dt;
     r.moving = false;
-    r.x = clampX(r.x + r.kbVx * dt);
+    r.x = this.clampArenaX(r.x + r.kbVx * dt);
     r.kbVx *= Math.exp(-9 * dt);
 
     const dx = a.x - r.x;
@@ -644,22 +674,22 @@ export class DuelSystem {
       case 'idle': {
         r.facing = dx >= 0 ? 1 : -1;
         r.thinkTimer -= dt;
-        const speed = phase3 ? 96 : phase2 ? 84 : 54;
+        const speed = this.mode === 'skirmish' ? 62 : phase3 ? 96 : phase2 ? 84 : 54;
 
         if (dist > 50) {
-          r.x = clampX(r.x + r.facing * speed * dt);
+          r.x = this.clampArenaX(r.x + r.facing * speed * dt);
           r.moving = true;
         } else if (dist < 22) {
-          r.x = clampX(r.x - r.facing * 36 * dt);
+          r.x = this.clampArenaX(r.x - r.facing * 36 * dt);
           r.moving = true;
         }
 
         if (r.thinkTimer <= 0 && a.state !== 'down') {
           if (dist <= (phase3 ? 64 : 62)) {
             this.startRaphaelAttack('close');
-          } else if (phase3 && dist >= 72 && dist <= 165) {
+          } else if (this.mode === 'boss' && phase3 && dist >= 72 && dist <= 165) {
             this.startRaphaelAttack(Math.random() < 0.55 ? 'leap' : 'lunge');
-          } else if (phase2 && dist >= 78 && dist <= 150 && Math.random() < 0.5) {
+          } else if (this.mode === 'boss' && phase2 && dist >= 78 && dist <= 150 && Math.random() < 0.5) {
             this.startRaphaelAttack('lunge');
           } else {
             r.thinkTimer = phase3 ? 0.08 : 0.12;
@@ -685,8 +715,8 @@ export class DuelSystem {
 
       case 'strike': {
         const active = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
-        const lungeDist = r.leap ? 115 : r.lunge ? 105 : 24;
-        r.x = clampX(r.x + r.facing * (lungeDist / active) * dt);
+        const lungeDist = r.leap ? 115 : r.lunge ? 105 : this.mode === 'skirmish' ? 30 : 24;
+        r.x = this.clampArenaX(r.x + r.facing * (lungeDist / active) * dt);
 
         if (!r.hitDone) {
           this.resolveRaphaelStrike();
@@ -764,6 +794,9 @@ export class DuelSystem {
 
   public raphaelWindupTime(): number {
     const r = this.raphael;
+    if (this.mode === 'skirmish') {
+      return 0.65;
+    }
     if (r.leap) {
       return 0.44;
     }
@@ -781,6 +814,9 @@ export class DuelSystem {
 
   private raphaelRecoverTime(): number {
     const r = this.raphael;
+    if (this.mode === 'skirmish') {
+      return 0.8;
+    }
     if (r.leap) {
       return 0.56;
     }
@@ -798,6 +834,9 @@ export class DuelSystem {
 
   private raphaelStrikeDamage(): number {
     const r = this.raphael;
+    if (this.mode === 'skirmish') {
+      return 8;
+    }
     if (r.leap) {
       return 16;
     }
@@ -816,7 +855,16 @@ export class DuelSystem {
   private resolveRaphaelStrike(): void {
     const a = this.asep;
     const r = this.raphael;
-    const reach = r.leap ? 64 : r.lunge ? 60 : this.phase === 1 ? 54 : 56;
+    const reach =
+      this.mode === 'skirmish'
+        ? 58
+        : r.leap
+          ? 64
+          : r.lunge
+            ? 60
+            : this.phase === 1
+              ? 54
+              : 56;
     const dist = (a.x - r.x) * r.facing;
 
     if (dist < -10 || dist > reach || a.state === 'down') {
@@ -896,12 +944,12 @@ export class DuelSystem {
     if (gap < 14 && a.state !== 'dash') {
       const push = (14 - gap) / 2;
       const dir = a.x >= r.x ? 1 : -1;
-      a.x = clampX(a.x + dir * push);
-      r.x = clampX(r.x - dir * push);
+      a.x = this.clampArenaX(a.x + dir * push);
+      r.x = this.clampArenaX(r.x - dir * push);
     }
   }
-}
 
-function clampX(x: number): number {
-  return Math.max(ARENA_MIN_X, Math.min(ARENA_MAX_X, x));
+  private clampArenaX(x: number): number {
+    return Math.max(this.arenaMinX, Math.min(this.arenaMaxX, x));
+  }
 }

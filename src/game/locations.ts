@@ -62,6 +62,15 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
         previewNote:
           'Penjaga Gerbang berjaga menuju gerbang Taman Istana. Dialog penuh akan aktif di Tahap 3.'
       }
+    ],
+    props: [
+      {
+        id: 'poster_pengumuman',
+        kind: 'poster',
+        name: 'Papan Pengumuman',
+        x: 215,
+        promptLabel: 'Baca Pengumuman'
+      }
     ]
   },
   taman_istana: {
@@ -105,6 +114,15 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
         facing: 'left',
         previewNote:
           'Putri Surni menatap kolam teratai di bawah langit senja. Adegan pengakuan & pilihan kunci akan aktif di Tahap 3.'
+      }
+    ],
+    props: [
+      {
+        id: 'kolam_teratai',
+        kind: 'lotus_pond',
+        name: 'Kolam Teratai',
+        x: 315,
+        promptLabel: 'Tatap Kolam'
       }
     ]
   },
@@ -152,14 +170,23 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
       },
       {
         id: 'pengawal_malam',
-        name: 'Pengawal Malam',
-        roleTitle: 'Pengawal Dalam',
-        visual: 'penjaga',
+        name: 'Pengawal Elit',
+        roleTitle: 'Pengawal Elit Raphael',
+        visual: 'pengawal_elit',
         defaultPortrait: 'npc_penjaga',
         x: 740,
         facing: 'left',
         previewNote:
-          'Pengawal Malam berjaga di depan pintu Balairung. Dialog konfrontasi awal akan aktif di Tahap 3.'
+          'Pengawal Elit kepercayaan Panglima Raphael berjaga ketat di depan pintu Balairung.'
+      }
+    ],
+    props: [
+      {
+        id: 'surat_bersegel',
+        kind: 'sealed_letter',
+        name: 'Surat Bersegel',
+        x: 560,
+        promptLabel: 'Periksa Surat'
       }
     ]
   },

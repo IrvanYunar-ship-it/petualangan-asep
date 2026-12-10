@@ -4,10 +4,12 @@ import { InputManager } from '../engine/InputManager';
 import { Transition } from '../engine/Transition';
 import {
   AmbientParticle,
+  AmbientTrack,
   BgmTrack,
   CgId,
   EndingId,
   GameMode,
+  InteractiveProp,
   LocationDef,
   LocationId,
   NpcEntity,
@@ -34,6 +36,7 @@ import {
   createInitialFlags,
   EPILOGUE_DATA,
   getNpcDialogue,
+  getPropDialogue,
   PROLOG_LINES
 } from './storyData';
 
@@ -74,8 +77,11 @@ export interface GameHudElements {
   titleGalleryButton: HTMLButtonElement;
   titleMusicButton: HTMLButtonElement;
   prologScreen: HTMLElement;
+  prologCgImg: HTMLImageElement;
   prologText: HTMLElement;
   prologNextHint: HTMLElement;
+  dialogueCgBackdrop: HTMLElement;
+  dialogueCgImg: HTMLImageElement;
   epilogueScreen: HTMLElement;
   epilogueBadge: HTMLElement;
   epilogueTitle: HTMLElement;
@@ -176,6 +182,24 @@ export class Game {
     this.dialogue = new DialogueManager(hud.dialogue, assets, this.audio);
     this.dialogue.setOnPortraitShown((portrait) => {
       const res = this.gallery.unlockCharacterByPortrait(portrait);
+      if (res.newlyUnlocked && res.label) {
+        this.enqueueGalleryToast(res.label);
+      }
+    });
+    this.dialogue.setOnCgBackdropChange((cg) => {
+      if (!cg || cg === 'clear') {
+        this.hud.dialogueCgBackdrop.classList.remove('is-visible');
+        this.hud.dialogueCgBackdrop.hidden = true;
+        this.hud.dialogue.overlay.classList.remove('has-cg-backdrop');
+        return;
+      }
+      this.hud.dialogueCgImg.src = this.assets.getCgUrl(cg);
+      this.hud.dialogueCgBackdrop.hidden = false;
+      this.hud.dialogueCgBackdrop.classList.remove('is-visible');
+      void this.hud.dialogueCgBackdrop.offsetWidth;
+      this.hud.dialogueCgBackdrop.classList.add('is-visible');
+      this.hud.dialogue.overlay.classList.add('has-cg-backdrop');
+      const res = this.gallery.unlockCg(cg);
       if (res.newlyUnlocked && res.label) {
         this.enqueueGalleryToast(res.label);
       }
@@ -318,7 +342,7 @@ export class Game {
     this.hud.viewportFrame.dataset.mode = nextMode;
     this.hud.viewportFrame.classList.toggle(
       'is-cinematic',
-      nextMode === 'battle' || nextMode === 'ending'
+      nextMode === 'battle' || nextMode === 'ending' || nextMode === 'prolog'
     );
 
     this.hud.titleScreen.hidden = nextMode !== 'title';
@@ -515,10 +539,12 @@ export class Game {
   private syncBgmForCurrentState(): void {
     if (this.mode === 'title' || this.mode === 'prolog') {
       this.audio.playBgm('title');
+      this.audio.stopAmbient();
     } else if (this.mode === 'battle' || this.mode === 'ending') {
       this.audio.playBgm(this.battle.getExpectedBgm());
     } else if (this.mode === 'explore' || this.mode === 'dialogue') {
       this.audio.playBgm(this.getLocationBgm(this.currentLocation.id));
+      this.audio.playAmbient(this.getLocationAmbient(this.currentLocation.id));
     }
   }
 
@@ -532,6 +558,19 @@ export class Game {
         return 'koridor_istana';
       case 'balairung':
         return 'koridor_istana';
+    }
+  }
+
+  private getLocationAmbient(locationId: LocationId): AmbientTrack {
+    switch (locationId) {
+      case 'alun_alun':
+        return 'alun_alun';
+      case 'taman_istana':
+        return 'taman_istana';
+      case 'koridor_istana':
+        return 'koridor_istana';
+      case 'balairung':
+        return 'none';
     }
   }
 
@@ -553,9 +592,15 @@ export class Game {
     this.dialogue.close();
 
     this.prologIndex = 0;
+    this.hud.prologCgImg.src = this.assets.getCgUrl('prolog_bayangan');
+    this.audio.stopAmbient();
     this.audio.playBgm('title');
     this.setMode('prolog');
     this.showPrologLine(0);
+    const cgRes = this.gallery.unlockCg('prolog_bayangan');
+    if (cgRes.newlyUnlocked && cgRes.label) {
+      this.enqueueGalleryToast(cgRes.label);
+    }
   }
 
   private showPrologLine(index: number): void {
@@ -592,6 +637,7 @@ export class Game {
       this.enterLocation('alun_alun', LOCATIONS.alun_alun.spawnX, 'right', true);
       this.setMode('explore');
       this.audio.playBgm('alun_alun');
+      this.audio.playAmbient('alun_alun');
     });
   }
 
@@ -662,8 +708,9 @@ export class Game {
     );
 
     const nearestNpc = this.findNearestNpc(56);
+    const nearestProp = nearestNpc ? null : this.findNearestProp(50);
     const nearestPortal = this.findNearestPortal(28);
-    this.input.setActionAvailable(Boolean(nearestNpc || nearestPortal));
+    this.input.setActionAvailable(Boolean(nearestNpc || nearestProp || nearestPortal));
 
     if (!locked) {
       if (this.currentLocation.id === 'balairung' && !this.duelTriggered && this.player.x >= 325) {
@@ -673,7 +720,7 @@ export class Game {
 
       this.handlePortals(nearestPortal);
       if (this.mode === 'explore') {
-        this.handleInteraction(nearestNpc, nearestPortal);
+        this.handleInteraction(nearestNpc, nearestProp, nearestPortal);
       }
     }
   }
@@ -681,6 +728,7 @@ export class Game {
   private render(): void {
     const camOffset = this.camera.getOffset();
     const nearestNpc = this.mode === 'explore' ? this.findNearestNpc(56) : null;
+    const nearestProp = this.mode === 'explore' && !nearestNpc ? this.findNearestProp(50) : null;
     const nearestPortal = this.mode === 'explore' ? this.findNearestPortal(28) : null;
     const hidePrompts = this.mode !== 'explore';
 
@@ -696,6 +744,8 @@ export class Game {
       time: this.elapsedTime,
       particles: this.particles,
       nearestNpc,
+      nearestProp,
+      inspectedPropIds: this.getInspectedPropIds(),
       nearestPortal,
       transitionAlpha: 0,
       hidePrompts,
@@ -761,7 +811,11 @@ export class Game {
     this.triggerPortal(portal);
   }
 
-  private handleInteraction(nearestNpc: NpcEntity | null, nearestPortal: PortalDef | null): void {
+  private handleInteraction(
+    nearestNpc: NpcEntity | null,
+    nearestProp: InteractiveProp | null,
+    nearestPortal: PortalDef | null
+  ): void {
     if (this.dialogueCooldown > 0 || !this.input.state.interactPressed || nearestPortal) {
       return;
     }
@@ -776,7 +830,29 @@ export class Game {
         return;
       }
       this.startNpcDialogue(nearestNpc);
+      return;
     }
+
+    if (nearestProp) {
+      this.startPropDialogue(nearestProp);
+    }
+  }
+
+  private startPropDialogue(prop: InteractiveProp): void {
+    const lines = getPropDialogue(prop.id, this.flags);
+    if (lines.length === 0) {
+      return;
+    }
+    this.player.place(
+      this.player.x,
+      this.player.y,
+      this.player.x <= prop.x ? 'right' : 'left'
+    );
+    this.setMode('dialogue');
+    this.dialogue.start(lines, () => {
+      this.dialogueCooldown = 0.22;
+      this.setMode('explore');
+    });
   }
 
   private startNpcDialogue(npc: NpcEntity): void {
@@ -792,8 +868,22 @@ export class Game {
       this.player.x <= npc.x ? 'right' : 'left'
     );
 
+    const shouldTriggerKoridorSkirmish =
+      npc.id === 'pengawal_malam' && !this.flags.passedKoridorGuard;
+
     this.setMode('dialogue');
     this.dialogue.start(lines, () => {
+      if (shouldTriggerKoridorSkirmish && !this.flags.passedKoridorGuard) {
+        this.battle.startKoridorSkirmish(this.flags, this.player.x, (finalPlayerX) => {
+          this.player.place(finalPlayerX, this.currentLocation.groundY, 'right');
+          this.camera.snap(finalPlayerX, this.currentLocation.worldWidth);
+          this.dialogueCooldown = 0.25;
+          this.setMode('explore');
+          this.audio.playBgm('koridor_istana');
+          this.audio.playAmbient('koridor_istana');
+        });
+        return;
+      }
       if (npc.id === 'putri_surni_taman' && this.flags.talkedToSurni && !npc.hidden) {
         this.audio.playPortalStep();
         this.transition.start(() => {
@@ -823,6 +913,7 @@ export class Game {
         true
       );
       this.audio.playBgm(this.getLocationBgm(portal.targetLocation));
+      this.audio.playAmbient(this.getLocationAmbient(portal.targetLocation));
     });
   }
 
@@ -879,6 +970,7 @@ export class Game {
       this.visitedLocations.add('alun_alun');
       this.enterLocation('alun_alun', LOCATIONS.alun_alun.spawnX, 'right', false);
       this.setMode('title');
+      this.audio.stopAmbient();
       this.audio.playBgm('title');
     });
   }
@@ -1798,6 +1890,39 @@ export class Game {
     }
 
     return closest;
+  }
+
+  private findNearestProp(maxDistance: number): InteractiveProp | null {
+    const props = this.currentLocation.props;
+    if (!props || props.length === 0) {
+      return null;
+    }
+    let closest: InteractiveProp | null = null;
+    let bestDist = maxDistance;
+
+    for (const prop of props) {
+      const dist = Math.abs(this.player.x - prop.x);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        closest = prop;
+      }
+    }
+
+    return closest;
+  }
+
+  private getInspectedPropIds(): Set<string> {
+    const set = new Set<string>();
+    if (this.flags.inspectedPoster) {
+      set.add('poster_pengumuman');
+    }
+    if (this.flags.inspectedPond) {
+      set.add('kolam_teratai');
+    }
+    if (this.flags.inspectedLetter) {
+      set.add('surat_bersegel');
+    }
+    return set;
   }
 
   private findNearestPortal(margin: number): PortalDef | null {

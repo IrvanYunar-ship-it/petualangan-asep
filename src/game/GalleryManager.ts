@@ -64,43 +64,50 @@ export const BGM_TRACK_ENTRIES: BgmGalleryEntry[] = [
     mood: 'Tegang · Malam'
   },
   {
-    id: 'battle',
+    id: 'koridor_skirmish',
     number: '05',
+    title: 'Benturan di Koridor Malam',
+    scene: 'Koridor Istana · Duel Pengawal Elit',
+    mood: 'Cepat · Pemanasan'
+  },
+  {
+    id: 'battle',
+    number: '06',
     title: 'Bentrokan di Balairung',
     scene: 'Duel Balairung · Fase 1',
     mood: 'Heroik · Intens'
   },
   {
     id: 'battle_intense',
-    number: '06',
+    number: '07',
     title: 'Topeng yang Retak',
     scene: 'Duel Balairung · Fase 2',
     mood: 'Genting · Memuncak'
   },
   {
     id: 'battle_phase3',
-    number: '07',
+    number: '08',
     title: 'Amarah Tanpa Kembali',
     scene: 'Duel Balairung · Fase 3',
     mood: 'Putus Asa · Berserk'
   },
   {
     id: 'ending_a',
-    number: '08',
+    number: '09',
     title: 'Bayangan di Balik Altar',
     scene: 'Ending A — Pergi Tanpa Pamit',
     mood: 'Sunyi · Perpisahan'
   },
   {
     id: 'ending_b',
-    number: '09',
+    number: '10',
     title: 'Darah di Atas Mahkota',
     scene: 'Ending B — Klimaks Tragedi',
     mood: 'Pilu · Tragedi'
   },
   {
     id: 'ending_b_requiem',
-    number: '10',
+    number: '11',
     title: 'Requiem untuk yang Tersisa',
     scene: 'Ending B — Epilog & Kredit',
     mood: 'Khidmat · Duka'
@@ -139,7 +146,8 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
     expressions: [
       { id: 'asep_normal', label: 'Tenang' },
       { id: 'asep_sedih', label: 'Murung' },
-      { id: 'asep_tegas', label: 'Tegas' }
+      { id: 'asep_tegas', label: 'Tegas' },
+      { id: 'asep_terluka', label: 'Terluka' }
     ]
   },
   {
@@ -153,7 +161,8 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
     expressions: [
       { id: 'surni_lembut', label: 'Lembut' },
       { id: 'surni_sedih', label: 'Sedih' },
-      { id: 'surni_cemas', label: 'Cemas' }
+      { id: 'surni_cemas', label: 'Cemas' },
+      { id: 'surni_menangis', label: 'Menangis' }
     ]
   },
   {
@@ -167,7 +176,8 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
     expressions: [
       { id: 'raphael_helm', label: 'Berhelm' },
       { id: 'raphael_angkuh', label: 'Angkuh' },
-      { id: 'raphael_marah', label: 'Marah' }
+      { id: 'raphael_marah', label: 'Marah' },
+      { id: 'raphael_kalap', label: 'Kalap' }
     ]
   },
   {
@@ -204,6 +214,22 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
 
 export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
+    id: 'prolog_bayangan',
+    title: 'Cinta dalam Diam',
+    tag: 'PROLOG',
+    caption:
+      'Tiga tahun menjaga dari balik pilar pendopo. Cukup dekat untuk mengenali cemas di wajah Putri Surni, namun tak pernah cukup dekat untuk bersuara.',
+    unlockHint: 'Mulai permainan dan saksikan Prolog'
+  },
+  {
+    id: 'taman_senja',
+    title: 'Pengakuan di Taman Senja',
+    tag: 'ADEGAN TAMAN',
+    caption:
+      'Di tepi kolam teratai saat langit senja memudar, rahasia perjodohan dan perasaan yang lama dipendam akhirnya terucap.',
+    unlockHint: 'Temui Putri Surni di Taman Istana'
+  },
+  {
     id: 'cutin_tekad',
     title: 'Tekad Pengawal Biasa',
     tag: 'CUT-IN JURUS',
@@ -218,6 +244,14 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     caption:
       'Helm perang berlapis emas milik Panglima Raphael akhirnya retak dan hancur, menyingkap amarah sejati di balik wibawa sang panglima.',
     unlockHint: 'Pecahkan pertahanan helm Raphael saat duel di Balairung'
+  },
+  {
+    id: 'surni_terluka',
+    title: 'Perisai Terakhir',
+    tag: 'KLIMAKS ENDING B',
+    caption:
+      'Detik paling kelam di Balairung—Putri Surni berlari memotong tebasan terakhir Asep demi mencegahnya menjadi pembunuh.',
+    unlockHint: 'Pilih tebasan akhir menuju Ending B'
   },
   {
     id: 'ending_a',
@@ -249,12 +283,15 @@ const PORTRAIT_TO_CHARACTER: Record<PortraitId, CharacterGalleryId> = {
   asep_normal: 'asep',
   asep_sedih: 'asep',
   asep_tegas: 'asep',
+  asep_terluka: 'asep',
   surni_lembut: 'surni',
   surni_sedih: 'surni',
   surni_cemas: 'surni',
+  surni_menangis: 'surni',
   raphael_helm: 'raphael',
   raphael_angkuh: 'raphael',
   raphael_marah: 'raphael',
+  raphael_kalap: 'raphael',
   npc_warga: 'npc_warga',
   npc_penjaga: 'npc_penjaga',
   npc_pelayan: 'npc_pelayan'

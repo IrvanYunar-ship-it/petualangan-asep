@@ -139,6 +139,11 @@
         </section>
 
         <section id="prolog-screen" aria-label="Prolog Cerita" hidden>
+          <div class="prolog-cg-layer" aria-hidden="true">
+            <img id="prolog-cg-img" alt="" />
+            <div class="prolog-particles"></div>
+            <div class="prolog-vignette"></div>
+          </div>
           <div class="prolog-card">
             <span class="prolog-tag">PROLOG</span>
             <p id="prolog-text"></p>
@@ -147,6 +152,11 @@
         </section>
 
         <div id="dialogue-overlay" class="side-left" role="dialog" aria-live="polite" hidden>
+          <div id="dialogue-cg-backdrop" hidden aria-hidden="true">
+            <img id="dialogue-cg-img" alt="" />
+            <div class="dialogue-cg-particles"></div>
+            <div class="dialogue-cg-vignette"></div>
+          </div>
           <div id="vn-stage" aria-hidden="true">
             <div id="vn-left" class="vn-slot vn-slot-left">
               <img id="vn-left-img" alt="" />
@@ -180,10 +190,10 @@
             </div>
             <div id="duel-phase">FASE 1</div>
             <div class="duel-side duel-side-raphael">
-              <span class="duel-name">RAPHAEL</span>
+              <span id="duel-enemy-name" class="duel-name">RAPHAEL</span>
               <div class="duel-bar duel-bar-hp is-boss">
                 <div id="duel-raphael-hp" class="duel-bar-fill"></div>
-                <i class="duel-phase-mark"></i>
+                <i id="duel-phase-mark" class="duel-phase-mark"></i>
               </div>
             </div>
           </div>
@@ -317,7 +327,7 @@
               <div>
                 <div class="gallery-title-row">
                   <h2 id="gallery-title">Galeri &amp; Musik</h2>
-                  <span id="gallery-progress" class="gallery-progress-pill">1 / 11 Terbuka</span>
+                  <span id="gallery-progress" class="gallery-progress-pill">1 / 14 Terbuka</span>
                 </div>
                 <p class="gallery-subtitle">
                   Kenali para tokoh, kumpulkan ilustrasi adegan, dan dengarkan musik latar Petualangan Asep.
@@ -342,7 +352,7 @@
                 role="tab"
                 aria-selected="false"
               >
-                CG Adegan <span id="tab-count-cgs" class="gallery-tab-count">0/5</span>
+                CG Adegan <span id="tab-count-cgs" class="gallery-tab-count">0/8</span>
               </button>
               <button
                 id="tab-gallery-bgm"
@@ -351,7 +361,7 @@
                 role="tab"
                 aria-selected="false"
               >
-                Musik <span id="tab-count-bgm" class="gallery-tab-count">10</span>
+                Musik <span id="tab-count-bgm" class="gallery-tab-count">11</span>
               </button>
             </div>
             <div id="gallery-content"></div>
