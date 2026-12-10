@@ -1958,11 +1958,19 @@ export class PixelRenderer {
     ctx.fillRect(cx + 51, cy - 75, 28, 4);
     ctx.fillRect(cx + 61, cy - 82, 8, 7);
 
-    // Warm glowing upper tower window where Surni looks out
+    // Warm glowing upper tower window where Surni looks out + distant wedding-bell aura pulse
     const windowGlow = 0.78 + Math.sin(time * 2.5) * 0.14;
+    const bellCycle = (time * 0.42) % 1;
+    const bellRadius = 7 + bellCycle * 18;
+    const bellAlpha = Math.max(0, (1 - bellCycle) * 0.28);
+    ctx.strokeStyle = `rgba(255, 222, 146, ${bellAlpha.toFixed(2)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx + 65, cy - 64, bellRadius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = `rgba(255, 222, 142, ${windowGlow.toFixed(2)})`;
     ctx.fillRect(cx + 63, cy - 68, 4, 7);
-    ctx.fillStyle = 'rgba(255, 220, 140, 0.22)';
+    ctx.fillStyle = 'rgba(255, 220, 140, 0.24)';
     ctx.fillRect(cx + 58, cy - 71, 14, 13);
 
     // Festive warm string lights draped along the palace walls
@@ -1983,7 +1991,7 @@ export class PixelRenderer {
       ctx.fillRect(tx, 132 - th, 10, th + 20);
     }
 
-    // Layered drifting valley mist
+    // Layered drifting valley mist + continuous parallax mist wisps
     const mistDrift = Math.floor(Math.sin(time * 0.45) * 14);
     ctx.fillStyle = 'rgba(222, 230, 232, 0.55)';
     ctx.fillRect(140 + mistDrift, 120, 340, 28);
@@ -1991,6 +1999,15 @@ export class PixelRenderer {
     ctx.fillRect(100 - mistDrift, 138, 380, 34);
     ctx.fillStyle = 'rgba(196, 208, 212, 0.5)';
     ctx.fillRect(180 + mistDrift, 158, 300, 30);
+
+    for (let i = 0; i < 4; i++) {
+      const bandW = 120 + (i % 2) * 52;
+      const speed = 7 + i * 2.5;
+      const wx = Math.floor(((time * speed + i * 135) % (VIEW_WIDTH + bandW)) - bandW);
+      const wy = 118 + i * 15;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 240, 242, 0.24)' : 'rgba(214, 226, 230, 0.2)';
+      ctx.fillRect(wx, wy, bandW, 7);
+    }
 
     // Lush grassy hillside on left-foreground sloping toward the valley
     ctx.fillStyle = '#3c4f33';
@@ -2045,21 +2062,34 @@ export class PixelRenderer {
     ctx.fillStyle = '#5c422c';
     ctx.fillRect(272, 236, 36, 3);
 
-    // Foreground tall grass blades
+    // Foreground tall grass blades swaying gently in mountain breeze
     ctx.fillStyle = '#1e2b1a';
     for (let i = 0; i < 36; i++) {
       const gx = (i * 14 + 3) % VIEW_WIDTH;
       const gh = 10 + ((i * 11) % 14);
-      ctx.fillRect(gx, VIEW_HEIGHT - gh, 2, gh);
+      const sway = Math.round(Math.sin(time * 1.9 + i * 0.7));
+      const topH = Math.ceil(gh * 0.55);
+      const baseH = gh - topH;
+      ctx.fillRect(gx, VIEW_HEIGHT - baseH, 2, baseH);
+      ctx.fillRect(gx + sway, VIEW_HEIGHT - gh, 2, topH);
       ctx.fillRect(gx + 3, VIEW_HEIGHT - Math.floor(gh * 0.7), 2, Math.floor(gh * 0.7));
     }
 
-    // Subtle drifting mist motes across the ridge
-    for (let i = 0; i < 12; i++) {
-      const mx = (i * 41 + Math.floor(time * 14)) % VIEW_WIDTH;
-      const my = 110 + ((i * 19 + Math.floor(Math.sin(time * 1.4 + i) * 6)) % 92);
-      ctx.fillStyle = 'rgba(235, 242, 244, 0.36)';
-      ctx.fillRect(mx, my, 3, 1);
+    // Drifting hillside leaves, distant ivory petals & evening dew motes
+    for (let i = 0; i < 22; i++) {
+      const mx = (i * 37 + Math.floor(time * (12 + (i % 3) * 3))) % VIEW_WIDTH;
+      const my = 74 + ((i * 23 + Math.floor(time * (4 + (i % 2) * 3) + Math.sin(time * 1.4 + i) * 7)) % 176);
+      const pulse = 0.28 + 0.3 * Math.sin(time * 2.1 + i * 0.8);
+      if (i % 5 === 0) {
+        ctx.fillStyle = `rgba(255, 240, 210, ${pulse.toFixed(2)})`;
+        ctx.fillRect(mx, my, 2, 1);
+      } else if (i % 3 === 0) {
+        ctx.fillStyle = `rgba(176, 168, 108, ${pulse.toFixed(2)})`;
+        ctx.fillRect(mx, my, 2, 2);
+      } else {
+        ctx.fillStyle = `rgba(235, 242, 244, ${(pulse + 0.08).toFixed(2)})`;
+        ctx.fillRect(mx, my, i % 4 === 0 ? 2 : 1, 1);
+      }
     }
   }
 
@@ -2068,17 +2098,21 @@ export class PixelRenderer {
     ctx.fillStyle = '#09070d';
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
-    // Faint floor sheen
+    // Faint floor sheen & soft crimson reflection near Surni
     ctx.fillStyle = '#140f1a';
     ctx.fillRect(0, 196, VIEW_WIDTH, VIEW_HEIGHT - 196);
     ctx.fillStyle = '#38131d';
     ctx.fillRect(0, 196, VIEW_WIDTH, 10);
+    const crimsonPulse = 0.14 + 0.05 * Math.sin(time * 1.8);
+    ctx.fillStyle = `rgba(148, 28, 46, ${crimsonPulse.toFixed(2)})`;
+    ctx.fillRect(236, 198, 36, 7);
 
-    // Single cool moonlight spotlight beam from above
+    // Breathing cool moonlight spotlight beam from above + subtle volumetric streaks
+    const beamBreath = 1 + Math.sin(time * 1.4) * 0.14;
     const beam = ctx.createLinearGradient(0, 0, 0, 212);
-    beam.addColorStop(0, 'rgba(148, 178, 245, 0.06)');
-    beam.addColorStop(0.65, 'rgba(164, 192, 255, 0.20)');
-    beam.addColorStop(1, 'rgba(164, 192, 255, 0.04)');
+    beam.addColorStop(0, `rgba(148, 178, 245, ${(0.06 * beamBreath).toFixed(3)})`);
+    beam.addColorStop(0.65, `rgba(164, 192, 255, ${(0.2 * beamBreath).toFixed(3)})`);
+    beam.addColorStop(1, `rgba(164, 192, 255, ${(0.04 * beamBreath).toFixed(3)})`);
     ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(212, 0);
@@ -2088,11 +2122,38 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
+    // Subtle volumetric streaks inside moonlight beam
+    ctx.fillStyle = `rgba(196, 218, 255, ${(0.055 * beamBreath).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(224, 0);
+    ctx.lineTo(234, 0);
+    ctx.lineTo(212, 212);
+    ctx.lineTo(192, 212);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(250, 0);
+    ctx.lineTo(258, 0);
+    ctx.lineTo(294, 212);
+    ctx.lineTo(278, 212);
+    ctx.closePath();
+    ctx.fill();
+
     // Spotlight pool on floor
-    ctx.fillStyle = 'rgba(182, 206, 255, 0.14)';
+    ctx.fillStyle = `rgba(182, 206, 255, ${(0.14 * beamBreath).toFixed(3)})`;
     ctx.fillRect(172, 196, 136, 16);
 
-    // Fallen straight guard sword (~15px) beside them
+    // Thin rising battle-aftermath smoke / ash wisps near floor edges
+    for (let i = 0; i < 6; i++) {
+      const baseX = i < 3 ? 64 + i * 42 : 336 + (i - 3) * 44;
+      const wispY = 210 - ((time * (10 + i * 2) + i * 33) % 130);
+      const wispX = baseX + Math.round(Math.sin(time * 1.1 + i * 1.7) * 8);
+      const wispAlpha = Math.max(0, 0.14 * (1 - (210 - wispY) / 130));
+      ctx.fillStyle = `rgba(155, 165, 195, ${wispAlpha.toFixed(3)})`;
+      ctx.fillRect(wispX, Math.round(wispY), 16 + (i % 3) * 6, 4);
+    }
+
+    // Fallen straight guard sword (~15px) beside them + periodic blade glint
     ctx.fillStyle = '#100e18';
     ctx.fillRect(188, 202, 22, 4);
     ctx.fillRect(193, 200, 4, 8);
@@ -2106,6 +2167,13 @@ export class PixelRenderer {
     ctx.fillRect(189, 203, 2, 2);
     ctx.fillStyle = '#593824';
     ctx.fillRect(191, 203, 3, 2);
+
+    const glintCycle = (time * 0.45) % 1;
+    if (glintCycle < 0.25) {
+      const gx = 195 + Math.floor((glintCycle / 0.25) * 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(gx, 202, 2, 4);
+    }
 
     // Pixel vignette rendered with real battle sprite sheets (Surni resting flat + Asep kneeling in grief)
     this.drawSpriteFrame(
@@ -2122,12 +2190,23 @@ export class PixelRenderer {
       'right'
     );
 
-    // Floating dust motes in spotlight
-    for (let i = 0; i < 12; i++) {
-      const mx = 180 + ((i * 23 + Math.floor(time * 6)) % 120);
-      const my = 40 + ((i * 31 + Math.floor(time * 9)) % 156);
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 168, 168, 0.45)' : 'rgba(220, 232, 255, 0.4)';
-      ctx.fillRect(mx, my, 1, 1);
+    // Floating moonlit dust motes & rising crimson/amber aftermath embers (28 particles)
+    for (let i = 0; i < 28; i++) {
+      if (i % 3 === 0) {
+        const ex = 112 + ((i * 31 + Math.round(Math.sin(time * 1.5 + i) * 10)) % 256);
+        const ey = 212 - ((i * 23 + Math.floor(time * (13 + (i % 3) * 3))) % 175);
+        const eAlpha = 0.28 + 0.34 * Math.sin(time * 2.8 + i);
+        ctx.fillStyle = i % 6 === 0
+          ? `rgba(255, 178, 120, ${eAlpha.toFixed(2)})`
+          : `rgba(255, 122, 134, ${eAlpha.toFixed(2)})`;
+        ctx.fillRect(ex, ey, 2, 1);
+      } else {
+        const mx = 166 + ((i * 23 + Math.floor(time * 5 + Math.sin(time + i) * 4)) % 148);
+        const my = 32 + ((i * 29 + Math.floor(time * 8)) % 168);
+        const dAlpha = 0.26 + 0.26 * Math.sin(time * 2.0 + i);
+        ctx.fillStyle = `rgba(220, 232, 255, ${dAlpha.toFixed(2)})`;
+        ctx.fillRect(mx, my, 1, 1);
+      }
     }
   }
 
@@ -2425,17 +2504,28 @@ export class PixelRenderer {
     ctx.fillRect(0, floorTop + 4, VIEW_WIDTH, 1);
     ctx.fillRect(0, floorTop + 22, VIEW_WIDTH, 1);
 
-    // Cool moonlight shaft falling across center marble floor
+    // Breathing cool moonlight shaft falling across center marble floor
+    const beamBreath = 1 + Math.sin(time * 1.4) * 0.14;
     const beam = ctx.createLinearGradient(0, 640, 0, 908);
-    beam.addColorStop(0, 'rgba(148, 178, 245, 0.04)');
-    beam.addColorStop(0.7, 'rgba(164, 192, 255, 0.16)');
-    beam.addColorStop(1, 'rgba(164, 192, 255, 0.03)');
+    beam.addColorStop(0, `rgba(148, 178, 245, ${(0.04 * beamBreath).toFixed(3)})`);
+    beam.addColorStop(0.7, `rgba(164, 192, 255, ${(0.16 * beamBreath).toFixed(3)})`);
+    beam.addColorStop(1, `rgba(164, 192, 255, ${(0.03 * beamBreath).toFixed(3)})`);
     ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(204, 640);
     ctx.lineTo(276, 640);
     ctx.lineTo(356, 908);
     ctx.lineTo(124, 908);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle volumetric streaks inside lower Balairung moonlight beam
+    ctx.fillStyle = `rgba(196, 218, 255, ${(0.05 * beamBreath).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(222, 640);
+    ctx.lineTo(234, 640);
+    ctx.lineTo(208, 908);
+    ctx.lineTo(186, 908);
     ctx.closePath();
     ctx.fill();
 
@@ -2478,12 +2568,31 @@ export class PixelRenderer {
       'left'
     );
 
-    // Gentle dust motes floating inside Balairung beam
-    for (let i = 0; i < 14; i++) {
-      const dx = 150 + ((i * 29 + Math.floor(time * 5)) % 180);
-      const dy = 740 + ((i * 21 + Math.floor(time * 7)) % 155);
-      ctx.fillStyle = 'rgba(216, 228, 255, 0.34)';
-      ctx.fillRect(dx, dy, 1, 1);
+    // Thin rising battle-aftermath smoke wisps & dust/crimson embers in Balairung beam (28 particles)
+    for (let i = 0; i < 6; i++) {
+      const baseX = i < 3 ? 64 + i * 44 : 336 + (i - 3) * 44;
+      const wispY = 910 - ((time * (10 + i * 2) + i * 33) % 150);
+      const wispX = baseX + Math.round(Math.sin(time * 1.1 + i * 1.7) * 8);
+      const wispAlpha = Math.max(0, 0.12 * (1 - (910 - wispY) / 150));
+      ctx.fillStyle = `rgba(155, 165, 195, ${wispAlpha.toFixed(3)})`;
+      ctx.fillRect(wispX, Math.round(wispY), 16 + (i % 3) * 6, 4);
+    }
+    for (let i = 0; i < 28; i++) {
+      if (i % 3 === 0) {
+        const ex = 112 + ((i * 31 + Math.round(Math.sin(time * 1.5 + i) * 10)) % 256);
+        const ey = 912 - ((i * 25 + Math.floor(time * (12 + (i % 3) * 3))) % 190);
+        const eAlpha = 0.25 + 0.32 * Math.sin(time * 2.7 + i);
+        ctx.fillStyle = i % 6 === 0
+          ? `rgba(255, 178, 120, ${eAlpha.toFixed(2)})`
+          : `rgba(255, 122, 134, ${eAlpha.toFixed(2)})`;
+        ctx.fillRect(ex, ey, 2, 1);
+      } else {
+        const dx = 150 + ((i * 29 + Math.floor(time * 5 + Math.sin(time + i) * 4)) % 180);
+        const dy = 730 + ((i * 21 + Math.floor(time * 7)) % 165);
+        const dAlpha = 0.24 + 0.22 * Math.sin(time * 2.0 + i);
+        ctx.fillStyle = `rgba(216, 228, 255, ${dAlpha.toFixed(2)})`;
+        ctx.fillRect(dx, dy, 1, 1);
+      }
     }
 
     ctx.restore();
@@ -2637,8 +2746,16 @@ export class PixelRenderer {
     ctx.fillRect(cx + 51, cy - 75, 28, 4);
     ctx.fillRect(cx + 61, cy - 82, 8, 7);
 
-    // Lone glowing tower window where Surni looks out
+    // Lone glowing tower window where Surni looks out + distant wedding-bell aura pulse
     const towerGlow = 0.78 + Math.sin(time * 2.5) * 0.14;
+    const bellCycle = (time * 0.42) % 1;
+    const bellRadius = 7 + bellCycle * 18;
+    const bellAlpha = Math.max(0, (1 - bellCycle) * 0.28);
+    ctx.strokeStyle = `rgba(255, 222, 146, ${bellAlpha.toFixed(2)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx + 65, cy - 64, bellRadius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fillStyle = `rgba(255, 222, 142, ${towerGlow.toFixed(2)})`;
     ctx.fillRect(cx + 63, cy - 68, 4, 7);
     ctx.fillStyle = 'rgba(255, 220, 140, 0.24)';
@@ -2662,7 +2779,7 @@ export class PixelRenderer {
       ctx.fillRect(tx, 548 - th, 10, th + 28);
     }
 
-    // Layered drifting valley fog
+    // Layered drifting valley fog + continuous parallax mist wisps
     const valleyMist = Math.floor(Math.sin(time * 0.45) * 14);
     ctx.fillStyle = 'rgba(222, 230, 232, 0.52)';
     ctx.fillRect(110 + valleyMist, 536, 370, 32);
@@ -2670,6 +2787,14 @@ export class PixelRenderer {
     ctx.fillRect(80 - valleyMist, 560, 400, 42);
     ctx.fillStyle = 'rgba(196, 208, 212, 0.5)';
     ctx.fillRect(150 + valleyMist, 594, 330, 56);
+    for (let i = 0; i < 4; i++) {
+      const bandW = 120 + (i % 2) * 52;
+      const speed = 7 + i * 2.5;
+      const wx = Math.floor(((time * speed + i * 135) % (VIEW_WIDTH + bandW)) - bandW);
+      const wy = 536 + i * 16;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 240, 242, 0.22)' : 'rgba(214, 226, 230, 0.18)';
+      ctx.fillRect(wx, wy, bandW, 7);
+    }
 
     // --------------------------------------------------------- Band 1 (y: 680..960): Misty Hill, Asep & Empty Scabbard
     // Atmospheric horizon bridge connecting Band 2's misty valley to Band 1's hillside
