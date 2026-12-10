@@ -61,6 +61,8 @@ export interface GameHudElements {
   galleryLightboxClose: HTMLButtonElement;
   galleryToast: HTMLElement;
   galleryToastLabel: HTMLElement;
+  pauseOverlay: HTMLElement;
+  resumeGameButton: HTMLButtonElement;
   titleScreen: HTMLElement;
   titleEndingsPill: HTMLElement;
   startGameButton: HTMLButtonElement;
@@ -103,6 +105,8 @@ export class Game {
   private rafId: number | null = null;
   private lastTimestamp = 0;
   private elapsedTime = 0;
+  private isBackgroundPaused = false;
+  private isPauseOverlayOpen = false;
 
   private lastHudLocationId: LocationId | null = null;
   private bannerTimer = 0;
@@ -197,11 +201,15 @@ export class Game {
   }
 
   public start(): void {
-    if (this.rafId !== null) {
+    if (this.rafId !== null || this.isBackgroundPaused || this.isPauseOverlayOpen) {
       return;
     }
     this.lastTimestamp = performance.now();
     const tick = (now: number): void => {
+      if (this.isBackgroundPaused || this.isPauseOverlayOpen) {
+        this.rafId = null;
+        return;
+      }
       const rawDt = (now - this.lastTimestamp) / 1000;
       this.lastTimestamp = now;
       const dt = Math.min(0.05, Math.max(0, rawDt));
@@ -214,6 +222,67 @@ export class Game {
     };
 
     this.rafId = requestAnimationFrame(tick);
+  }
+
+  private shouldShowPauseOverlay(): boolean {
+    return (
+      this.mode === 'battle' ||
+      this.mode === 'explore' ||
+      this.mode === 'dialogue' ||
+      this.mode === 'ending'
+    );
+  }
+
+  private pauseForBackground(): void {
+    if (this.isBackgroundPaused) {
+      return;
+    }
+    this.isBackgroundPaused = true;
+
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+
+    this.audio.pauseForBackground();
+    this.input.endFrame();
+
+    if (this.shouldShowPauseOverlay()) {
+      this.isPauseOverlayOpen = true;
+      this.hud.pauseOverlay.hidden = false;
+      this.hud.appRoot.classList.add('is-paused');
+    }
+  }
+
+  private handleReturnFromBackground(): void {
+    if (!this.isBackgroundPaused) {
+      return;
+    }
+    this.isBackgroundPaused = false;
+
+    if (this.isPauseOverlayOpen) {
+      this.hud.resumeGameButton.focus({ preventScroll: true });
+      return;
+    }
+
+    this.resumeLoopAndAudio();
+  }
+
+  private resumeFromPauseOverlay(): void {
+    if (!this.isPauseOverlayOpen) {
+      return;
+    }
+    this.isPauseOverlayOpen = false;
+    this.hud.pauseOverlay.hidden = true;
+    this.hud.appRoot.classList.remove('is-paused');
+    this.resumeLoopAndAudio();
+  }
+
+  private resumeLoopAndAudio(): void {
+    this.audio.resumeFromBackground();
+    this.audio.unlock();
+    this.lastTimestamp = performance.now();
+    this.start();
   }
 
   private setMode(nextMode: GameMode): void {
@@ -240,6 +309,15 @@ export class Game {
 
     window.addEventListener('pointerdown', unlockAudio, { passive: true });
     window.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (this.isPauseOverlayOpen) {
+        if (event.code === 'Space' || event.code === 'Enter' || event.code === 'Escape') {
+          event.preventDefault();
+          this.resumeFromPauseOverlay();
+          this.audio.playUiClick();
+        }
+        return;
+      }
+
       this.audio.unlock();
 
       if (event.code === 'Escape' && this.isLightboxOpen) {
@@ -333,6 +411,37 @@ export class Game {
       this.audio.unlock();
       this.audio.playChoiceConfirm();
       this.replayFromBeginning();
+    });
+
+    this.hud.resumeGameButton.addEventListener('click', () => {
+      this.resumeFromPauseOverlay();
+      this.audio.playUiClick();
+    });
+
+    this.hud.pauseOverlay.addEventListener('click', (event: MouseEvent) => {
+      if (event.target === this.hud.pauseOverlay) {
+        this.resumeFromPauseOverlay();
+        this.audio.playUiClick();
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.pauseForBackground();
+      } else {
+        this.handleReturnFromBackground();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      this.pauseForBackground();
+    });
+    window.addEventListener('pageshow', () => {
+      if (!document.hidden) {
+        this.handleReturnFromBackground();
+      }
+    });
+    document.addEventListener('freeze', () => {
+      this.pauseForBackground();
     });
   }
 

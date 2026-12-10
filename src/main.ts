@@ -68,6 +68,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       galleryLightboxClose: getElement<HTMLButtonElement>('btn-close-lightbox'),
       galleryToast: getElement<HTMLElement>('gallery-toast'),
       galleryToastLabel: getElement<HTMLElement>('gallery-toast-label'),
+      pauseOverlay: getElement<HTMLElement>('pause-overlay'),
+      resumeGameButton: getElement<HTMLButtonElement>('btn-resume-game'),
       titleScreen: getElement<HTMLElement>('title-screen'),
       titleEndingsPill: getElement<HTMLElement>('title-endings-pill'),
       startGameButton: getElement<HTMLButtonElement>('btn-start-game'),

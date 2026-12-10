@@ -3009,6 +3009,83 @@ img {
   border-color: #fff3d6;
 }
 
+/* Background Pause Overlay */
+#pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(9, 8, 13, 0.84);
+  backdrop-filter: blur(4px);
+  text-align: center;
+}
+
+#pause-overlay[hidden] {
+  display: none;
+}
+
+.pause-card {
+  max-width: 340px;
+  width: 100%;
+  padding: 24px 22px;
+  background: rgba(19, 16, 29, 0.96);
+  border: 2px solid var(--panel-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+}
+
+.pause-kicker {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+  margin-bottom: 6px;
+}
+
+#pause-title {
+  font-size: 20px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.pause-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.pause-resume-btn {
+  width: 100%;
+  padding: 11px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #14101d;
+  background: var(--accent-gold);
+  border: 1px solid #f4dc98;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.pause-resume-btn:hover,
+.pause-resume-btn:focus-visible {
+  filter: brightness(1.08);
+}
+
+.pause-resume-btn:active {
+  transform: scale(0.98);
+}
+
+#app.is-paused #touch-controls {
+  pointer-events: none;
+  opacity: 0.25;
+}
+
 /* Orientation Guard */
 #orientation-overlay {
   display: none;

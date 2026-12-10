@@ -290,6 +290,8 @@ export class AudioEngine {
   private lastFadeTick = 0;
   private playToken = 0;
   private failedTracks = new Set<Exclude<BgmTrack, 'none'>>();
+  private backgroundPaused = false;
+  private pausedSynthTrack: Exclude<BgmTrack, 'none'> | null = null;
 
   constructor() {
     try {
@@ -304,6 +306,9 @@ export class AudioEngine {
   }
 
   public unlock(): void {
+    if (this.backgroundPaused) {
+      return;
+    }
     const ctx = this.ensureContext();
     if (ctx && ctx.state === 'suspended') {
       void ctx.resume();
@@ -315,6 +320,86 @@ export class AudioEngine {
       this.activeBgmEl.paused
     ) {
       this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+      this.ensureFadeLoop();
+    }
+  }
+
+  public pauseForBackground(): void {
+    if (this.backgroundPaused) {
+      return;
+    }
+    this.backgroundPaused = true;
+
+    if (this.activeBgmEl && !this.activeBgmEl.paused) {
+      this.activeBgmEl.pause();
+    }
+    for (const el of this.fadingOut.keys()) {
+      if (!el.paused) {
+        el.pause();
+      }
+    }
+
+    if (this.fadeTimer !== null) {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+
+    if (this.seqTimer !== null && this.currentTrack !== 'none') {
+      this.pausedSynthTrack = this.currentTrack;
+      this.stopSynthSequencer();
+    } else {
+      this.pausedSynthTrack = null;
+    }
+
+    if (this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend().catch(() => {
+        // Ignore suspend failures on restricted browsers.
+      });
+    }
+
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.playbackState = 'none';
+        navigator.mediaSession.metadata = null;
+      } catch {
+        // Ignore MediaSession errors in unsupported contexts.
+      }
+    }
+  }
+
+  public resumeFromBackground(): void {
+    if (!this.backgroundPaused) {
+      return;
+    }
+    this.backgroundPaused = false;
+
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {
+        // Ignore resume failures without user gesture; next interaction unlocks.
+      });
+    }
+
+    if (this.currentTrack !== 'none') {
+      if (this.activeBgmEl) {
+        if (!this.muted && this.activeBgmEl.paused) {
+          this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
+        }
+        this.ensureFadeLoop();
+      } else if (this.pausedSynthTrack === this.currentTrack) {
+        this.startSynthFallback(this.currentTrack, false);
+      }
+    }
+
+    this.pausedSynthTrack = null;
+
+    if (this.fadingOut.size > 0) {
+      for (const el of this.fadingOut.keys()) {
+        if (!this.muted && el.paused) {
+          void el.play().catch(() => {
+            // Ignore autoplay errors for fading-out tracks.
+          });
+        }
+      }
       this.ensureFadeLoop();
     }
   }
@@ -454,6 +539,9 @@ export class AudioEngine {
     track: Exclude<BgmTrack, 'none'>,
     token: number
   ): void {
+    if (this.backgroundPaused) {
+      return;
+    }
     const playPromise = el.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch((err: unknown) => {
@@ -527,10 +615,12 @@ export class AudioEngine {
     }
   }
 
-  private startSynthFallback(track: Exclude<BgmTrack, 'none'>): void {
+  private startSynthFallback(track: Exclude<BgmTrack, 'none'>, resetStep = true): void {
     this.stopSynthSequencer();
     const data = TRACKS[track];
-    this.stepIndex = 0;
+    if (resetStep) {
+      this.stepIndex = 0;
+    }
 
     if (track === 'ending_b_requiem') {
       const tickRequiem = (): void => {
