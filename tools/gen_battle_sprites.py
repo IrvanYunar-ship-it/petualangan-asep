@@ -812,20 +812,20 @@ def build_asep_sheets():
     # 1a2b. asep_draw (6 frames): Unsheathing straight sword from waist scabbard into battle idle
     draw_specs = [
         # f0: Reach across waist toward hilt
-        {"crouch": 0, "lean": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 122, "fa_len": 8, "ba_ang": 105, "ba_len": 9,
+        {"crouch": 0, "lean": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 112, "fa_len": 8, "ba_ang": 108, "ba_len": 9,
          "sword_visible": False, "sword_sheathed": True, "cloth_flow": -1},
         # f1: Grip hilt, anticipation coil
-        {"crouch": 2, "lean": 1, "fl_x": 5, "bl_x": -5, "fa_ang": 132, "fa_len": 8, "ba_ang": 118, "ba_len": 9,
+        {"crouch": 2, "lean": 1, "fl_x": 5, "bl_x": -5, "fa_ang": 122, "fa_len": 8, "ba_ang": 118, "ba_len": 9,
          "sword_visible": False, "sword_sheathed": True, "cloth_flow": -2},
-        # f2: Drawing blade halfway out
-        {"crouch": 2, "lean": 2, "fl_x": 5, "bl_x": -5, "fa_ang": 70, "fa_len": 9, "ba_ang": 128, "ba_len": 8,
-         "sword_visible": True, "sword_len": 9, "sword_ang": 22, "scabbard_empty": True, "cloth_flow": -3},
+        # f2: Pulling blade halfway out along scabbard axis (-28 deg)
+        {"crouch": 2, "lean": 2, "fl_x": 5, "bl_x": -5, "fa_ang": 25, "fa_len": 9, "ba_ang": 128, "ba_len": 8,
+         "sword_visible": True, "sword_len": 10, "sword_ang": -28, "scabbard_empty": True, "cloth_flow": -3},
         # f3: Blade pulled free with crisp silver unsheathe glint arc
-        {"crouch": 3, "lean": 3, "fl_x": 6, "bl_x": -6, "fa_ang": 12, "fa_len": 10, "ba_ang": 138, "ba_len": 8,
-         "sword_visible": True, "sword_len": 15, "sword_ang": -38, "scabbard_empty": True, "cloth_flow": -4,
+        {"crouch": 3, "lean": 3, "fl_x": 6, "bl_x": -6, "fa_ang": -8, "fa_len": 10, "ba_ang": 138, "ba_len": 8,
+         "sword_visible": True, "sword_len": 15, "sword_ang": -42, "scabbard_empty": True, "cloth_flow": -4,
          "smears": [(34, 37, 17, 13, 25, -55, 4, (190, 220, 255, 190), (255, 255, 255, 240))]},
         # f4: Settling forward into combat guard
-        {"crouch": 3, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 20, "fa_len": 9, "ba_ang": 135, "ba_len": 8,
+        {"crouch": 3, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 18, "fa_len": 9, "ba_ang": 135, "ba_len": 8,
          "sword_visible": True, "sword_len": 15, "sword_ang": -32, "scabbard_empty": True, "cloth_flow": -3},
         # f5: Exact battle idle stance (f0)
         {"crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 9, "ba_ang": 135, "ba_len": 8,
@@ -1009,162 +1009,162 @@ def build_asep_sheets():
 
     # 2. asep_atk1 (8 frames): Fast horizontal waist slash w/ Katana ZERO cyan-white smear (ref_asep.png)
     atk1 = [
-        {"ox": -2, "crouch": 3, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": 135, "fa_len": 9, "sword_ang": 152, "cloth_flow": 1},
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 5, "bl_x": -8, "fa_ang": 152, "fa_len": 10, "sword_ang": 168, "cloth_flow": 2},
-        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 22, "fa_len": 11, "sword_ang": 18, "cloth_flow": -6,
+        {"ox": -2, "crouch": 3, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": 135, "fa_len": 9, "ba_ang": 76, "ba_len": 8, "sword_ang": 152, "cloth_flow": 1},
+        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 5, "bl_x": -8, "fa_ang": 152, "fa_len": 10, "ba_ang": 62, "ba_len": 8, "sword_ang": 168, "cloth_flow": 2},
+        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 22, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": 18, "cloth_flow": -6,
          "smears": [(32, 39, 23, 12, -82, 38, 10, (44, 186, 228, 225), (236, 253, 255, 250))]},
-        {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 8, "fa_len": 11, "sword_ang": 4, "cloth_flow": -8,
+        {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 8, "fa_len": 11, "ba_ang": 166, "ba_len": 9, "sword_ang": 4, "cloth_flow": -8,
          "smears": [(33, 39, 23, 11, -60, 52, 9, (68, 206, 240, 210), (255, 255, 255, 245))]},
-        {"ox": 8, "crouch": 3, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": 26, "fa_len": 11, "sword_ang": 24, "cloth_flow": -6,
+        {"ox": 8, "crouch": 3, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": 26, "fa_len": 11, "ba_ang": 154, "ba_len": 9, "sword_ang": 24, "cloth_flow": -6,
          "smears": [(34, 40, 21, 9, -20, 58, 5, (44, 186, 228, 125), (236, 253, 255, 175))]},
-        {"ox": 6, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": 38, "fa_len": 10, "sword_ang": 34, "cloth_flow": -4},
-        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 34, "fa_len": 9, "sword_ang": 6, "cloth_flow": -3},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 28, "fa_len": 9, "sword_ang": -20, "cloth_flow": -2},
+        {"ox": 6, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": 38, "fa_len": 10, "ba_ang": 144, "ba_len": 8, "sword_ang": 34, "cloth_flow": -4},
+        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 34, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": 6, "cloth_flow": -3},
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 28, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -20, "cloth_flow": -2},
     ]
-    save_sheet("asep_atk1", [render_asep_frame(p) for p in atk1])
+    save_sheet("asep_atk1", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in atk1])
 
     # 3. asep_atk2 (8 frames): Snappy upward backhand cut w/ cyan-white smear
     atk2 = [
-        {"ox": -1, "crouch": 4, "lean": 0, "fl_x": 6, "bl_x": -7, "fa_ang": 80, "fa_len": 10, "sword_ang": 120, "cloth_flow": -1},
-        {"ox": 0, "crouch": 6, "lean": 2, "fl_x": 7, "bl_x": -8, "fa_ang": 65, "fa_len": 10, "sword_ang": 102, "cloth_flow": -2},
-        {"ox": 6, "crouch": 2, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -42, "fa_len": 11, "sword_ang": -52, "cloth_flow": -6,
+        {"ox": -1, "crouch": 4, "lean": 0, "fl_x": 6, "bl_x": -7, "fa_ang": 80, "fa_len": 10, "ba_ang": 104, "ba_len": 8, "sword_ang": 120, "cloth_flow": -1},
+        {"ox": 0, "crouch": 6, "lean": 2, "fl_x": 7, "bl_x": -8, "fa_ang": 65, "fa_len": 10, "ba_ang": 92, "ba_len": 8, "sword_ang": 102, "cloth_flow": -2},
+        {"ox": 6, "crouch": 2, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -42, "fa_len": 11, "ba_ang": 152, "ba_len": 9, "sword_ang": -52, "cloth_flow": -6,
          "smears": [(35, 36, 24, 21, 68, -78, 11, (44, 186, 228, 225), (236, 253, 255, 250))]},
-        {"ox": 7, "crouch": 1, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -60, "fa_len": 11, "sword_ang": -72, "cloth_flow": -7,
+        {"ox": 7, "crouch": 1, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -60, "fa_len": 11, "ba_ang": 162, "ba_len": 9, "sword_ang": -72, "cloth_flow": -7,
          "smears": [(36, 35, 23, 20, 40, -92, 8, (88, 218, 246, 195), (255, 255, 255, 235))]},
-        {"ox": 7, "crouch": 0, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": -70, "fa_len": 11, "sword_ang": -82, "cloth_flow": -5,
+        {"ox": 7, "crouch": 0, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": -70, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": -82, "cloth_flow": -5,
          "smears": [(37, 34, 21, 17, 10, -98, 4, (44, 186, 228, 115), (236, 253, 255, 165))]},
-        {"ox": 5, "crouch": 1, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": -48, "fa_len": 10, "sword_ang": -60, "cloth_flow": -4},
-        {"ox": 3, "crouch": 2, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": -15, "fa_len": 9, "sword_ang": -38, "cloth_flow": -3},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 18, "fa_len": 9, "sword_ang": -24, "cloth_flow": -2},
+        {"ox": 5, "crouch": 1, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": -48, "fa_len": 10, "ba_ang": 146, "ba_len": 8, "sword_ang": -60, "cloth_flow": -4},
+        {"ox": 3, "crouch": 2, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": -15, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -38, "cloth_flow": -3},
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 18, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -2},
     ]
-    save_sheet("asep_atk2", [render_asep_frame(p) for p in atk2])
+    save_sheet("asep_atk2", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in atk2])
 
     # 4. asep_atk3 (10 frames): Heavy overhead cleave finisher (f3-f5 preserved as slash peak for cutscenes!)
     atk3 = [
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 4, "bl_x": -6, "fa_ang": -125, "fa_len": 9, "sword_ang": -150, "cloth_flow": 2},
-        {"ox": -1, "oy": -4, "crouch": 2, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": -108, "fa_len": 11, "sword_ang": -128, "cloth_flow": 3},
-        {"ox": 2, "oy": -6, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": -85, "fa_len": 11, "sword_ang": -100, "cloth_flow": -2},
+        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 4, "bl_x": -6, "fa_ang": -125, "fa_len": 9, "ba_ang": 78, "ba_len": 8, "sword_ang": -150, "cloth_flow": 2},
+        {"ox": -1, "oy": -4, "crouch": 2, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": -108, "fa_len": 11, "ba_ang": 62, "ba_len": 8, "sword_ang": -128, "cloth_flow": 3},
+        {"ox": 2, "oy": -6, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": -85, "fa_len": 11, "ba_ang": 75, "ba_len": 8, "sword_ang": -100, "cloth_flow": -2},
         # f3: MASSIVE OVERHEAD CLEAVE SMEAR (cutscene clash anchor)
-        {"ox": 7, "oy": 0, "crouch": 6, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 30, "fa_len": 12, "sword_ang": 35, "cloth_flow": -8,
+        {"ox": 7, "oy": 0, "crouch": 6, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 30, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 35, "cloth_flow": -8,
          "smears": [
              (32, 36, 24, 23, -130, 52, 12, (255, 206, 94, 235), (255, 255, 255, 255)),
              (33, 37, 20, 18, -115, 42, 6, (52, 198, 238, 210), (236, 253, 255, 240)),
          ]},
         # f4: Impact follow-through (cutscene anchor)
-        {"ox": 8, "oy": 0, "crouch": 7, "lean": 9, "fl_x": 11, "bl_x": -10, "fa_ang": 48, "fa_len": 12, "sword_ang": 55, "cloth_flow": -9,
+        {"ox": 8, "oy": 0, "crouch": 7, "lean": 9, "fl_x": 11, "bl_x": -10, "fa_ang": 48, "fa_len": 12, "ba_ang": 166, "ba_len": 9, "sword_ang": 55, "cloth_flow": -9,
          "smears": [(34, 38, 22, 20, -60, 65, 7, (255, 206, 94, 150), (255, 255, 255, 195))]},
         # f5: Deep impact settle (cutscene anchor)
-        {"ox": 8, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 54, "fa_len": 11, "sword_ang": 62, "cloth_flow": -7,
+        {"ox": 8, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 54, "fa_len": 11, "ba_ang": 158, "ba_len": 9, "sword_ang": 62, "cloth_flow": -7,
          "smears": [(35, 39, 20, 17, -25, 68, 4, (52, 198, 238, 100), (236, 253, 255, 140))]},
-        {"ox": 7, "crouch": 6, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 50, "fa_len": 11, "sword_ang": 52, "cloth_flow": -5},
-        {"ox": 5, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 40, "fa_len": 10, "sword_ang": 22, "cloth_flow": -4},
-        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 32, "fa_len": 9, "sword_ang": -4, "cloth_flow": -3},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 26, "fa_len": 9, "sword_ang": -24, "cloth_flow": -2},
+        {"ox": 7, "crouch": 6, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 50, "fa_len": 11, "ba_ang": 148, "ba_len": 8, "sword_ang": 52, "cloth_flow": -5},
+        {"ox": 5, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 40, "fa_len": 10, "ba_ang": 142, "ba_len": 8, "sword_ang": 22, "cloth_flow": -4},
+        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 32, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -4, "cloth_flow": -3},
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 26, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -2},
     ]
-    save_sheet("asep_atk3", [render_asep_frame(p) for p in atk3])
+    save_sheet("asep_atk3", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in atk3])
 
     # 5. asep_dash (8 frames): Low Katana ZERO forward dash w/ aerodynamic burst & slide brake
     dash = [
-        {"ox": 0, "crouch": 5, "lean": 6, "fl_x": 8, "bl_x": -9, "fa_ang": 145, "fa_len": 10, "sword_ang": 160, "cloth_flow": -7},
-        {"ox": 3, "crouch": 7, "lean": 10, "fl_x": 11, "bl_x": -12, "fa_ang": 158, "fa_len": 10, "sword_ang": 172, "cloth_flow": -11,
+        {"ox": 0, "crouch": 5, "lean": 6, "fl_x": 8, "bl_x": -9, "fa_ang": 145, "fa_len": 10, "ba_ang": 152, "ba_len": 9, "sword_ang": 160, "cloth_flow": -7},
+        {"ox": 3, "crouch": 7, "lean": 10, "fl_x": 11, "bl_x": -12, "fa_ang": 158, "fa_len": 10, "ba_ang": 165, "ba_len": 9, "sword_ang": 172, "cloth_flow": -11,
          "speed_lines": [(4, 30, 15, (64, 204, 240, 200)), (2, 42, 17, (236, 253, 255, 190))]},
-        {"ox": 5, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -13, "fa_ang": 165, "fa_len": 11, "sword_ang": 178, "cloth_flow": -13,
+        {"ox": 5, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -13, "fa_ang": 165, "fa_len": 11, "ba_ang": 170, "ba_len": 9, "sword_ang": 178, "cloth_flow": -13,
          "speed_lines": [(2, 26, 19, (64, 204, 240, 220)), (4, 38, 19, (255, 255, 255, 220)), (6, 50, 15, (64, 204, 240, 180))]},
-        {"ox": 6, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -13, "fa_ang": 166, "fa_len": 11, "sword_ang": 178, "cloth_flow": -13,
+        {"ox": 6, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -13, "fa_ang": 166, "fa_len": 11, "ba_ang": 170, "ba_len": 9, "sword_ang": 178, "cloth_flow": -13,
          "speed_lines": [(1, 29, 20, (112, 232, 250, 225)), (3, 41, 18, (255, 255, 255, 210)), (5, 51, 14, (64, 204, 240, 170))]},
-        {"ox": 5, "crouch": 6, "lean": 10, "fl_x": 11, "bl_x": -11, "fa_ang": 160, "fa_len": 10, "sword_ang": 170, "cloth_flow": -10,
+        {"ox": 5, "crouch": 6, "lean": 10, "fl_x": 11, "bl_x": -11, "fa_ang": 160, "fa_len": 10, "ba_ang": 162, "ba_len": 9, "sword_ang": 170, "cloth_flow": -10,
          "speed_lines": [(5, 34, 15, (64, 204, 240, 175)), (3, 45, 13, (236, 253, 255, 150))]},
-        {"ox": 3, "crouch": 5, "lean": 7, "fl_x": 10, "bl_x": -9, "fa_ang": 135, "fa_len": 10, "sword_ang": 140, "cloth_flow": -7,
+        {"ox": 3, "crouch": 5, "lean": 7, "fl_x": 10, "bl_x": -9, "fa_ang": 135, "fa_len": 10, "ba_ang": 148, "ba_len": 9, "sword_ang": 140, "cloth_flow": -7,
          "speed_lines": [(7, 36, 11, (64, 204, 240, 120))]},
-        {"ox": 2, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 55, "fa_len": 9, "sword_ang": 25, "cloth_flow": -4},
-        {"ox": 0, "crouch": 3, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 30, "fa_len": 9, "sword_ang": -20, "cloth_flow": -2},
+        {"ox": 2, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 55, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": 25, "cloth_flow": -4},
+        {"ox": 0, "crouch": 3, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 30, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -20, "cloth_flow": -2},
     ]
-    save_sheet("asep_dash", [render_asep_frame(p) for p in dash])
+    save_sheet("asep_dash", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in dash])
 
     # 6. asep_parry (8 frames): Crisp defensive blade guard w/ golden parry glint & smooth settle
     parry = [
-        {"ox": -1, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -6, "fa_ang": -15, "fa_len": 9, "sword_ang": -92, "cloth_flow": 1},
-        {"ox": -2, "crouch": 4, "lean": -2, "fl_x": 8, "bl_x": -7, "fa_ang": -25, "fa_len": 9, "sword_ang": -106, "cloth_flow": 2,
+        {"ox": -1, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -6, "fa_ang": -15, "fa_len": 9, "ba_ang": 10, "ba_len": 8, "sword_ang": -92, "cloth_flow": 1},
+        {"ox": -2, "crouch": 4, "lean": -2, "fl_x": 8, "bl_x": -7, "fa_ang": -25, "fa_len": 9, "ba_ang": -8, "ba_len": 8, "sword_ang": -106, "cloth_flow": 2,
          "smears": [(40, 32, 11, 15, -125, 42, 5, (255, 224, 120, 210), (255, 255, 255, 245))]},
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 9, "bl_x": -7, "fa_ang": -22, "fa_len": 9, "sword_ang": -102, "cloth_flow": 3,
+        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 9, "bl_x": -7, "fa_ang": -22, "fa_len": 9, "ba_ang": -5, "ba_len": 8, "sword_ang": -102, "cloth_flow": 3,
          "smears": [(40, 32, 10, 14, -100, 35, 3, (255, 224, 120, 130), (255, 255, 255, 180))]},
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 9, "bl_x": -7, "fa_ang": -20, "fa_len": 9, "sword_ang": -98, "cloth_flow": 3},
-        {"ox": -2, "crouch": 4, "lean": -2, "fl_x": 8, "bl_x": -7, "fa_ang": -15, "fa_len": 9, "sword_ang": -90, "cloth_flow": 2},
-        {"ox": -1, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -6, "fa_ang": -8, "fa_len": 9, "sword_ang": -76, "cloth_flow": 1},
-        {"ox": 0, "crouch": 2, "lean": 1, "fl_x": 6, "bl_x": -6, "fa_ang": 10, "fa_len": 9, "sword_ang": -45, "cloth_flow": -1},
-        {"ox": 0, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 22, "fa_len": 9, "sword_ang": -30, "cloth_flow": -2},
+        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 9, "bl_x": -7, "fa_ang": -20, "fa_len": 9, "ba_ang": -2, "ba_len": 8, "sword_ang": -98, "cloth_flow": 3},
+        {"ox": -2, "crouch": 4, "lean": -2, "fl_x": 8, "bl_x": -7, "fa_ang": -15, "fa_len": 9, "ba_ang": 35, "ba_len": 8, "sword_ang": -90, "cloth_flow": 2},
+        {"ox": -1, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -6, "fa_ang": -8, "fa_len": 9, "ba_ang": 85, "ba_len": 8, "sword_ang": -76, "cloth_flow": 1},
+        {"ox": 0, "crouch": 2, "lean": 1, "fl_x": 6, "bl_x": -6, "fa_ang": 10, "fa_len": 9, "ba_ang": 118, "ba_len": 8, "sword_ang": -45, "cloth_flow": -1},
+        {"ox": 0, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 22, "fa_len": 9, "ba_ang": 132, "ba_len": 8, "sword_ang": -30, "cloth_flow": -2},
     ]
-    save_sheet("asep_parry", [render_asep_frame(p) for p in parry])
+    save_sheet("asep_parry", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in parry])
 
     # 7. asep_riposte (8 frames): Blistering counter-slash after Perfect Parry
     riposte = [
-        {"ox": -3, "crouch": 5, "lean": -2, "fl_x": 6, "bl_x": -8, "fa_ang": 140, "fa_len": 9, "sword_ang": 160, "cloth_flow": 2},
-        {"ox": 4, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 35, "fa_len": 11, "sword_ang": 28, "cloth_flow": -6,
+        {"ox": -3, "crouch": 5, "lean": -2, "fl_x": 6, "bl_x": -8, "fa_ang": 140, "fa_len": 9, "ba_ang": 68, "ba_len": 8, "sword_ang": 160, "cloth_flow": 2},
+        {"ox": 4, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 35, "fa_len": 11, "ba_ang": 158, "ba_len": 9, "sword_ang": 28, "cloth_flow": -6,
          "smears": [(35, 36, 26, 16, -100, 48, 12, (255, 218, 108, 240), (255, 255, 255, 255))]},
-        {"ox": 9, "crouch": 4, "lean": 9, "fl_x": 12, "bl_x": -10, "fa_ang": -5, "fa_len": 12, "sword_ang": -8, "cloth_flow": -9,
+        {"ox": 9, "crouch": 4, "lean": 9, "fl_x": 12, "bl_x": -10, "fa_ang": -5, "fa_len": 12, "ba_ang": 168, "ba_len": 9, "sword_ang": -8, "cloth_flow": -9,
          "smears": [
              (36, 36, 27, 15, -85, 58, 11, (255, 218, 108, 230), (255, 255, 255, 255)),
              (37, 37, 22, 11, -70, 45, 5, (68, 212, 246, 210), (236, 253, 255, 240)),
          ]},
-        {"ox": 10, "crouch": 4, "lean": 8, "fl_x": 12, "bl_x": -9, "fa_ang": 10, "fa_len": 12, "sword_ang": 10, "cloth_flow": -8,
+        {"ox": 10, "crouch": 4, "lean": 8, "fl_x": 12, "bl_x": -9, "fa_ang": 10, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 10, "cloth_flow": -8,
          "smears": [(38, 37, 25, 13, -40, 65, 6, (255, 218, 108, 145), (255, 255, 255, 195))]},
-        {"ox": 8, "crouch": 3, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": 22, "fa_len": 11, "sword_ang": 20, "cloth_flow": -6},
-        {"ox": 6, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 28, "fa_len": 10, "sword_ang": 10, "cloth_flow": -4},
-        {"ox": 3, "crouch": 2, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 28, "fa_len": 9, "sword_ang": -8, "cloth_flow": -3},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 9, "sword_ang": -24, "cloth_flow": -2},
+        {"ox": 8, "crouch": 3, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": 22, "fa_len": 11, "ba_ang": 152, "ba_len": 8, "sword_ang": 20, "cloth_flow": -6},
+        {"ox": 6, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 28, "fa_len": 10, "ba_ang": 144, "ba_len": 8, "sword_ang": 10, "cloth_flow": -4},
+        {"ox": 3, "crouch": 2, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 28, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -8, "cloth_flow": -3},
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -2},
     ]
-    save_sheet("asep_riposte", [render_asep_frame(p) for p in riposte])
+    save_sheet("asep_riposte", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in riposte])
 
     # 8. asep_special (12 frames): AMARAH PENGAWAL — Dash-In + 5-Hit Rapid Flurry + Golden-Cyan Finisher!
     special = [
         # f0: Low blazing dash-in
-        {"ox": 4, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -12, "fa_ang": 160, "fa_len": 10, "sword_ang": 175, "cloth_flow": -11,
+        {"ox": 4, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -12, "fa_ang": 160, "fa_len": 10, "ba_ang": 165, "ba_len": 9, "sword_ang": 175, "cloth_flow": -11,
          "speed_lines": [(2, 28, 18, (255, 220, 110, 220)), (4, 42, 16, (64, 206, 242, 220))]},
         # f1: Hit 1 — Lightning horizontal cyan slash
-        {"ox": 6, "crouch": 5, "lean": 8, "fl_x": 10, "bl_x": -9, "fa_ang": 5, "fa_len": 12, "sword_ang": 0, "cloth_flow": -8,
+        {"ox": 6, "crouch": 5, "lean": 8, "fl_x": 10, "bl_x": -9, "fa_ang": 5, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 0, "cloth_flow": -8,
          "smears": [(32, 38, 24, 12, -85, 50, 10, (52, 198, 238, 235), (255, 255, 255, 255))]},
         # f2: Hit 2 — Upward backhand golden crescent
-        {"ox": 6, "crouch": 2, "lean": 7, "fl_x": 11, "bl_x": -8, "fa_ang": -60, "fa_len": 12, "sword_ang": -72, "cloth_flow": -7,
+        {"ox": 6, "crouch": 2, "lean": 7, "fl_x": 11, "bl_x": -8, "fa_ang": -60, "fa_len": 12, "ba_ang": 152, "ba_len": 9, "sword_ang": -72, "cloth_flow": -7,
          "smears": [(33, 35, 23, 20, 70, -90, 10, (255, 212, 104, 235), (255, 255, 255, 255))]},
         # f3: Hit 3 — Downward diagonal cyan cross-cut
-        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 11, "bl_x": -9, "fa_ang": 35, "fa_len": 12, "sword_ang": 42, "cloth_flow": -8,
+        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 11, "bl_x": -9, "fa_ang": 35, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 42, "cloth_flow": -8,
          "smears": [(33, 37, 24, 18, -110, 60, 10, (52, 198, 238, 240), (255, 255, 255, 255))]},
         # f4: Hit 4 — Reverse rising golden spin slash
-        {"ox": 5, "oy": -3, "crouch": 2, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": -75, "fa_len": 12, "sword_ang": -95, "cloth_flow": -6,
+        {"ox": 5, "oy": -3, "crouch": 2, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": -75, "fa_len": 12, "ba_ang": 148, "ba_len": 9, "sword_ang": -95, "cloth_flow": -6,
          "smears": [(32, 34, 23, 20, 85, -105, 10, (255, 212, 104, 240), (255, 255, 255, 255))]},
         # f5: Hit 5 — Blazing piercing thrust
-        {"ox": 7, "crouch": 4, "lean": 10, "fl_x": 12, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "sword_ang": 0, "cloth_flow": -10,
+        {"ox": 7, "crouch": 4, "lean": 10, "fl_x": 12, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 0, "cloth_flow": -10,
          "smears": [(34, 37, 23, 8, -30, 30, 9, (68, 212, 246, 245), (255, 255, 255, 255))]},
         # f6: Finisher windup — high acrobatic coil
-        {"ox": 2, "oy": -7, "crouch": 1, "lean": -2, "fl_x": 6, "bl_x": -6, "fa_ang": -110, "fa_len": 11, "sword_ang": -135, "cloth_flow": 3},
+        {"ox": 2, "oy": -7, "crouch": 1, "lean": -2, "fl_x": 6, "bl_x": -6, "fa_ang": -110, "fa_len": 11, "ba_ang": 68, "ba_len": 8, "sword_ang": -135, "cloth_flow": 3},
         # f7: Finisher apex pause
-        {"ox": 3, "oy": -8, "crouch": 0, "lean": 0, "fl_x": 7, "bl_x": -6, "fa_ang": -95, "fa_len": 12, "sword_ang": -112, "cloth_flow": 1},
+        {"ox": 3, "oy": -8, "crouch": 0, "lean": 0, "fl_x": 7, "bl_x": -6, "fa_ang": -95, "fa_len": 12, "ba_ang": 76, "ba_len": 8, "sword_ang": -112, "cloth_flow": 1},
         # f8: FINISHER — Massive Golden-Cyan Overhead Cleave!
-        {"ox": 8, "oy": 0, "crouch": 7, "lean": 10, "fl_x": 12, "bl_x": -11, "fa_ang": 35, "fa_len": 13, "sword_ang": 40, "cloth_flow": -10,
+        {"ox": 8, "oy": 0, "crouch": 7, "lean": 10, "fl_x": 12, "bl_x": -11, "fa_ang": 35, "fa_len": 13, "ba_ang": 166, "ba_len": 9, "sword_ang": 40, "cloth_flow": -10,
          "smears": [
              (32, 36, 24, 24, -135, 65, 13, (255, 206, 90, 245), (255, 255, 255, 255)),
              (32, 37, 20, 18, -120, 50, 7, (52, 198, 238, 220), (236, 253, 255, 245)),
          ]},
         # f9: Finisher follow-through kneel
-        {"ox": 8, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 50, "fa_len": 12, "sword_ang": 58, "cloth_flow": -8,
+        {"ox": 8, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 50, "fa_len": 12, "ba_ang": 158, "ba_len": 9, "sword_ang": 58, "cloth_flow": -8,
          "smears": [(34, 39, 21, 18, -45, 70, 5, (255, 206, 90, 135), (255, 255, 255, 175))]},
         # f10: Rising exhale
-        {"ox": 6, "crouch": 5, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 38, "fa_len": 11, "sword_ang": 25, "cloth_flow": -5},
+        {"ox": 6, "crouch": 5, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 38, "fa_len": 11, "ba_ang": 144, "ba_len": 8, "sword_ang": 25, "cloth_flow": -5},
         # f11: Heroic rise into Tekad Membara stance
-        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 25, "fa_len": 10, "sword_ang": -25, "cloth_flow": -3},
+        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 25, "fa_len": 10, "ba_ang": 135, "ba_len": 8, "sword_ang": -25, "cloth_flow": -3},
     ]
-    save_sheet("asep_special", [render_asep_frame(p) for p in special])
+    save_sheet("asep_special", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in special])
 
     # 9. asep_hurt (6 frames): Smooth recoil & stagger recovery
     hurt = [
-        {"ox": -4, "crouch": 2, "lean": -5, "head_ox": -2, "fl_x": 5, "bl_x": -7, "fa_ang": -30, "fa_len": 10, "sword_ang": -60, "cloth_flow": 5},
-        {"ox": -6, "crouch": 3, "lean": -7, "head_ox": -3, "fl_x": 3, "bl_x": -8, "fa_ang": -22, "fa_len": 10, "sword_ang": -45, "cloth_flow": 7},
-        {"ox": -5, "crouch": 4, "lean": -6, "head_ox": -2, "fl_x": 4, "bl_x": -7, "fa_ang": -10, "fa_len": 10, "sword_ang": -30, "cloth_flow": 6},
-        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 5, "bl_x": -6, "fa_ang": 10, "fa_len": 9, "sword_ang": -18, "cloth_flow": 3},
-        {"ox": -2, "crouch": 3, "lean": -1, "fl_x": 6, "bl_x": -6, "fa_ang": 20, "fa_len": 9, "sword_ang": -20, "cloth_flow": 1},
-        {"ox": 0, "crouch": 2, "lean": 1, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 9, "sword_ang": -26, "cloth_flow": -1},
+        {"ox": -4, "crouch": 2, "lean": -5, "head_ox": -2, "fl_x": 5, "bl_x": -7, "fa_ang": -30, "fa_len": 10, "ba_ang": 158, "ba_len": 9, "sword_ang": -60, "cloth_flow": 5},
+        {"ox": -6, "crouch": 3, "lean": -7, "head_ox": -3, "fl_x": 3, "bl_x": -8, "fa_ang": -22, "fa_len": 10, "ba_ang": 168, "ba_len": 9, "sword_ang": -45, "cloth_flow": 7},
+        {"ox": -5, "crouch": 4, "lean": -6, "head_ox": -2, "fl_x": 4, "bl_x": -7, "fa_ang": -10, "fa_len": 10, "ba_ang": 158, "ba_len": 9, "sword_ang": -30, "cloth_flow": 6},
+        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 5, "bl_x": -6, "fa_ang": 10, "fa_len": 9, "ba_ang": 146, "ba_len": 8, "sword_ang": -18, "cloth_flow": 3},
+        {"ox": -2, "crouch": 3, "lean": -1, "fl_x": 6, "bl_x": -6, "fa_ang": 20, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -20, "cloth_flow": 1},
+        {"ox": 0, "crouch": 2, "lean": 1, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -26, "cloth_flow": -1},
     ]
-    save_sheet("asep_hurt", [render_asep_frame(p) for p in hurt])
+    save_sheet("asep_hurt", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in hurt])
 
     # 10. asep_down (5 frames): Thrown backward -> falling -> impact -> flat supine on marble
     down = [render_asep_down_frame(i) for i in range(5)]
@@ -1890,33 +1890,33 @@ def build_raphael_sheets():
 
     # 13. raphael_p1_cleave (8 frames): Heavy overhead cleave w/ crimson wide arc smear (ref_raphael_helm.png)
     p1_cleave = [
-        {"ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
-        {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
-        {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
+        {"ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
+        {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "ba_ang": 62, "ba_len": 11, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
+        {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
         # f3-f4: MASSIVE CRIMSON-GOLD OVERHEAD CLEAVE!
-        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 14, "fa_len": 13, "sword_ang": 18, "cape_billow": -18, "cape_lift": 8,
+        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 14, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": 18, "cape_billow": -18, "cape_lift": 8,
          "smears": [
              (42, 35, 29, 22, -125, 55, 13, (176, 22, 46, 235), (255, 188, 192, 248)),
              (43, 36, 25, 18, -110, 48, 6, (238, 198, 112, 190), (255, 255, 255, 240)),
          ]},
-        {"ox": 9, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 34, "fa_len": 13, "sword_ang": 42, "cape_billow": -19, "cape_lift": 7,
+        {"ox": 9, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 34, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 42, "cape_billow": -19, "cape_lift": 7,
          "smears": [(44, 37, 27, 19, -52, 66, 7, (176, 22, 46, 145), (255, 198, 200, 195))]},
-        {"ox": 8, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "sword_ang": 48, "cape_billow": -16, "cape_lift": 5},
-        {"ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
-        {"ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
+        {"ox": 8, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 152, "ba_len": 12, "sword_ang": 48, "cape_billow": -16, "cape_lift": 5},
+        {"ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
+        {"ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_p1_cleave", [render_raphael_frame(p, False) for p in p1_cleave])
+    save_sheet("raphael_p1_cleave", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_cleave])
 
     # 14. raphael_p1_stagger (6 frames): Knocked wide open after parry
     p1_stag = [
-        {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "sword_ang": -108, "cape_billow": 4, "cape_lift": 8},
-        {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 4, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "sword_ang": -98, "cape_billow": 7, "cape_lift": 7},
-        {"ox": -7, "crouch": 4, "lean": -8, "fl_x": 4, "bl_x": -9, "fa_ang": -36, "fa_len": 12, "sword_ang": -86, "cape_billow": 5, "cape_lift": 5},
-        {"ox": -5, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -8, "fa_ang": -20, "fa_len": 11, "sword_ang": -70, "cape_billow": 0, "cape_lift": 3},
-        {"ox": -3, "crouch": 2, "lean": -3, "fl_x": 6, "bl_x": -7, "fa_ang": 0, "fa_len": 11, "sword_ang": -52, "cape_billow": -4, "cape_lift": 2},
-        {"ox": -1, "crouch": 2, "lean": -1, "fl_x": 7, "bl_x": -7, "fa_ang": 22, "fa_len": 11, "sword_ang": -40, "cape_billow": -8, "cape_lift": 1},
+        {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "ba_ang": 162, "ba_len": 12, "sword_ang": -108, "cape_billow": 4, "cape_lift": 8},
+        {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 4, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "ba_ang": 170, "ba_len": 12, "sword_ang": -98, "cape_billow": 7, "cape_lift": 7},
+        {"ox": -7, "crouch": 4, "lean": -8, "fl_x": 4, "bl_x": -9, "fa_ang": -36, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": -86, "cape_billow": 5, "cape_lift": 5},
+        {"ox": -5, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -8, "fa_ang": -20, "fa_len": 11, "ba_ang": 146, "ba_len": 12, "sword_ang": -70, "cape_billow": 0, "cape_lift": 3},
+        {"ox": -3, "crouch": 2, "lean": -3, "fl_x": 6, "bl_x": -7, "fa_ang": 0, "fa_len": 11, "ba_ang": 135, "ba_len": 12, "sword_ang": -52, "cape_billow": -4, "cape_lift": 2},
+        {"ox": -1, "crouch": 2, "lean": -1, "fl_x": 7, "bl_x": -7, "fa_ang": 22, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -40, "cape_billow": -8, "cape_lift": 1},
     ]
-    save_sheet("raphael_p1_stagger", [render_raphael_frame(p, False) for p in p1_stag])
+    save_sheet("raphael_p1_stagger", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_stag])
 
     # 15. raphael_p2_idle (8 frames): Unmasked furious Dark Knight stance w/ billowing tattered cape
     p2_idle = []
@@ -1957,81 +1957,81 @@ def build_raphael_sheets():
 
     # 17. raphael_p2_combo1 (8 frames): Brutal crimson horizontal cleave (ref_raphael_unmasked.png)
     p2_c1 = [
-        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": 145, "fa_len": 12, "sword_ang": 162, "cape_billow": -7, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -10, "fa_ang": 152, "fa_len": 12, "sword_ang": 170, "cape_billow": -6, "cape_lift": 5, "crimson_blade": True},
-        {"ox": -2, "crouch": 5, "lean": -2, "fl_x": 8, "bl_x": -10, "fa_ang": 136, "fa_len": 12, "sword_ang": 150, "cape_billow": -8, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 10, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 8, "fa_len": 13, "sword_ang": 5, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
+        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": 145, "fa_len": 12, "ba_ang": 68, "ba_len": 11, "sword_ang": 162, "cape_billow": -7, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -10, "fa_ang": 152, "fa_len": 12, "ba_ang": 56, "ba_len": 11, "sword_ang": 170, "cape_billow": -6, "cape_lift": 5, "crimson_blade": True},
+        {"ox": -2, "crouch": 5, "lean": -2, "fl_x": 8, "bl_x": -10, "fa_ang": 136, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": 150, "cape_billow": -8, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 10, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 8, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 5, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
          "smears": [(46, 37, 33, 17, -92, 56, 14, (218, 28, 48, 240), (255, 224, 226, 255))]},
-        {"ox": 11, "crouch": 5, "lean": 9, "fl_x": 14, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "sword_ang": 22, "cape_billow": -19, "cape_lift": 7, "crimson_blade": True,
+        {"ox": 11, "crouch": 5, "lean": 9, "fl_x": 14, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": 22, "cape_billow": -19, "cape_lift": 7, "crimson_blade": True,
          "smears": [(48, 38, 30, 14, -35, 65, 8, (218, 28, 48, 150), (255, 224, 226, 195))]},
-        {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": 34, "fa_len": 12, "sword_ang": 34, "cape_billow": -15, "cape_lift": 5, "crimson_blade": True},
-        {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "sword_ang": 25, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": 34, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 34, "cape_billow": -15, "cape_lift": 5, "crimson_blade": True},
+        {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 25, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_combo1", [render_raphael_frame(p, True) for p in p2_c1])
+    save_sheet("raphael_p2_combo1", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c1])
 
     # 18. raphael_p2_combo2 (8 frames): Savage upward crimson backhand
     p2_c2 = [
-        {"ox": -2, "crouch": 5, "lean": 1, "fl_x": 7, "bl_x": -9, "fa_ang": 78, "fa_len": 12, "sword_ang": 118, "cape_billow": -10, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -1, "crouch": 7, "lean": 2, "fl_x": 8, "bl_x": -9, "fa_ang": 70, "fa_len": 12, "sword_ang": 105, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 1, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "sword_ang": 88, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
-        {"ox": 10, "crouch": 1, "lean": 8, "fl_x": 13, "bl_x": -9, "fa_ang": -54, "fa_len": 13, "sword_ang": -70, "cape_billow": -19, "cape_lift": 10, "crimson_blade": True,
+        {"ox": -2, "crouch": 5, "lean": 1, "fl_x": 7, "bl_x": -9, "fa_ang": 78, "fa_len": 12, "ba_ang": 102, "ba_len": 11, "sword_ang": 118, "cape_billow": -10, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -1, "crouch": 7, "lean": 2, "fl_x": 8, "bl_x": -9, "fa_ang": 70, "fa_len": 12, "ba_ang": 90, "ba_len": 11, "sword_ang": 105, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 1, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 88, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
+        {"ox": 10, "crouch": 1, "lean": 8, "fl_x": 13, "bl_x": -9, "fa_ang": -54, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -70, "cape_billow": -19, "cape_lift": 10, "crimson_blade": True,
          "smears": [(46, 35, 32, 25, 76, -96, 14, (196, 22, 42, 240), (255, 224, 226, 255))]},
-        {"ox": 10, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -68, "fa_len": 13, "sword_ang": -85, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True,
+        {"ox": 10, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -68, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": -85, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True,
          "smears": [(47, 34, 29, 22, 15, -100, 7, (196, 22, 42, 145), (255, 224, 226, 195))]},
-        {"ox": 7, "crouch": 2, "lean": 6, "fl_x": 11, "bl_x": -8, "fa_ang": -48, "fa_len": 12, "sword_ang": -62, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": -12, "fa_len": 12, "sword_ang": -25, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 32, "fa_len": 12, "sword_ang": 18, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 7, "crouch": 2, "lean": 6, "fl_x": 11, "bl_x": -8, "fa_ang": -48, "fa_len": 12, "ba_ang": 152, "ba_len": 12, "sword_ang": -62, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": -12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": -25, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 32, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 18, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_combo2", [render_raphael_frame(p, True) for p in p2_c2])
+    save_sheet("raphael_p2_combo2", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c2])
 
     # 19. raphael_p2_slam (10 frames): Crushing overhead ground-slam (f3-f4 preserved as slam peak for cutscenes!)
     p2_slam = [
-        {"ox": -4, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -9, "fa_ang": -125, "fa_len": 12, "sword_ang": -150, "cape_billow": -6, "cape_lift": 4, "crimson_blade": True},
-        {"ox": -5, "oy": -2, "crouch": 1, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -110, "fa_len": 13, "sword_ang": -130, "cape_billow": -4, "cape_lift": 7, "crimson_blade": True},
-        {"ox": -2, "oy": -4, "crouch": 0, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": -95, "fa_len": 13, "sword_ang": -105, "cape_billow": -8, "cape_lift": 9, "crimson_blade": True},
+        {"ox": -4, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -9, "fa_ang": -125, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": -150, "cape_billow": -6, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -5, "oy": -2, "crouch": 1, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -110, "fa_len": 13, "ba_ang": 62, "ba_len": 11, "sword_ang": -130, "cape_billow": -4, "cape_lift": 7, "crimson_blade": True},
+        {"ox": -2, "oy": -4, "crouch": 0, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": -95, "fa_len": 13, "ba_ang": 78, "ba_len": 11, "sword_ang": -105, "cape_billow": -8, "cape_lift": 9, "crimson_blade": True},
         # f3-f4: CRUSHING OVERHEAD SLAM (cutscene anchor!)
-        {"ox": 8, "oy": 0, "crouch": 8, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 35, "fa_len": 13, "sword_ang": 48, "cape_billow": -21, "cape_lift": 11, "crimson_blade": True,
+        {"ox": 8, "oy": 0, "crouch": 8, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 35, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": 48, "cape_billow": -21, "cape_lift": 11, "crimson_blade": True,
          "smears": [(42, 36, 29, 26, -135, 65, 14, (176, 14, 34, 245), (255, 204, 208, 255))]},
-        {"ox": 8, "oy": 0, "crouch": 9, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 45, "fa_len": 13, "sword_ang": 56, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
+        {"ox": 8, "oy": 0, "crouch": 9, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 45, "fa_len": 13, "ba_ang": 170, "ba_len": 12, "sword_ang": 56, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
          "smears": [(43, 39, 26, 22, -55, 72, 8, (176, 14, 34, 155), (255, 204, 208, 205))]},
         # f5-f9: Sword planted in marble, pulling free smoothly
-        {"ox": 10, "crouch": 9, "lean": 10, "fl_x": 13, "bl_x": -10, "fa_ang": 48, "fa_len": 13, "sword_ang": 58, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 9, "crouch": 7, "lean": 8, "fl_x": 12, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "sword_ang": 50, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
-        {"ox": 7, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 45, "fa_len": 12, "sword_ang": 38, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 47, "fa_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "sword_ang": 25, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 10, "crouch": 9, "lean": 10, "fl_x": 13, "bl_x": -10, "fa_ang": 48, "fa_len": 13, "ba_ang": 158, "ba_len": 12, "sword_ang": 58, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 9, "crouch": 7, "lean": 8, "fl_x": 12, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "ba_ang": 148, "ba_len": 12, "sword_ang": 50, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
+        {"ox": 7, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 45, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 38, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 47, "fa_len": 12, "ba_ang": 130, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_slam", [render_raphael_frame(p, True) for p in p2_slam])
+    save_sheet("raphael_p2_slam", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_slam])
 
     # 20. raphael_p2_lunge (8 frames): Crimson piercing thrust!
     p2_lunge = [
-        {"ox": -4, "crouch": 6, "lean": 2, "fl_x": 8, "bl_x": -10, "fa_ang": 158, "fa_len": 10, "sword_ang": 5, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -5, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -11, "fa_ang": 166, "fa_len": 10, "sword_ang": 2, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
-        {"ox": -6, "crouch": 8, "lean": 5, "fl_x": 10, "bl_x": -12, "fa_ang": 172, "fa_len": 10, "sword_ang": 0, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 12, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 0, "fa_len": 14, "sword_ang": 0, "cape_billow": -23, "cape_lift": 9, "crimson_blade": True,
+        {"ox": -4, "crouch": 6, "lean": 2, "fl_x": 8, "bl_x": -10, "fa_ang": 158, "fa_len": 10, "ba_ang": 68, "ba_len": 11, "sword_ang": 5, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -5, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -11, "fa_ang": 166, "fa_len": 10, "ba_ang": 58, "ba_len": 11, "sword_ang": 2, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
+        {"ox": -6, "crouch": 8, "lean": 5, "fl_x": 10, "bl_x": -12, "fa_ang": 172, "fa_len": 10, "ba_ang": 52, "ba_len": 11, "sword_ang": 0, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 12, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 0, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": 0, "cape_billow": -23, "cape_lift": 9, "crimson_blade": True,
          "smears": [(50, 39, 29, 8, -26, 26, 12, (218, 28, 48, 245), (255, 232, 234, 255))]},
-        {"ox": 13, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 2, "fa_len": 14, "sword_ang": 2, "cape_billow": -22, "cape_lift": 7, "crimson_blade": True,
+        {"ox": 13, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 2, "fa_len": 14, "ba_ang": 168, "ba_len": 12, "sword_ang": 2, "cape_billow": -22, "cape_lift": 7, "crimson_blade": True,
          "smears": [(52, 39, 26, 6, -20, 20, 6, (218, 28, 48, 150), (255, 232, 234, 200))]},
-        {"ox": 9, "crouch": 6, "lean": 8, "fl_x": 13, "bl_x": -11, "fa_ang": 14, "fa_len": 13, "sword_ang": 12, "cape_billow": -18, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 30, "fa_len": 12, "sword_ang": 18, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 44, "fa_len": 12, "sword_ang": 24, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 9, "crouch": 6, "lean": 8, "fl_x": 13, "bl_x": -11, "fa_ang": 14, "fa_len": 13, "ba_ang": 152, "ba_len": 12, "sword_ang": 12, "cape_billow": -18, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 30, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 44, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 24, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_lunge", [render_raphael_frame(p, True) for p in p2_lunge])
+    save_sheet("raphael_p2_lunge", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 50 + p.get("ox", 0), 61) for p in p2_lunge])
 
     # 21. raphael_p2_down (5 frames): Unmasked Raphael thrown back & lying flat supine on marble (no sword)
     save_sheet("raphael_p2_down", [render_raphael_down_frame(i) for i in range(5)])
 
     # 21b. raphael_p2_stagger (6 frames): Unmasked Phase 2 parry/hurt stagger
     p2_stag = [
-        {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 6, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "sword_ang": -112, "cape_billow": 5, "cape_lift": 9, "crimson_blade": True},
-        {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 5, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "sword_ang": -98, "cape_billow": 8, "cape_lift": 8, "crimson_blade": True},
-        {"ox": -7, "crouch": 4, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -35, "fa_len": 12, "sword_ang": -82, "cape_billow": 4, "cape_lift": 6, "crimson_blade": True},
-        {"ox": -5, "crouch": 4, "lean": -5, "fl_x": 7, "bl_x": -8, "fa_ang": -18, "fa_len": 12, "sword_ang": -62, "cape_billow": -1, "cape_lift": 4, "crimson_blade": True},
-        {"ox": -3, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -8, "fa_ang": 10, "fa_len": 12, "sword_ang": -28, "cape_billow": -6, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -1, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -8, "fa_ang": 34, "fa_len": 12, "sword_ang": 8, "cape_billow": -11, "cape_lift": 2, "crimson_blade": True},
+        {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 6, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "ba_ang": 162, "ba_len": 12, "sword_ang": -112, "cape_billow": 5, "cape_lift": 9, "crimson_blade": True},
+        {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 5, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "ba_ang": 170, "ba_len": 12, "sword_ang": -98, "cape_billow": 8, "cape_lift": 8, "crimson_blade": True},
+        {"ox": -7, "crouch": 4, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -35, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": -82, "cape_billow": 4, "cape_lift": 6, "crimson_blade": True},
+        {"ox": -5, "crouch": 4, "lean": -5, "fl_x": 7, "bl_x": -8, "fa_ang": -18, "fa_len": 12, "ba_ang": 146, "ba_len": 12, "sword_ang": -62, "cape_billow": -1, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -3, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -8, "fa_ang": 10, "fa_len": 12, "ba_ang": 135, "ba_len": 12, "sword_ang": -28, "cape_billow": -6, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -1, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -8, "fa_ang": 34, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 8, "cape_billow": -11, "cape_lift": 2, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_stagger", [render_raphael_frame(p, True) for p in p2_stag])
+    save_sheet("raphael_p2_stagger", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_stag])
 
     # 21c. raphael_p2_enrage (6 frames): Helmet-shatter transformation -> furious roar -> crimson aura burst
     save_sheet("raphael_p2_enrage", [render_raphael_enrage_frame(i) for i in range(6)])
@@ -2041,45 +2041,48 @@ def build_raphael_sheets():
 
     # 21e. raphael_p3_leap (10 frames): Phase 3 airborne dark-crimson leap-slam
     p3_leap = [
-        {"ox": -4, "crouch": 7, "lean": 4, "fl_x": 8, "bl_x": -10, "fa_ang": 148, "fa_len": 11, "sword_ang": 168, "cape_billow": -12, "cape_lift": 4, "crimson_blade": True},
-        {"ox": -3, "crouch": 9, "lean": 6, "fl_x": 10, "bl_x": -10, "fa_ang": 138, "fa_len": 11, "sword_ang": 158, "cape_billow": -14, "cape_lift": 5, "crimson_blade": True},
-        {"ox": -1, "oy": -5, "crouch": 4, "lean": 1, "fl_x": 7, "bl_x": -9, "fl_y": -1, "fa_ang": -125, "fa_len": 12, "sword_ang": -148, "cape_billow": -16, "cape_lift": 9, "crimson_blade": True},
-        {"ox": 2, "oy": -10, "crouch": 1, "lean": -2, "fl_x": 6, "bl_x": -9, "fl_y": -2, "fa_ang": -110, "fa_len": 13, "sword_ang": -135, "cape_billow": -19, "cape_lift": 12, "crimson_blade": True},
-        {"ox": 5, "oy": -12, "crouch": 0, "lean": 3, "fl_x": 8, "bl_x": -9, "fl_y": -1, "fa_ang": -85, "fa_len": 13, "sword_ang": -98, "cape_billow": -22, "cape_lift": 14, "crimson_blade": True,
+        {"ox": -4, "crouch": 7, "lean": 4, "fl_x": 8, "bl_x": -10, "fa_ang": 148, "fa_len": 11, "ba_ang": 76, "ba_len": 11, "sword_ang": 168, "cape_billow": -12, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -3, "crouch": 9, "lean": 6, "fl_x": 10, "bl_x": -10, "fa_ang": 138, "fa_len": 11, "ba_ang": 68, "ba_len": 11, "sword_ang": 158, "cape_billow": -14, "cape_lift": 5, "crimson_blade": True},
+        {"ox": -1, "oy": -5, "crouch": 4, "lean": 1, "fl_x": 7, "bl_x": -9, "fl_y": -1, "fa_ang": -125, "fa_len": 12, "ba_ang": 64, "ba_len": 11, "sword_ang": -148, "cape_billow": -16, "cape_lift": 9, "crimson_blade": True},
+        {"ox": 2, "oy": -10, "crouch": 1, "lean": -2, "fl_x": 6, "bl_x": -9, "fl_y": -2, "fa_ang": -110, "fa_len": 13, "ba_ang": 56, "ba_len": 11, "sword_ang": -135, "cape_billow": -19, "cape_lift": 12, "crimson_blade": True},
+        {"ox": 5, "oy": -12, "crouch": 0, "lean": 3, "fl_x": 8, "bl_x": -9, "fl_y": -1, "fa_ang": -85, "fa_len": 13, "ba_ang": 75, "ba_len": 11, "sword_ang": -98, "cape_billow": -22, "cape_lift": 14, "crimson_blade": True,
          "smears": [(46, 24, 24, 18, -145, -20, 8, (195, 18, 40, 210), (255, 200, 208, 235))]},
-        {"ox": 8, "oy": -5, "crouch": 4, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": -20, "fa_len": 13, "sword_ang": -12, "cape_billow": -23, "cape_lift": 12, "crimson_blade": True,
+        {"ox": 8, "oy": -5, "crouch": 4, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": -20, "fa_len": 13, "ba_ang": 158, "ba_len": 12, "sword_ang": -12, "cape_billow": -23, "cape_lift": 12, "crimson_blade": True,
          "smears": [(45, 30, 28, 24, -140, 25, 12, (185, 14, 34, 235), (255, 204, 212, 250))]},
-        {"ox": 9, "oy": 0, "crouch": 9, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 34, "fa_len": 13, "sword_ang": 46, "cape_billow": -22, "cape_lift": 10, "crimson_blade": True,
+        {"ox": 9, "oy": 0, "crouch": 9, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 34, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": 46, "cape_billow": -22, "cape_lift": 10, "crimson_blade": True,
          "smears": [(44, 35, 31, 26, -135, 68, 14, (176, 12, 32, 245), (255, 200, 208, 255))]},
-        {"ox": 9, "oy": 0, "crouch": 9, "lean": 10, "fl_x": 14, "bl_x": -11, "fa_ang": 46, "fa_len": 13, "sword_ang": 56, "cape_billow": -19, "cape_lift": 7, "crimson_blade": True,
+        {"ox": 9, "oy": 0, "crouch": 9, "lean": 10, "fl_x": 14, "bl_x": -11, "fa_ang": 46, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 56, "cape_billow": -19, "cape_lift": 7, "crimson_blade": True,
          "smears": [(45, 38, 27, 22, -55, 72, 7, (176, 12, 32, 150), (255, 200, 208, 200))]},
-        {"ox": 6, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "sword_ang": 40, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
-        {"ox": 3, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "sword_ang": 28, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 6, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "ba_ang": 146, "ba_len": 12, "sword_ang": 40, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
+        {"ox": 3, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 130, "ba_len": 12, "sword_ang": 28, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_leap", [render_raphael_frame(p, True) for p in p3_leap])
+    save_sheet("raphael_p3_leap", [
+        render_raphael_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
+        for p in p3_leap
+    ])
 
     # 21f. raphael_p3_frenzy (12 frames): Phase 3 wild close-range multi-slash flurry
     p3_frenzy = [
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": 148, "fa_len": 12, "sword_ang": 165, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 9, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 6, "fa_len": 13, "sword_ang": 4, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
+        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": 148, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 165, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 9, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 4, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
          "smears": [(46, 37, 33, 17, -95, 58, 14, (218, 24, 46, 245), (255, 224, 226, 255))]},
-        {"ox": 10, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "sword_ang": 24, "cape_billow": -18, "cape_lift": 7, "crimson_blade": True,
+        {"ox": 10, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 24, "cape_billow": -18, "cape_lift": 7, "crimson_blade": True,
          "smears": [(48, 38, 29, 13, -35, 65, 6, (218, 24, 46, 140), (255, 224, 226, 185))]},
-        {"ox": 4, "crouch": 6, "lean": 3, "fl_x": 10, "bl_x": -9, "fa_ang": 72, "fa_len": 12, "sword_ang": 108, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
-        {"ox": 10, "crouch": 2, "lean": 9, "fl_x": 13, "bl_x": -9, "fa_ang": -52, "fa_len": 13, "sword_ang": -68, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
+        {"ox": 4, "crouch": 6, "lean": 3, "fl_x": 10, "bl_x": -9, "fa_ang": 72, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": 108, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
+        {"ox": 10, "crouch": 2, "lean": 9, "fl_x": 13, "bl_x": -9, "fa_ang": -52, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -68, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
          "smears": [(46, 34, 32, 25, 78, -96, 14, (195, 20, 40, 245), (255, 224, 226, 255))]},
-        {"ox": 9, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -68, "fa_len": 13, "sword_ang": -84, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True,
+        {"ox": 9, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -68, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": -84, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True,
          "smears": [(47, 33, 28, 21, 15, -100, 6, (195, 20, 40, 140), (255, 224, 226, 185))]},
-        {"ox": 3, "crouch": 3, "lean": -2, "fl_x": 9, "bl_x": -9, "fa_ang": -115, "fa_len": 12, "sword_ang": -135, "cape_billow": -10, "cape_lift": 7, "crimson_blade": True},
-        {"ox": 11, "crouch": 7, "lean": 11, "fl_x": 15, "bl_x": -11, "fa_ang": 34, "fa_len": 13, "sword_ang": 45, "cape_billow": -22, "cape_lift": 10, "crimson_blade": True,
+        {"ox": 3, "crouch": 3, "lean": -2, "fl_x": 9, "bl_x": -9, "fa_ang": -115, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": -135, "cape_billow": -10, "cape_lift": 7, "crimson_blade": True},
+        {"ox": 11, "crouch": 7, "lean": 11, "fl_x": 15, "bl_x": -11, "fa_ang": 34, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": 45, "cape_billow": -22, "cape_lift": 10, "crimson_blade": True,
          "smears": [(45, 36, 32, 25, -128, 62, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
-        {"ox": 11, "crouch": 7, "lean": 10, "fl_x": 14, "bl_x": -11, "fa_ang": 45, "fa_len": 13, "sword_ang": 54, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
+        {"ox": 11, "crouch": 7, "lean": 10, "fl_x": 14, "bl_x": -11, "fa_ang": 45, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 54, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
          "smears": [(46, 38, 28, 21, -50, 68, 7, (176, 14, 32, 145), (255, 208, 214, 190))]},
-        {"ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "sword_ang": 32, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "sword_ang": 25, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 32, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 25, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_frenzy", [render_raphael_frame(p, True) for p in p3_frenzy])
+    save_sheet("raphael_p3_frenzy", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_frenzy])
 
     # 21g. raphael_p3_death (6 frames): Impaled chest recoil -> sword slips -> collapse flat lifeless
     save_sheet("raphael_p3_death", [render_raphael_p3_death_frame(i) for i in range(6)])
@@ -2332,11 +2335,14 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
     d.rectangle([sh_x - 8, sh_y - 2, sh_x - 2, sh_y + 3], fill=P["gold"])
     d.rectangle([sh_x + 2, sh_y - 2, sh_x + 8, sh_y + 3], fill=P["gold_hi"])
 
-    # Head tilted up roaring + fierce crimson eyes
+    # Head tilted up roaring + fierce crimson eyes + Superman curl
     d.rectangle([hx - 4, hy - 5, hx + 5, hy + 4], fill=P["skin"])
     d.rectangle([hx - 6, hy - 8, hx + 4, hy - 4], fill=P["hair"])
     d.rectangle([hx - 6, hy - 6, hx - 3, hy + 1], fill=P["hair"])
+    d.line([(hx - 3, hy - 7), (hx + 3, hy - 7)], fill=P["hair_hi"], width=1)
+    d.rectangle([hx + 3, hy - 5, hx + 5, hy - 3], fill=P["hair"])
     d.rectangle([hx + 1, hy - 2, hx + 4, hy - 1], fill=P["eye_p2"])
+    d.point((hx + 3, hy - 2), fill=P["eye_p2_core"])
     # Open roaring mouth
     d.rectangle([hx + 2, hy + 1, hx + 4, hy + 3], fill=P["outline"])
 

@@ -816,7 +816,7 @@ export class DuelSystem {
     return r.hitIndex === 0 ? 0.38 : 0.24;
   }
 
-  private raphaelRecoverTime(): number {
+  public raphaelRecoverTime(): number {
     const r = this.raphael;
     if (this.mode === 'skirmish') {
       return 0.8;
