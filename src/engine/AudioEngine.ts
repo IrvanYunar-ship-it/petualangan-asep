@@ -540,7 +540,7 @@ export class AudioEngine {
     this.pausedSynthTrack = null;
 
     if (this.fadingOut.size > 0) {
-      for (const el of this.fadingOut.keys()) {
+      for (const el of Array.from(this.fadingOut.keys())) {
         el.pause();
         el.volume = 0;
         try {
@@ -548,8 +548,9 @@ export class AudioEngine {
         } catch {
           // Ignore seek errors before metadata is ready.
         }
+        this.fadingOut.delete(el);
+        this.releaseBgmElement(el);
       }
-      this.fadingOut.clear();
     }
 
     if (this.pendingBgmTrack && !this.manuallyPaused) {
@@ -644,6 +645,11 @@ export class AudioEngine {
       track === 'koridor_skirmish';
 
     const oldEl = this.activeBgmEl;
+    this.pendingBgmTrack = null;
+    this.pendingBgmOptions = {};
+    this.activeBgmEl = null;
+    this.fadingOut.clear();
+
     if (
       !isUrgentTrack &&
       !this.muted &&
@@ -651,22 +657,14 @@ export class AudioEngine {
       !oldEl.paused &&
       oldEl.volume > 0.01
     ) {
-      // Fade out previous track completely (~180ms) before starting the next track so two BGMs never overlap.
-      this.activeBgmEl = null;
-      this.pauseAllOtherBgmElements(oldEl);
-      this.fadingOut.clear();
+      // Crossfade: fade out previous track (~180ms) while starting the new track immediately
+      // inside the current user gesture so Chrome does not block delayed playback.
       this.fadingOut.set(oldEl, 180);
-      this.pendingBgmTrack = track;
-      this.pendingBgmOptions = resolvedOptions;
-      this.ensureFadeLoop();
-      return;
+      this.pauseAllOtherBgmElements(oldEl, true);
+    } else {
+      this.pauseAllOtherBgmElements();
     }
 
-    this.pendingBgmTrack = null;
-    this.pendingBgmOptions = {};
-    this.activeBgmEl = null;
-    this.fadingOut.clear();
-    this.pauseAllOtherBgmElements();
     this.startBgmTrackNow(track, token, resolvedOptions);
   }
 
@@ -696,8 +694,8 @@ export class AudioEngine {
     }
 
     const el = this.getOrCreateBgmElement(track);
-    this.pauseAllOtherBgmElements(el);
     this.fadingOut.delete(el);
+    this.pauseAllOtherBgmElements(el, true);
     el.loop = this.bgmLoop;
     this.applyBgmPlaybackOptions(el, options);
     try {
@@ -724,20 +722,45 @@ export class AudioEngine {
     this.tryPlayElement(el, track, token);
   }
 
-  private pauseAllOtherBgmElements(except?: HTMLAudioElement | null): void {
-    for (const el of this.bgmElements.values()) {
+  private pauseAllOtherBgmElements(
+    except?: HTMLAudioElement | null,
+    preserveFading = false
+  ): void {
+    for (const el of Array.from(this.bgmElements.values())) {
       if (el === except) {
         continue;
       }
-      el.volume = 0;
-      if (!el.paused) {
-        el.pause();
+      if (preserveFading && this.fadingOut.has(el)) {
+        continue;
       }
-      try {
-        el.currentTime = 0;
-      } catch {
-        // Ignore seek errors before metadata is ready.
+      this.releaseBgmElement(el);
+    }
+  }
+
+  private releaseBgmElement(el: HTMLAudioElement): void {
+    if (el === this.activeBgmEl || el === this.activeAmbientEl || this.fadingOut.has(el)) {
+      return;
+    }
+    el.volume = 0;
+    if (!el.paused) {
+      el.pause();
+    }
+    try {
+      el.currentTime = 0;
+    } catch {
+      // Ignore seek errors before metadata is ready.
+    }
+    for (const [trackKey, cachedEl] of this.bgmElements.entries()) {
+      if (cachedEl === el) {
+        this.bgmElements.delete(trackKey);
+        break;
       }
+    }
+    try {
+      el.removeAttribute('src');
+      el.load();
+    } catch {
+      // Ignore unload errors on restricted browsers.
     }
   }
 
@@ -886,6 +909,9 @@ export class AudioEngine {
     });
 
     el.addEventListener('error', () => {
+      if (!el.getAttribute('src')) {
+        return;
+      }
       this.failedTracks.add(track);
       this.fadingOut.delete(el);
       if (this.currentTrack === track && this.activeBgmEl === el) {
@@ -1017,6 +1043,7 @@ export class AudioEngine {
             // Ignore seek errors before metadata is ready.
           }
           this.fadingOut.delete(el);
+          this.releaseBgmElement(el);
         } else {
           el.volume = Math.max(0, Math.min(1, next));
         }
