@@ -3645,8 +3645,8 @@ img {
 .duel-actions {
   display: none;
   position: relative;
-  width: clamp(166px, 24vw, 198px);
-  height: clamp(146px, 21vw, 174px);
+  width: clamp(232px, 32vw, 276px);
+  height: clamp(192px, 27vw, 232px);
   pointer-events: auto;
   touch-action: none;
 }
@@ -3654,7 +3654,10 @@ img {
 #btn-duel-attack,
 #btn-duel-parry,
 #btn-duel-dash,
-#btn-duel-special {
+#btn-duel-special,
+#btn-duel-skill1,
+#btn-duel-skill2,
+#btn-duel-ult {
   position: absolute;
 }
 
@@ -3676,6 +3679,21 @@ img {
 #btn-duel-special {
   right: clamp(72px, 10.6vw, 88px);
   bottom: clamp(74px, 10.8vw, 90px);
+}
+
+#btn-duel-skill1 {
+  right: clamp(148px, 20.5vw, 176px);
+  bottom: clamp(8px, 1.2vw, 14px);
+}
+
+#btn-duel-skill2 {
+  right: clamp(142px, 19.6vw, 168px);
+  bottom: clamp(72px, 10.4vw, 88px);
+}
+
+#btn-duel-ult {
+  right: clamp(72px, 10.6vw, 88px);
+  bottom: clamp(138px, 19vw, 164px);
 }
 
 #app.is-duel-active .touch-action {
@@ -3754,6 +3772,39 @@ img {
   color: #fff8dc;
   text-align: center;
   line-height: 1.08;
+}
+
+.duel-btn-skill1,
+.duel-btn-skill2 {
+  width: clamp(50px, 7.6vw, 58px);
+  height: clamp(50px, 7.6vw, 58px);
+  border-color: #62c4ff;
+  background: radial-gradient(circle at 35% 30%, rgba(28, 74, 122, 0.92), rgba(14, 34, 66, 0.94));
+  color: #eaf6ff;
+}
+
+.duel-btn-ult {
+  width: clamp(54px, 8.2vw, 64px);
+  height: clamp(54px, 8.2vw, 64px);
+  border-color: #ffe078;
+  background: radial-gradient(circle at 35% 30%, rgba(168, 114, 24, 0.94), rgba(88, 48, 12, 0.95));
+  color: #fff7dc;
+  box-shadow: 0 0 14px rgba(255, 214, 102, 0.42);
+}
+
+.duel-btn-skill1.is-ready,
+.duel-btn-skill2.is-ready {
+  box-shadow: 0 0 12px rgba(82, 214, 255, 0.36);
+}
+
+.duel-btn-ult.is-ready {
+  box-shadow: 0 0 16px rgba(255, 216, 107, 0.58);
+}
+
+.duel-btn.is-cooldown {
+  opacity: 0.56;
+  filter: grayscale(0.45);
+  box-shadow: none;
 }
 
 .duel-btn-special::before {
@@ -4468,8 +4519,8 @@ img {
   }
 
   .duel-actions {
-    width: 148px;
-    height: 130px;
+    width: 204px;
+    height: 172px;
   }
 
   #btn-duel-parry {
@@ -4485,6 +4536,21 @@ img {
   #btn-duel-special {
     right: 64px;
     bottom: 66px;
+  }
+
+  #btn-duel-skill1 {
+    right: 136px;
+    bottom: 6px;
+  }
+
+  #btn-duel-skill2 {
+    right: 130px;
+    bottom: 64px;
+  }
+
+  #btn-duel-ult {
+    right: 66px;
+    bottom: 122px;
   }
 
   .duel-btn {

@@ -28,6 +28,21 @@ const SPECIAL_DASH_END = 0.2;
 const SPECIAL_HIT_TIMES = [0.22, 0.34, 0.46, 0.58, 0.7] as const;
 const SPECIAL_FINISHER_AT = 1.02;
 
+export const SKILL1_CD = 6.0;
+export const SKILL1_TIME = 0.56;
+const SKILL1_DASH_END = 0.24;
+const SKILL1_DELAYED_AT = 0.36;
+
+export const SKILL2_CD = 8.0;
+export const SKILL2_TIME = 0.44;
+const SKILL2_FIRE_AT = 0.16;
+
+export const ULT_CD = 22.0;
+export const ULT_TIME = 1.68;
+const ULT_BLINK_END = 0.22;
+const ULT_HIT_TIMES = [0.28, 0.44, 0.6, 0.76, 0.92] as const;
+const ULT_FINISHER_AT = 1.24;
+
 export interface ComboStep {
   windup: number;
   active: number;
@@ -50,6 +65,9 @@ export interface DuelInput {
   parry: boolean;
   dash: boolean;
   special: boolean;
+  skill1: boolean;
+  skill2: boolean;
+  ult: boolean;
 }
 
 export type AsepState =
@@ -60,6 +78,9 @@ export type AsepState =
   | 'dash'
   | 'hurt'
   | 'special'
+  | 'skill1'
+  | 'skill2'
+  | 'ult'
   | 'down';
 export type RaphaelState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
 export type RaphaelAttackKind =
@@ -69,8 +90,37 @@ export type RaphaelAttackKind =
   | 'p2_combo2'
   | 'p2_slam'
   | 'p2_lunge'
+  | 'p2_crescent'
+  | 'p2_eruption'
   | 'p3_leap'
-  | 'p3_frenzy';
+  | 'p3_frenzy'
+  | 'p3_eclipse';
+
+export interface DuelProjectile {
+  id: number;
+  owner: 'asep' | 'raphael';
+  kind: 'asep_wave' | 'raphael_crescent';
+  x: number;
+  y: number;
+  vx: number;
+  dir: number;
+  radius: number;
+  damage: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface DuelHazard {
+  id: number;
+  kind: 'dark_pillar' | 'eclipse_shockwave';
+  x: number;
+  radius: number;
+  telegraph: number;
+  maxTelegraph: number;
+  active: number;
+  damage: number;
+  hitDone: boolean;
+}
 
 export type DuelFlowEvent =
   | 'phase_break'
@@ -94,7 +144,19 @@ export type DuelFx =
   | { type: 'dash'; x: number; dir: number }
   | { type: 'windup'; lunge: boolean; leap?: boolean; kind: RaphaelAttackKind }
   | { type: 'strike'; x: number; dir: number; kind: RaphaelAttackKind }
-  | { type: 'resolve_ready' };
+  | { type: 'resolve_ready' }
+  | { type: 'skill1_dash'; fromX: number; toX: number; dir: number }
+  | { type: 'skill1_slash'; x: number; dir: number; hit: boolean; damage: number }
+  | { type: 'skill2_wave'; x: number; dir: number }
+  | { type: 'ult_start'; fromX: number; toX: number; dir: number; armorBreak: boolean }
+  | { type: 'ult_hit'; hitNum: number; x: number; dir: number; damage: number }
+  | { type: 'ult_finisher'; x: number; hitX: number; dir: number; damage: number }
+  | { type: 'projectile_parry'; x: number; dir: number }
+  | { type: 'raphael_crescent'; x: number; dir: number }
+  | { type: 'raphael_eruption'; x: number; pillarXs: number[] }
+  | { type: 'raphael_eclipse_start'; x: number }
+  | { type: 'raphael_eclipse_slash'; hitNum: number; x: number; dir: number }
+  | { type: 'raphael_eclipse_slam'; x: number };
 
 export interface AsepFighter {
   x: number;
@@ -119,6 +181,13 @@ export interface AsepFighter {
   specialTargetX: number;
   specialHitsDone: number;
   specialFinisherDone: boolean;
+  skill1Cd: number;
+  skill2Cd: number;
+  ultCd: number;
+  skillStartX: number;
+  skillTargetX: number;
+  skillHitsDone: number;
+  skillFinisherDone: boolean;
 }
 
 export interface RaphaelFighter {
@@ -134,6 +203,11 @@ export interface RaphaelFighter {
   lunge: boolean;
   leap: boolean;
   frenzy: boolean;
+  skillKind: 'none' | 'p2_crescent' | 'p2_eruption' | 'p3_eclipse';
+  crescentCd: number;
+  eruptionCd: number;
+  eclipseCd: number;
+  eclipseHitsDone: number;
   hitDone: boolean;
   staggerDur: number;
   hurtDur: number;
@@ -162,7 +236,10 @@ export class DuelSystem {
   public arenaMaxX = ARENA_MAX_X;
   public time = 0;
   public pending: DuelFlowEvent | null = null;
+  public projectiles: DuelProjectile[] = [];
+  public hazards: DuelHazard[] = [];
 
+  private nextEntityId = 1;
   private locked = false;
   private asepDamageMult = 1;
   private readonly emit: (fx: DuelFx) => void;
@@ -192,7 +269,14 @@ export class DuelSystem {
       specialStartX: x,
       specialTargetX: x,
       specialHitsDone: 0,
-      specialFinisherDone: false
+      specialFinisherDone: false,
+      skill1Cd: 0,
+      skill2Cd: 0,
+      ultCd: 0,
+      skillStartX: x,
+      skillTargetX: x,
+      skillHitsDone: 0,
+      skillFinisherDone: false
     };
   }
 
@@ -210,6 +294,11 @@ export class DuelSystem {
       lunge: false,
       leap: false,
       frenzy: false,
+      skillKind: 'none',
+      crescentCd: 2.5,
+      eruptionCd: 4.0,
+      eclipseCd: 6.5,
+      eclipseHitsDone: 0,
       hitDone: false,
       staggerDur: 0,
       hurtDur: 0.16,
@@ -228,6 +317,8 @@ export class DuelSystem {
     this.asepDamageMult = opts.asepDamageMult ?? 1;
     this.phase = opts.phase;
     this.pending = null;
+    this.projectiles = [];
+    this.hazards = [];
     this.locked = false;
     this.time = 0;
     this.raphael.thinkTimer =
@@ -242,10 +333,16 @@ export class DuelSystem {
 
   public beginPhase2(): void {
     this.phase = 2;
+    this.projectiles = [];
+    this.hazards = [];
     this.raphael.state = 'idle';
     this.raphael.t = 0;
     this.raphael.thinkTimer = 0.7;
     this.raphael.kbVx = 0;
+    this.raphael.skillKind = 'none';
+    this.raphael.crescentCd = 2.0;
+    this.raphael.eruptionCd = 3.5;
+    this.raphael.eclipseCd = 7.0;
     this.asep.state = 'idle';
     this.asep.invuln = 0.8;
     this.asep.resolve = Math.max(this.asep.resolve, 35);
@@ -254,6 +351,8 @@ export class DuelSystem {
 
   public beginPhase3(asepX: number, raphaelX: number): void {
     this.phase = 3;
+    this.projectiles = [];
+    this.hazards = [];
     this.asep.x = this.clampArenaX(asepX);
     this.asep.hp = Math.max(65, this.asep.hp);
     this.asep.resolve = 45;
@@ -273,6 +372,10 @@ export class DuelSystem {
     this.raphael.lunge = false;
     this.raphael.leap = false;
     this.raphael.frenzy = false;
+    this.raphael.skillKind = 'none';
+    this.raphael.crescentCd = 2.2;
+    this.raphael.eruptionCd = 3.2;
+    this.raphael.eclipseCd = 4.5;
     this.raphael.facing = asepX >= raphaelX ? 1 : -1;
 
     this.resumeAfterEvent();
@@ -289,6 +392,62 @@ export class DuelSystem {
       this.resolveReady &&
       (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
     );
+  }
+
+  public canSkill1(): boolean {
+    const s = this.asep.state;
+    return (
+      !this.locked &&
+      this.asep.skill1Cd <= 0 &&
+      (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
+    );
+  }
+
+  public canSkill2(): boolean {
+    const s = this.asep.state;
+    return (
+      !this.locked &&
+      this.asep.skill2Cd <= 0 &&
+      (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
+    );
+  }
+
+  public canUlt(): boolean {
+    const s = this.asep.state;
+    return (
+      !this.locked &&
+      this.asep.ultCd <= 0 &&
+      (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
+    );
+  }
+
+  public performUlt(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const fromX = a.x;
+    const dir = fromX <= r.x ? 1 : -1;
+    const targetX = this.clampArenaX(r.x - dir * 28);
+    const armorBreak = r.state === 'windup' || r.state === 'strike';
+
+    a.ultCd = ULT_CD;
+    a.state = 'ult';
+    a.t = 0;
+    a.invuln = ULT_TIME + 0.45;
+    a.facing = dir;
+    a.kbVx = 0;
+    a.skillStartX = fromX;
+    a.skillTargetX = targetX;
+    a.skillHitsDone = 0;
+    a.skillFinisherDone = false;
+
+    r.state = 'stagger';
+    r.t = 0;
+    r.kbVx = 0;
+    r.staggerDur = ULT_TIME + 0.55;
+    r.hitDone = true;
+    r.skillKind = 'none';
+
+    this.emit({ type: 'ult_start', fromX, toX: targetX, dir, armorBreak });
   }
 
   public performSpecial(): void {
@@ -330,6 +489,8 @@ export class DuelSystem {
       return;
     }
     this.updateRaphael(dt);
+    this.updateProjectiles(dt);
+    this.updateHazards(dt);
     this.separate();
   }
 
@@ -344,11 +505,20 @@ export class DuelSystem {
     const atkTimeMult = (buffed ? 1.22 : 1) * (p3Rage ? 1.14 : 1);
     a.t += a.state === 'attack' ? dt * atkTimeMult : dt;
     a.dashCd = Math.max(0, a.dashCd - dt);
+    a.skill1Cd = Math.max(0, a.skill1Cd - dt);
+    a.skill2Cd = Math.max(0, a.skill2Cd - dt);
+    a.ultCd = Math.max(0, a.ultCd - dt);
     a.invuln = Math.max(0, a.invuln - dt);
     a.buffTimer = Math.max(0, a.buffTimer - dt);
     a.moving = false;
 
-    if (a.state !== 'dash' && a.state !== 'down' && a.state !== 'special') {
+    if (
+      a.state !== 'dash' &&
+      a.state !== 'down' &&
+      a.state !== 'special' &&
+      a.state !== 'skill1' &&
+      a.state !== 'ult'
+    ) {
       a.facing = r.x >= a.x ? 1 : -1;
     }
 
@@ -362,7 +532,11 @@ export class DuelSystem {
           const speed = ASEP_SPEED * (buffed ? 1.28 : 1) * (p3Rage ? 1.14 : 1);
           a.x = this.clampArenaX(a.x + input.move * speed * dt);
         }
-        if (input.dash && a.dashCd <= 0) {
+        if (input.skill1 && a.skill1Cd <= 0) {
+          this.startSkill1();
+        } else if (input.skill2 && a.skill2Cd <= 0) {
+          this.startSkill2();
+        } else if (input.dash && a.dashCd <= 0) {
           this.startDash(input.move);
         } else if (input.parry) {
           this.startParry();
@@ -390,6 +564,14 @@ export class DuelSystem {
         }
 
         if (a.t >= activeEnd) {
+          if (input.skill1 && a.skill1Cd <= 0) {
+            this.startSkill1();
+            break;
+          }
+          if (input.skill2 && a.skill2Cd <= 0) {
+            this.startSkill2();
+            break;
+          }
           if (input.dash && a.dashCd <= 0) {
             this.startDash(input.move);
             break;
@@ -522,6 +704,116 @@ export class DuelSystem {
         break;
       }
 
+      case 'skill1': {
+        // Kilat Golok: fast iaido dash-through (i-frame) + delayed lightning slash
+        if (a.t <= SKILL1_DASH_END) {
+          const u = Math.min(1, a.t / SKILL1_DASH_END);
+          const eased = 1 - Math.pow(1 - u, 3);
+          a.x = this.clampArenaX(a.skillStartX + (a.skillTargetX - a.skillStartX) * eased);
+        }
+        if (!a.hitDone && a.t >= SKILL1_DELAYED_AT) {
+          a.hitDone = true;
+          const hit = Math.abs(r.x - a.x) <= 78;
+          const dmg = 12;
+          this.emit({ type: 'skill1_slash', x: r.x, dir: a.facing, hit, damage: dmg });
+          if (hit) {
+            this.damageRaphael(dmg, 85, false, true, a.facing);
+            this.addResolve(this.phase === 3 ? 16 : 12);
+          }
+        }
+        if (a.t >= SKILL1_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'skill2': {
+        // Gelombang Tekad: swing golok & fire mid-range crescent energy wave
+        if (!a.hitDone && a.t >= SKILL2_FIRE_AT) {
+          a.hitDone = true;
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            owner: 'asep',
+            kind: 'asep_wave',
+            x: a.x + a.facing * 20,
+            y: 196,
+            vx: a.facing * 245,
+            dir: a.facing,
+            radius: 22,
+            damage: 14,
+            life: 1.05,
+            maxLife: 1.05
+          });
+          this.emit({ type: 'skill2_wave', x: a.x + a.facing * 20, dir: a.facing });
+        }
+        if (a.t >= SKILL2_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
+      case 'ult': {
+        // Tebasan Surya Pungkasan: vanish blink -> 5-hit multi-angle omnislash -> Surya finisher
+        if (a.t <= ULT_BLINK_END) {
+          const u = Math.min(1, a.t / ULT_BLINK_END);
+          const eased = 1 - Math.pow(1 - u, 3);
+          a.x = this.clampArenaX(a.skillStartX + (a.skillTargetX - a.skillStartX) * eased);
+        } else if (!a.skillFinisherDone) {
+          const desiredX = this.clampArenaX(r.x - a.facing * 28);
+          a.x += (desiredX - a.x) * Math.min(1, dt * 20);
+        }
+
+        while (
+          a.skillHitsDone < ULT_HIT_TIMES.length &&
+          a.t >= ULT_HIT_TIMES[a.skillHitsDone]
+        ) {
+          a.skillHitsDone += 1;
+          const dmg = 5;
+          const floorHp =
+            this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
+          const applied = Math.max(0, Math.min(dmg, r.hp - floorHp));
+          if (applied > 0) {
+            r.hp -= applied;
+          }
+          r.kbVx = a.facing * 22;
+          this.emit({
+            type: 'ult_hit',
+            hitNum: a.skillHitsDone,
+            x: r.x,
+            dir: a.facing,
+            damage: applied > 0 ? applied : dmg
+          });
+        }
+
+        if (!a.skillFinisherDone && a.t >= ULT_FINISHER_AT) {
+          a.skillFinisherDone = true;
+          a.x = this.clampArenaX(a.x + a.facing * 12);
+          const finisherDmg = 20;
+          this.emit({
+            type: 'ult_finisher',
+            x: a.x,
+            hitX: r.x,
+            dir: a.facing,
+            damage: finisherDmg
+          });
+          this.damageRaphael(finisherDmg, 230, true, true, a.facing);
+          this.addResolve(18);
+          if (!this.locked) {
+            r.state = 'stagger';
+            r.t = 0;
+            r.staggerDur = 1.5;
+          }
+        }
+
+        if (a.t >= ULT_TIME) {
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
       case 'down':
         break;
     }
@@ -556,6 +848,36 @@ export class DuelSystem {
     a.invuln = Math.max(a.invuln, DASH_TIME + 0.06);
     a.evadeCounted = false;
     this.emit({ type: 'dash', x: a.x, dir: a.dashDir });
+  }
+
+  private startSkill1(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const dir = r.x >= a.x ? 1 : -1;
+    const fromX = a.x;
+    const targetX = this.clampArenaX(r.x + dir * 36);
+    a.facing = dir;
+    a.state = 'skill1';
+    a.t = 0;
+    a.step = 0;
+    a.hitDone = false;
+    a.skill1Cd = SKILL1_CD;
+    a.invuln = Math.max(a.invuln, SKILL1_DASH_END + 0.08);
+    a.skillStartX = fromX;
+    a.skillTargetX = targetX;
+    a.evadeCounted = false;
+    this.emit({ type: 'skill1_dash', fromX, toX: targetX, dir });
+  }
+
+  private startSkill2(): void {
+    const a = this.asep;
+    const r = this.raphael;
+    a.facing = r.x >= a.x ? 1 : -1;
+    a.state = 'skill2';
+    a.t = 0;
+    a.step = 0;
+    a.hitDone = false;
+    a.skill2Cd = SKILL2_CD;
   }
 
   private resolveAsepSwing(s: ComboStep): void {
@@ -637,6 +959,9 @@ export class DuelSystem {
     if (this.mode === 'skirmish') {
       return 'elite_thrust';
     }
+    if (r.skillKind !== 'none') {
+      return r.skillKind;
+    }
     if (r.leap) {
       return 'p3_leap';
     }
@@ -668,6 +993,9 @@ export class DuelSystem {
 
     r.t += dt;
     r.moving = false;
+    r.crescentCd = Math.max(0, r.crescentCd - dt);
+    r.eruptionCd = Math.max(0, r.eruptionCd - dt);
+    r.eclipseCd = Math.max(0, r.eclipseCd - dt);
     r.x = this.clampArenaX(r.x + r.kbVx * dt);
     r.kbVx *= Math.exp(-9 * dt);
 
@@ -689,7 +1017,17 @@ export class DuelSystem {
         }
 
         if (r.thinkTimer <= 0 && a.state !== 'down') {
-          if (dist <= (phase3 ? 64 : 62)) {
+          const canEclipse =
+            this.mode === 'boss' &&
+            (phase3 || (phase2 && r.hp <= 28)) &&
+            r.eclipseCd <= 0;
+          if (canEclipse && Math.random() < 0.36) {
+            this.startRaphaelSkill('p3_eclipse');
+          } else if (this.mode === 'boss' && phase2 && dist <= 74 && r.eruptionCd <= 0 && Math.random() < 0.42) {
+            this.startRaphaelSkill('p2_eruption');
+          } else if (this.mode === 'boss' && phase2 && dist >= 74 && r.crescentCd <= 0 && Math.random() < 0.56) {
+            this.startRaphaelSkill('p2_crescent');
+          } else if (dist <= (phase3 ? 64 : 62)) {
             this.startRaphaelAttack('close');
           } else if (this.mode === 'boss' && phase3 && dist >= 72 && dist <= 165) {
             this.startRaphaelAttack(Math.random() < 0.55 ? 'leap' : 'lunge');
@@ -704,7 +1042,7 @@ export class DuelSystem {
 
       case 'windup': {
         // Keep tracking the player while telegraphing (until committed).
-        if (!r.lunge && !r.leap && r.t < 0.12) {
+        if (!r.lunge && !r.leap && r.skillKind === 'none' && r.t < 0.12) {
           r.facing = dx >= 0 ? 1 : -1;
         }
         const windup = this.raphaelWindupTime();
@@ -712,12 +1050,109 @@ export class DuelSystem {
           r.state = 'strike';
           r.t = 0;
           r.hitDone = false;
+          r.eclipseHitsDone = 0;
           this.emit({ type: 'strike', x: r.x, dir: r.facing, kind: this.getRaphaelAttackKind() });
         }
         break;
       }
 
       case 'strike': {
+        if (r.skillKind === 'p2_crescent') {
+          const active = 0.22;
+          if (!r.hitDone) {
+            r.hitDone = true;
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              owner: 'raphael',
+              kind: 'raphael_crescent',
+              x: r.x + r.facing * 24,
+              y: 196,
+              vx: r.facing * 205,
+              dir: r.facing,
+              radius: 20,
+              damage: 13,
+              life: 1.45,
+              maxLife: 1.45
+            });
+            this.emit({ type: 'raphael_crescent', x: r.x + r.facing * 24, dir: r.facing });
+          }
+          if (r.t >= active) {
+            r.state = 'recover';
+            r.t = 0;
+          }
+          break;
+        }
+
+        if (r.skillKind === 'p2_eruption') {
+          const active = 0.26;
+          if (!r.hitDone) {
+            r.hitDone = true;
+            const pillarXs = [
+              this.clampArenaX(r.x - 56),
+              this.clampArenaX(r.x),
+              this.clampArenaX(r.x + 56)
+            ];
+            for (const px of pillarXs) {
+              this.hazards.push({
+                id: this.nextEntityId++,
+                kind: 'dark_pillar',
+                x: px,
+                radius: 22,
+                telegraph: 0.44,
+                maxTelegraph: 0.44,
+                active: 0.28,
+                damage: 14,
+                hitDone: false
+              });
+            }
+            this.emit({ type: 'raphael_eruption', x: r.x, pillarXs });
+          }
+          if (r.t >= active) {
+            r.state = 'recover';
+            r.t = 0;
+          }
+          break;
+        }
+
+        if (r.skillKind === 'p3_eclipse') {
+          const active = 0.96;
+          const slashTimes = [0.14, 0.38, 0.62];
+          if (r.t < 0.72) {
+            r.facing = dx >= 0 ? 1 : -1;
+            r.x = this.clampArenaX(r.x + r.facing * 95 * dt);
+          }
+          while (r.eclipseHitsDone < slashTimes.length && r.t >= slashTimes[r.eclipseHitsDone]) {
+            r.eclipseHitsDone += 1;
+            this.emit({
+              type: 'raphael_eclipse_slash',
+              hitNum: r.eclipseHitsDone,
+              x: r.x,
+              dir: r.facing
+            });
+            this.resolveRaphaelMeleeCheck(62, 10);
+          }
+          if (!r.hitDone && r.t >= 0.84) {
+            r.hitDone = true;
+            this.hazards.push({
+              id: this.nextEntityId++,
+              kind: 'eclipse_shockwave',
+              x: r.x,
+              radius: 66,
+              telegraph: 0.05,
+              maxTelegraph: 0.05,
+              active: 0.22,
+              damage: 16,
+              hitDone: false
+            });
+            this.emit({ type: 'raphael_eclipse_slam', x: r.x });
+          }
+          if (r.t >= active) {
+            r.state = 'recover';
+            r.t = 0;
+          }
+          break;
+        }
+
         const active = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
         const lungeDist = r.leap ? 115 : r.lunge ? 105 : this.mode === 'skirmish' ? 30 : 24;
         r.x = this.clampArenaX(r.x + r.facing * (lungeDist / active) * dt);
@@ -778,6 +1213,7 @@ export class DuelSystem {
     r.lunge = mode === 'lunge';
     r.leap = mode === 'leap';
     r.frenzy = false;
+    r.skillKind = 'none';
     r.hitIndex = 0;
     if (r.lunge || r.leap) {
       r.comboLen = 1;
@@ -796,10 +1232,42 @@ export class DuelSystem {
     this.emit({ type: 'windup', lunge: r.lunge, leap: r.leap, kind: this.getRaphaelAttackKind() });
   }
 
+  private startRaphaelSkill(kind: 'p2_crescent' | 'p2_eruption' | 'p3_eclipse'): void {
+    const r = this.raphael;
+    r.lunge = false;
+    r.leap = false;
+    r.frenzy = false;
+    r.skillKind = kind;
+    r.hitIndex = 0;
+    r.comboLen = 1;
+    r.eclipseHitsDone = 0;
+    if (kind === 'p2_crescent') {
+      r.crescentCd = this.phase === 3 ? 4.8 : 6.0;
+    } else if (kind === 'p2_eruption') {
+      r.eruptionCd = this.phase === 3 ? 6.8 : 8.5;
+    } else {
+      r.eclipseCd = 14.0;
+      this.emit({ type: 'raphael_eclipse_start', x: r.x });
+    }
+    r.state = 'windup';
+    r.t = 0;
+    r.hitDone = false;
+    this.emit({ type: 'windup', lunge: false, leap: false, kind });
+  }
+
   public raphaelWindupTime(): number {
     const r = this.raphael;
     if (this.mode === 'skirmish') {
       return 0.65;
+    }
+    if (r.skillKind === 'p3_eclipse') {
+      return 0.85;
+    }
+    if (r.skillKind === 'p2_eruption') {
+      return 0.56;
+    }
+    if (r.skillKind === 'p2_crescent') {
+      return 0.48;
     }
     if (r.leap) {
       return 0.44;
@@ -820,6 +1288,15 @@ export class DuelSystem {
     const r = this.raphael;
     if (this.mode === 'skirmish') {
       return 0.8;
+    }
+    if (r.skillKind === 'p3_eclipse') {
+      return 0.78;
+    }
+    if (r.skillKind === 'p2_eruption') {
+      return 0.62;
+    }
+    if (r.skillKind === 'p2_crescent') {
+      return 0.55;
     }
     if (r.leap) {
       return 0.56;
@@ -881,8 +1358,8 @@ export class DuelSystem {
       return;
     }
 
-    if (a.state === 'dash' || a.state === 'special' || a.state === 'riposte' || a.invuln > 0) {
-      if (a.state === 'dash' && !a.evadeCounted) {
+    if (a.state === 'dash' || a.state === 'special' || a.state === 'skill1' || a.state === 'ult' || a.state === 'riposte' || a.invuln > 0) {
+      if ((a.state === 'dash' || a.state === 'skill1') && !a.evadeCounted) {
         a.evadeCounted = true;
         this.addResolve(6);
         this.emit({ type: 'evade', x: a.x, dir: a.dashDir });
@@ -892,6 +1369,96 @@ export class DuelSystem {
 
     r.hitDone = true;
     this.damageAsep(this.raphaelStrikeDamage());
+  }
+
+  private resolveRaphaelMeleeCheck(reach: number, damage: number): void {
+    const a = this.asep;
+    const r = this.raphael;
+    const dist = (a.x - r.x) * r.facing;
+    if (dist < -16 || dist > reach || a.state === 'down') {
+      return;
+    }
+    if (a.state === 'parry' && a.t <= PARRY_ACTIVE) {
+      this.onPerfectParry();
+      return;
+    }
+    if (a.state === 'dash' || a.state === 'special' || a.state === 'skill1' || a.state === 'ult' || a.state === 'riposte' || a.invuln > 0) {
+      return;
+    }
+    this.damageAsep(damage);
+  }
+
+  private updateProjectiles(dt: number): void {
+    const a = this.asep;
+    const r = this.raphael;
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.x += p.vx * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.x < this.arenaMinX - 40 || p.x > this.arenaMaxX + 40) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+
+      if (p.owner === 'asep') {
+        if (Math.abs(p.x - r.x) <= p.radius + 14) {
+          this.damageRaphael(p.damage, 120, false, true, p.dir);
+          this.addResolve(this.phase === 3 ? 14 : 10);
+          this.projectiles.splice(i, 1);
+        }
+      } else if (a.state !== 'down' && Math.abs(p.x - a.x) <= p.radius + 10) {
+        if (a.state === 'parry' && a.t <= PARRY_ACTIVE) {
+          this.emit({ type: 'projectile_parry', x: p.x, dir: p.dir });
+          this.addResolve(18);
+          a.invuln = Math.max(a.invuln, 0.28);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+        if (a.state === 'dash' || a.state === 'special' || a.state === 'skill1' || a.state === 'ult' || a.state === 'riposte' || a.invuln > 0) {
+          if ((a.state === 'dash' || a.state === 'skill1') && !a.evadeCounted) {
+            a.evadeCounted = true;
+            this.addResolve(6);
+            this.emit({ type: 'evade', x: a.x, dir: a.dashDir });
+          }
+          continue;
+        }
+        this.damageAsep(p.damage);
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private updateHazards(dt: number): void {
+    const a = this.asep;
+    for (let i = this.hazards.length - 1; i >= 0; i--) {
+      const h = this.hazards[i];
+      if (h.telegraph > 0) {
+        h.telegraph = Math.max(0, h.telegraph - dt);
+        continue;
+      }
+      h.active -= dt;
+      if (!h.hitDone && a.state !== 'down' && Math.abs(a.x - h.x) <= h.radius) {
+        if (a.state === 'parry' && a.t <= PARRY_ACTIVE) {
+          h.hitDone = true;
+          this.emit({ type: 'projectile_parry', x: a.x, dir: a.facing });
+          this.addResolve(15);
+          a.invuln = Math.max(a.invuln, 0.25);
+        } else if (
+          a.state !== 'dash' &&
+          a.state !== 'special' &&
+          a.state !== 'skill1' &&
+          a.state !== 'ult' &&
+          a.state !== 'riposte' &&
+          a.invuln <= 0
+        ) {
+          h.hitDone = true;
+          this.damageAsep(h.damage);
+        }
+      }
+      if (h.active <= 0) {
+        this.hazards.splice(i, 1);
+      }
+    }
   }
 
   private onPerfectParry(): void {
@@ -945,7 +1512,7 @@ export class DuelSystem {
     const a = this.asep;
     const r = this.raphael;
     const gap = Math.abs(a.x - r.x);
-    if (gap < 14 && a.state !== 'dash') {
+    if (gap < 14 && a.state !== 'dash' && a.state !== 'skill1' && a.state !== 'ult') {
       const push = (14 - gap) / 2;
       const dir = a.x >= r.x ? 1 : -1;
       a.x = this.clampArenaX(a.x + dir * push);

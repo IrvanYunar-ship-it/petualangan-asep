@@ -28,7 +28,10 @@ import {
   RAPHAEL_P3_MAX_HP,
   RAPHAEL_PHASE_BREAK_HP,
   RESOLVE_MAX,
-  RIPOSTE_TIME
+  RIPOSTE_TIME,
+  SKILL1_TIME,
+  SKILL2_TIME,
+  ULT_TIME
 } from './DuelSystem';
 import {
   CreatorCrawlBlock,
@@ -72,6 +75,9 @@ export interface DuelHudElements {
   acceptButton: HTMLButtonElement;
   specialButton: HTMLButtonElement;
   parryButton: HTMLButtonElement;
+  skill1Button: HTMLButtonElement;
+  skill2Button: HTMLButtonElement;
+  ultButton: HTMLButtonElement;
 }
 
 export interface CutInElements {
@@ -120,6 +126,7 @@ type BattlePhase =
   | 'fight_banner'
   | 'fight'
   | 'cutin_special'
+  | 'cutin_ult'
   | 'cutin_helm'
   | 'unmask_act'
   | 'unmask_dialogue'
@@ -391,7 +398,7 @@ export class BattleController {
   private crawlSpeedUpPointer = false;
 
   // Presses that arrive during hit-stop or mid-animation are kept for 150ms so inputs never feel dropped.
-  private readonly buffered = { attack: 0, parry: 0, dash: 0, special: 0 };
+  private readonly buffered = { attack: 0, parry: 0, dash: 0, special: 0, skill1: 0, skill2: 0, ult: 0 };
 
   private lastAsepHp = -1;
   private lastRaphaelHp = -1;
@@ -399,6 +406,10 @@ export class BattleController {
   private lastResolveReady = false;
   private lastPhaseLabel = '';
   private lastParryAlert = false;
+  private lastSkill1Sec = -1;
+  private lastSkill2Sec = -1;
+  private lastUltSec = -1;
+  private skillVfxAccum = 0;
 
   private asepActor!: CutsceneActor;
   private raphaelActor!: CutsceneActor;
@@ -1119,6 +1130,15 @@ export class BattleController {
         break;
       }
 
+      case 'cutin_ult': {
+        this.phaseTimer += dt;
+        if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
+          this.hideCutIn();
+          this.executeUlt();
+        }
+        break;
+      }
+
       case 'cutin_helm': {
         this.phaseTimer += dt;
         if (this.phaseTimer >= CUTIN_HELM_TIME) {
@@ -1434,6 +1454,15 @@ export class BattleController {
     if (input.specialPressed) {
       this.buffered.special = INPUT_BUFFER_WINDOW;
     }
+    if (input.skill1Pressed) {
+      this.buffered.skill1 = INPUT_BUFFER_WINDOW;
+    }
+    if (input.skill2Pressed) {
+      this.buffered.skill2 = INPUT_BUFFER_WINDOW;
+    }
+    if (input.ultPressed) {
+      this.buffered.ult = INPUT_BUFFER_WINDOW;
+    }
   }
 
   private decayBuffers(dt: number): void {
@@ -1441,6 +1470,9 @@ export class BattleController {
     this.buffered.parry = Math.max(0, this.buffered.parry - dt);
     this.buffered.dash = Math.max(0, this.buffered.dash - dt);
     this.buffered.special = Math.max(0, this.buffered.special - dt);
+    this.buffered.skill1 = Math.max(0, this.buffered.skill1 - dt);
+    this.buffered.skill2 = Math.max(0, this.buffered.skill2 - dt);
+    this.buffered.ult = Math.max(0, this.buffered.ult - dt);
   }
 
   private clearBuffered(): void {
@@ -1448,6 +1480,9 @@ export class BattleController {
     this.buffered.parry = 0;
     this.buffered.dash = 0;
     this.buffered.special = 0;
+    this.buffered.skill1 = 0;
+    this.buffered.skill2 = 0;
+    this.buffered.ult = 0;
   }
 
   // ------------------------------------------------------------------ duel flow
@@ -1880,8 +1915,35 @@ export class BattleController {
       attack: this.buffered.attack > 0,
       parry: this.buffered.parry > 0,
       dash: this.buffered.dash > 0,
-      special: this.buffered.special > 0
+      special: this.buffered.special > 0,
+      skill1: this.buffered.skill1 > 0,
+      skill2: this.buffered.skill2 > 0,
+      ult: this.buffered.ult > 0
     };
+
+    if (duelInput.ult) {
+      if (this.duel.canUlt()) {
+        this.buffered.ult = 0;
+        this.startUltCutIn();
+        return;
+      }
+      if (this.duel.asep.ultCd > 0 && input.ultPressed) {
+        this.buffered.ult = 0;
+        this.audio.playUiClick();
+        this.pushText(this.duel.asep.x, 158, `SURYA ${Math.ceil(this.duel.asep.ultCd)}s`, '#ffd875', 8);
+      }
+    }
+
+    if (input.skill1Pressed && this.duel.asep.skill1Cd > 0) {
+      this.buffered.skill1 = 0;
+      this.audio.playUiClick();
+      this.pushText(this.duel.asep.x, 158, `KILAT ${Math.ceil(this.duel.asep.skill1Cd)}s`, '#7ec4ff', 8);
+    }
+    if (input.skill2Pressed && this.duel.asep.skill2Cd > 0) {
+      this.buffered.skill2 = 0;
+      this.audio.playUiClick();
+      this.pushText(this.duel.asep.x, 158, `GELOMBANG ${Math.ceil(this.duel.asep.skill2Cd)}s`, '#7ec4ff', 8);
+    }
 
     if (duelInput.special) {
       if (this.duel.canSpecial()) {
@@ -1913,6 +1975,12 @@ export class BattleController {
     }
     if (this.duel.asep.state === 'dash' && prevState !== 'dash') {
       this.buffered.dash = 0;
+    }
+    if (this.duel.asep.state === 'skill1' && prevState !== 'skill1') {
+      this.buffered.skill1 = 0;
+    }
+    if (this.duel.asep.state === 'skill2' && prevState !== 'skill2') {
+      this.buffered.skill2 = 0;
     }
 
     // Phase 3 semi-scripted 1 HP survival heartbeat & crimson vignette
@@ -2056,6 +2124,37 @@ export class BattleController {
     this.vfx.spotlightAlpha = 0.52;
     this.vfx.spotlightX = this.duel.raphael.x;
     this.camera.pulseZoom(1.1, 1.15);
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private startUltCutIn(): void {
+    this.phase = 'cutin_ult';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    this.vfx.speedlinesAlpha = 0.9;
+    this.vfx.flashAlpha = 0.8;
+    this.vfx.flashColor = '#ffd875';
+    this.audio.playCutInDrop();
+    this.audio.playQteSuccess();
+    this.audio.playSwordClash();
+    this.showCutIn({
+      cg: 'cutin_tekad',
+      title: 'TEBASAN SURYA PUNGKASAN',
+      shout: 'KILAT SURYA MEMBELAH GELAP!!',
+      side: 'left',
+      theme: 'azure'
+    });
+  }
+
+  private executeUlt(): void {
+    this.duel.performUlt();
+    this.phase = 'fight';
+    this.setHudVisible(true);
+    this.vfx.speedlinesAlpha = 0.65;
+    this.vfx.spotlightAlpha = 0.68;
+    this.vfx.spotlightX = this.duel.raphael.x;
+    this.camera.pulseZoom(1.14, 1.35);
     this.syncActors();
     this.updateHud();
   }
@@ -2619,6 +2718,47 @@ export class BattleController {
         ac.flashColor = frame === 8 ? '#fff3c4' : '#9ec8ff';
         break;
       }
+      case 'skill1': {
+        const p = Math.min(0.999, a.t / SKILL1_TIME);
+        const frame = Math.floor(p * 10);
+        ac.anim = { sheet: 'asep_skill_kilat', frame, frameWidth: 64, frameHeight: 64 };
+        ac.alpha = a.t >= 0.08 && a.t <= 0.24 ? 0.65 : 1;
+        ac.flash = a.t >= 0.34 && a.t <= 0.44 ? 0.35 : 0.12;
+        ac.flashColor = a.t >= 0.34 ? '#ffd875' : '#7ec4ff';
+        break;
+      }
+      case 'skill2': {
+        const p = Math.min(0.999, a.t / SKILL2_TIME);
+        const frame = Math.floor(p * 8);
+        ac.anim = { sheet: 'asep_skill_wave', frame, frameWidth: 64, frameHeight: 64 };
+        ac.shiftX = frame >= 2 && frame <= 4 ? 4 : 0;
+        ac.flash = frame === 2 || frame === 3 ? 0.28 : 0;
+        ac.flashColor = '#7ec4ff';
+        break;
+      }
+      case 'ult': {
+        const p = Math.min(0.999, a.t / ULT_TIME);
+        let frame = 0;
+        if (a.t < 0.12) {
+          frame = Math.floor((a.t / 0.12) * 2);
+        } else if (a.t < 0.24) {
+          frame = 2 + Math.floor(((a.t - 0.12) / 0.12) * 2);
+        } else if (a.t < 1.02) {
+          frame = 4 + Math.min(4, Math.floor(((a.t - 0.24) / 0.78) * 5));
+        } else if (a.t < 1.22) {
+          frame = 9;
+        } else if (a.t < 1.44) {
+          frame = a.t < 1.34 ? 10 : 11;
+        } else {
+          frame = p < 0.93 ? 12 : 13;
+        }
+        ac.anim = { sheet: 'asep_ult_surya', frame, frameWidth: 64, frameHeight: 64 };
+        ac.hidden = a.t > 0.12 && a.t < 0.22;
+        ac.shiftX = frame === 10 ? 5 : frame >= 4 && frame <= 8 ? 3 : 0;
+        ac.flash = frame === 10 ? 0.45 : frame >= 4 && frame <= 8 ? 0.18 : 0;
+        ac.flashColor = frame === 10 ? '#fff7d6' : '#7ec4ff';
+        break;
+      }
       case 'down': {
         const p = Math.min(0.999, a.t / 0.6);
         ac.anim = { sheet: 'asep_down', frame: Math.min(4, Math.floor(p * 5)), frameWidth: 64, frameHeight: 64 };
@@ -2729,6 +2869,14 @@ export class BattleController {
         } else if (attackKind === 'p3_frenzy') {
           const wFrame = r.hitIndex === 0 ? 0 : r.hitIndex === 1 ? 3 : 6;
           rc.anim = { sheet: 'raphael_p3_frenzy', frame: wFrame, frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p2_crescent') {
+          rc.anim = { sheet: 'raphael_skill_crescent', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p2_eruption') {
+          rc.anim = { sheet: 'raphael_skill_eruption', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p3_eclipse') {
+          rc.anim = { sheet: 'raphael_ult_eclipse', frame: Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+          rc.alert = true;
+          rc.darkAura = true;
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
@@ -2756,7 +2904,18 @@ export class BattleController {
       }
 
       case 'strike': {
-        const activeDur = r.leap ? 0.18 : r.lunge ? 0.16 : 0.12;
+        const activeDur =
+          attackKind === 'p3_eclipse'
+            ? 0.96
+            : attackKind === 'p2_eruption'
+              ? 0.26
+              : attackKind === 'p2_crescent'
+                ? 0.22
+                : r.leap
+                  ? 0.18
+                  : r.lunge
+                    ? 0.16
+                    : 0.12;
         const p = Math.min(0.999, r.t / activeDur);
         if (attackKind === 'p3_leap') {
           rc.anim = { sheet: 'raphael_p3_leap', frame: 3 + Math.floor(p * 5), frameWidth: 80, frameHeight: 64 };
@@ -2765,6 +2924,16 @@ export class BattleController {
           const base = r.hitIndex === 0 ? 1 : r.hitIndex === 1 ? 4 : 7;
           rc.anim = { sheet: 'raphael_p3_frenzy', frame: base + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4;
+        } else if (attackKind === 'p2_crescent') {
+          rc.anim = { sheet: 'raphael_skill_crescent', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 4;
+        } else if (attackKind === 'p2_eruption') {
+          rc.anim = { sheet: 'raphael_skill_eruption', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 2;
+        } else if (attackKind === 'p3_eclipse') {
+          rc.anim = { sheet: 'raphael_ult_eclipse', frame: 4 + Math.min(8, Math.floor(p * 9)), frameWidth: 80, frameHeight: 64 };
+          rc.shiftX = 5;
+          rc.darkAura = true;
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
@@ -2794,6 +2963,14 @@ export class BattleController {
         } else if (attackKind === 'p3_frenzy') {
           const rFrame = r.hitIndex === 0 ? 3 : r.hitIndex === 1 ? 6 : 9 + Math.floor(Math.min(0.999, r.t / recDur) * 3);
           rc.anim = { sheet: 'raphael_p3_frenzy', frame: Math.min(11, rFrame), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p2_crescent') {
+          const p = Math.min(0.999, r.t / recDur);
+          rc.anim = { sheet: 'raphael_skill_crescent', frame: 6 + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p2_eruption') {
+          const p = Math.min(0.999, r.t / recDur);
+          rc.anim = { sheet: 'raphael_skill_eruption', frame: 6 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+        } else if (attackKind === 'p3_eclipse') {
+          rc.anim = { sheet: 'raphael_ult_eclipse', frame: 13, frameWidth: 80, frameHeight: 64 };
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
@@ -2875,21 +3052,57 @@ export class BattleController {
       }
     }
 
-    // Afterimages on Asep Dash, Amarah Pengawal, Tekad Membara, and Raphael Crimson Thrust
+    // Afterimages on Asep Dash, Amarah Pengawal, Kilat Golok, Surya Ult, Tekad Membara, and Raphael Thrust/Eclipse
     this.afterimageAccum += dt;
     if (this.afterimageAccum >= 0.032) {
       if (a.state === 'dash') {
         this.afterimageAccum = 0;
         this.spawnAfterimage(this.asepActor, a.buffTimer > 0 ? '#ffd875' : '#5e7fd4', 0.52, 0.18);
+      } else if (a.state === 'skill1') {
+        this.afterimageAccum = 0;
+        const tint = a.t > 0.16 ? '#ffd875' : '#52d6ff';
+        this.spawnAfterimage(this.asepActor, tint, 0.68, 0.24);
+      } else if (a.state === 'ult') {
+        this.afterimageAccum = 0;
+        const tint = a.t > 0.95 ? '#ffd875' : '#64d2ff';
+        this.spawnAfterimage(this.asepActor, tint, 0.65, 0.24);
       } else if (a.state === 'special') {
         this.afterimageAccum = 0;
         this.spawnAfterimage(this.asepActor, a.t > 0.95 ? '#ffd875' : '#5e9cff', 0.58, 0.22);
       } else if (a.buffTimer > 0 && (a.moving || a.state === 'attack')) {
         this.afterimageAccum = 0;
         this.spawnAfterimage(this.asepActor, '#6cb4ff', 0.32, 0.14);
-      } else if (r.state === 'strike' && (r.lunge || r.leap)) {
+      } else if (r.state === 'strike' && (r.lunge || r.leap || r.skillKind === 'p3_eclipse')) {
         this.afterimageAccum = 0;
         this.spawnAfterimage(this.raphaelActor, '#9e1124', 0.58, 0.22);
+      }
+    }
+
+    // Projectile & hazard canvas VFX sync (rendered via existing PixelRenderer VFX arrays)
+    this.skillVfxAccum += dt;
+    if (this.skillVfxAccum >= 0.045) {
+      this.skillVfxAccum = 0;
+      for (const proj of this.duel.projectiles) {
+        if (proj.kind === 'asep_wave') {
+          this.spawnArcSlash(proj.x, proj.y, 16, 22, -1.25, 1.25, '#52d6ff', '#fff7d6', 6, proj.dir, 0.09);
+          this.spawnSparks(proj.x - proj.dir * 8, proj.y, '#ffd875', 2);
+        } else {
+          this.spawnArcSlash(proj.x, proj.y, 16, 20, -1.25, 1.25, '#b81024', '#ffd6db', 6.5, proj.dir, 0.09);
+          this.spawnSparks(proj.x - proj.dir * 8, proj.y, '#ff4d5a', 2);
+        }
+      }
+      for (const haz of this.duel.hazards) {
+        if (haz.kind === 'dark_pillar') {
+          if (haz.telegraph > 0) {
+            this.spawnRing(haz.x, 220, 4, haz.radius, '#ff4d5a', 1.6, 0.1);
+            this.spawnSparks(haz.x, 218, '#ff4d5a', 2);
+          } else {
+            this.spawnSlash(haz.x - 5, 220, haz.x - 5, 128, '#260912', 7);
+            this.spawnSlash(haz.x, 220, haz.x, 122, '#c9182b', 5);
+            this.spawnSlash(haz.x + 5, 220, haz.x + 5, 134, '#ff9aa2', 2);
+            this.spawnSparks(haz.x, 180, '#ff4d5a', 3);
+          }
+        }
       }
     }
 
@@ -3106,6 +3319,7 @@ export class BattleController {
       this.phase === 'phase2_banner' ||
       this.phase === 'phase3_banner' ||
       this.phase === 'cutin_special' ||
+      this.phase === 'cutin_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'defeat_panel' ||
       this.phase === 'ending_b_finisher_prompt';
@@ -3366,6 +3580,156 @@ export class BattleController {
         this.audio.playQteSuccess();
         this.popBanner('JURUS SIAP! [U]', 'gold');
         break;
+
+      case 'skill1_dash': {
+        this.audio.playDashWhoosh();
+        this.audio.playSlash(2);
+        this.spawnDust(fx.fromX, 220, -fx.dir, 8, '#9ec8ff');
+        this.spawnSlash(fx.fromX, 196, fx.toX, 194, '#52d6ff', 4);
+        this.spawnSlash(fx.fromX, 198, fx.toX, 196, '#ffd875', 2);
+        this.camera.kick(fx.dir * 4, 0);
+        break;
+      }
+
+      case 'skill1_slash': {
+        this.audio.playSlash(3);
+        if (fx.hit) {
+          this.audio.playSwordClash();
+          this.vfx.impactFlashFrames = Math.max(this.vfx.impactFlashFrames, 1);
+          this.vfx.impactFlashColor = '#fff7e0';
+        }
+        this.spawnSlash(fx.x - 24, 174, fx.x + 24, 212, '#52d6ff', 4);
+        this.spawnSlash(fx.x + 22, 176, fx.x - 22, 210, '#ffd875', 3);
+        this.spawnDirectionalSparks(fx.x, 194, fx.dir, '#ffd875', fx.hit ? 22 : 10);
+        this.spawnRing(fx.x, 194, 4, 34, '#7ec4ff', 2.5, 0.22);
+        this.camera.shake(fx.hit ? 5 : 2.5, 0.2);
+        break;
+      }
+
+      case 'skill2_wave': {
+        this.audio.playSlash(3);
+        this.spawnArcSlash(fx.x, 194, 34, 26, -1.2, 1.0, '#52d6ff', '#fff7d6', 7, fx.dir, 0.22);
+        this.spawnDust(fx.x - fx.dir * 12, 220, -fx.dir, 6, '#cfd8ff');
+        this.camera.kick(fx.dir * 3, 0);
+        break;
+      }
+
+      case 'ult_start': {
+        this.audio.playDashWhoosh();
+        this.audio.playSlash(3);
+        this.spawnDust(fx.fromX, 220, -fx.dir, 10, '#ffd875');
+        this.spawnSlash(fx.fromX, 194, fx.toX, 194, '#ffd875', 4);
+        if (fx.armorBreak) {
+          this.audio.playHelmetClang();
+          this.pushText(fx.toX, 148, 'ARMOR BREAK!', '#ffd875', 11);
+        }
+        break;
+      }
+
+      case 'ult_hit': {
+        const { hitNum, x, dir, damage } = fx;
+        this.audio.playSlash((hitNum % 3) + 1);
+        this.audio.playSwordClash();
+        const isGold = hitNum % 2 === 1;
+        const color = isGold ? '#ffd875' : '#52d6ff';
+        const ox = ((hitNum * 17) % 32) - 16;
+        const oy = 178 + ((hitNum * 11) % 24);
+        this.spawnSlash(x - 28 + ox, oy - 18, x + 28 + ox, oy + 18, color, 4);
+        this.spawnSlash(x + 24 + ox, oy - 16, x - 24 + ox, oy + 16, '#ffffff', 2);
+        this.spawnDirectionalSparks(x, 192, dir, color, 14);
+        this.pushText(x + ox, 158 - hitNum * 3, `-${damage}`, color, 10);
+        this.hitStopTimer = 0.032;
+        this.camera.kick(dir * 3, hitNum % 2 === 0 ? -1.5 : 1.5);
+        this.camera.shake(4, 0.14);
+        if (hitNum === 5) {
+          this.vfx.sakugaInvertFrames = 2;
+        }
+        break;
+      }
+
+      case 'ult_finisher': {
+        const { x, hitX, dir, damage } = fx;
+        this.audio.playMutualKillImpact();
+        this.audio.playHeavyImpact();
+        this.spawnArcSlash(hitX - dir * 4, 190, 56, 36, -1.6, 0.95, '#ffd875', '#ffffff', 12, dir, 0.38);
+        this.spawnArcSlash(hitX, 190, 46, 28, -1.4, 0.85, '#52d6ff', '#ffffff', 7, dir, 0.32);
+        this.spawnDirectionalSparks(hitX, 192, dir, '#ffd875', 52);
+        this.spawnDust(hitX, 220, dir, 14, '#f0e4d0');
+        this.spawnDust(x, 220, -dir, 6, '#cfd8ff');
+        this.spawnRing(hitX, 192, 8, 68, '#fff3c4', 4.5, 0.38);
+        this.spawnGroundCrack(hitX, 221, 64, '#ffd875', 2.8);
+        this.pushText(hitX, 148, `-${damage}!!`, '#ffe08a', 14);
+        this.vfx.sakugaInvertFrames = 3;
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#fff7e0';
+        this.vfx.flashAlpha = 0.92;
+        this.vfx.flashColor = '#fff7d6';
+        this.hitStopTimer = 0.22;
+        this.camera.pulseZoom(1.16, 0.34);
+        this.camera.kick(dir * 11, 3);
+        this.camera.shake(10, 0.48);
+        break;
+      }
+
+      case 'projectile_parry': {
+        this.audio.playParryDeflect();
+        this.spawnSparks(fx.x, 192, '#ffe9a8', 22);
+        this.spawnRing(fx.x, 192, 4, 34, '#fff7d6', 2.5, 0.24);
+        this.pushText(fx.x, 158, 'TANGKIS!', '#ffe08a', 11);
+        this.vfx.impactFlashFrames = 1;
+        this.vfx.impactFlashColor = '#fff7e0';
+        this.hitStopTimer = Math.max(this.hitStopTimer, 0.08);
+        break;
+      }
+
+      case 'raphael_crescent': {
+        this.audio.playSlash(2);
+        this.spawnArcSlash(fx.x, 194, 32, 24, -1.2, 1.0, '#b81024', '#ffd6db', 7, fx.dir, 0.22);
+        this.spawnDust(fx.x, 220, -fx.dir, 6, '#6e1e29');
+        this.camera.kick(fx.dir * 3, 0);
+        break;
+      }
+
+      case 'raphael_eruption': {
+        this.audio.playHeavyImpact();
+        this.spawnRing(fx.x, 220, 6, 48, '#d92638', 3, 0.28);
+        for (const px of fx.pillarXs) {
+          this.spawnGroundCrack(px, 221, 34, '#ff3b4a', 1.9);
+          this.spawnDust(px, 220, 0, 5, '#7a2c36');
+        }
+        this.camera.shake(6, 0.28);
+        break;
+      }
+
+      case 'raphael_eclipse_start': {
+        this.audio.playTelegraphGlint(true);
+        this.audio.playQtePrompt();
+        this.popBanner('PERINGATAN: GERHANA DARAH!', 'big');
+        this.spawnRing(fx.x, 192, 8, 56, '#ff3b4a', 3, 0.36);
+        break;
+      }
+
+      case 'raphael_eclipse_slash': {
+        this.audio.playSlash(fx.hitNum);
+        this.spawnArcSlash(fx.x + fx.dir * 16, 192, 48, 28, -1.4, 1.0, '#9e0b1c', '#ffd6db', 9, fx.dir, 0.22);
+        this.spawnDirectionalSparks(fx.x + fx.dir * 22, 192, fx.dir, '#ff4d5a', 14);
+        this.camera.kick(fx.dir * 4, 0);
+        this.camera.shake(4.5, 0.16);
+        break;
+      }
+
+      case 'raphael_eclipse_slam': {
+        this.audio.playMutualKillImpact();
+        this.audio.playHeavyImpact();
+        this.spawnRing(fx.x, 212, 10, 74, '#ff2b40', 4.5, 0.36);
+        this.spawnGroundCrack(fx.x, 221, 76, '#ff2b40', 2.8);
+        this.spawnDust(fx.x, 220, 0, 14, '#7a2c36');
+        this.vfx.sakugaInvertFrames = 2;
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ff7380';
+        this.camera.shake(9, 0.4);
+        break;
+      }
     }
   }
 
@@ -3382,6 +3746,9 @@ export class BattleController {
     this.lastResolveReady = false;
     this.lastPhaseLabel = '';
     this.lastParryAlert = false;
+    this.lastSkill1Sec = -1;
+    this.lastSkill2Sec = -1;
+    this.lastUltSec = -1;
   }
 
   private updateHud(): void {
@@ -3447,6 +3814,39 @@ export class BattleController {
         'is-telegraph-crimson',
         parryAlert && this.duelMode === 'boss' && this.duel.phase >= 2
       );
+    }
+
+    const s1Sec = a.skill1Cd > 0 ? Math.ceil(a.skill1Cd) : 0;
+    if (s1Sec !== this.lastSkill1Sec) {
+      this.lastSkill1Sec = s1Sec;
+      hud.skill1Button.classList.toggle('is-cooldown', s1Sec > 0);
+      hud.skill1Button.classList.toggle('is-ready', s1Sec === 0);
+      const labelEl = hud.skill1Button.querySelector('.duel-btn-label');
+      if (labelEl) {
+        labelEl.textContent = s1Sec > 0 ? `${s1Sec}s` : 'KILAT [Q]';
+      }
+    }
+
+    const s2Sec = a.skill2Cd > 0 ? Math.ceil(a.skill2Cd) : 0;
+    if (s2Sec !== this.lastSkill2Sec) {
+      this.lastSkill2Sec = s2Sec;
+      hud.skill2Button.classList.toggle('is-cooldown', s2Sec > 0);
+      hud.skill2Button.classList.toggle('is-ready', s2Sec === 0);
+      const labelEl = hud.skill2Button.querySelector('.duel-btn-label');
+      if (labelEl) {
+        labelEl.textContent = s2Sec > 0 ? `${s2Sec}s` : 'GELOMBANG [R]';
+      }
+    }
+
+    const ultSec = a.ultCd > 0 ? Math.ceil(a.ultCd) : 0;
+    if (ultSec !== this.lastUltSec) {
+      this.lastUltSec = ultSec;
+      hud.ultButton.classList.toggle('is-cooldown', ultSec > 0);
+      hud.ultButton.classList.toggle('is-ready', ultSec === 0);
+      const labelEl = hud.ultButton.querySelector('.duel-btn-label');
+      if (labelEl) {
+        labelEl.textContent = ultSec > 0 ? `${ultSec}s` : 'SURYA [F]';
+      }
     }
   }
 
@@ -6644,6 +7044,7 @@ export class BattleController {
       this.phase === 'draw_sword' ||
       this.phase === 'intro_dialogue' ||
       this.phase === 'cutin_special' ||
+      this.phase === 'cutin_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'unmask_act' ||
       this.phase === 'unmask_dialogue' ||

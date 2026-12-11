@@ -1,4 +1,4 @@
-﻿import { InputState } from '../types';
+import { InputState } from '../types';
 
 export interface InputElements {
   leftButton: HTMLButtonElement;
@@ -11,6 +11,9 @@ export interface InputElements {
   duelParryButton?: HTMLButtonElement;
   duelDashButton?: HTMLButtonElement;
   duelSpecialButton?: HTMLButtonElement;
+  duelSkill1Button?: HTMLButtonElement;
+  duelSkill2Button?: HTMLButtonElement;
+  duelUltButton?: HTMLButtonElement;
 }
 
 export class InputManager {
@@ -28,7 +31,10 @@ export class InputManager {
     attackPressed: false,
     parryPressed: false,
     dashPressed: false,
-    specialPressed: false
+    specialPressed: false,
+    skill1Pressed: false,
+    skill2Pressed: false,
+    ultPressed: false
   };
 
   constructor(elements: InputElements) {
@@ -49,6 +55,9 @@ export class InputManager {
     this._state.parryPressed = false;
     this._state.dashPressed = false;
     this._state.specialPressed = false;
+    this._state.skill1Pressed = false;
+    this._state.skill2Pressed = false;
+    this._state.ultPressed = false;
   }
 
   public setActionAvailable(available: boolean): void {
@@ -98,6 +107,9 @@ export class InputManager {
     this.bindDuelButton(this.elements.duelParryButton, 'parryPressed');
     this.bindDuelButton(this.elements.duelDashButton, 'dashPressed');
     this.bindDuelButton(this.elements.duelSpecialButton, 'specialPressed');
+    this.bindDuelButton(this.elements.duelSkill1Button, 'skill1Pressed');
+    this.bindDuelButton(this.elements.duelSkill2Button, 'skill2Pressed');
+    this.bindDuelButton(this.elements.duelUltButton, 'ultPressed');
   }
 
   private bindDpad(container: HTMLElement): void {
@@ -155,7 +167,14 @@ export class InputManager {
 
   private bindDuelButton(
     button: HTMLButtonElement | undefined,
-    flag: 'attackPressed' | 'parryPressed' | 'dashPressed' | 'specialPressed'
+    flag:
+      | 'attackPressed'
+      | 'parryPressed'
+      | 'dashPressed'
+      | 'specialPressed'
+      | 'skill1Pressed'
+      | 'skill2Pressed'
+      | 'ultPressed'
   ): void {
     if (!button) {
       return;
@@ -185,6 +204,12 @@ export class InputManager {
       this._state.dashPressed = true;
     } else if (code === 'KeyU' || code === 'KeyE') {
       this._state.specialPressed = true;
+    } else if (code === 'KeyQ') {
+      this._state.skill1Pressed = true;
+    } else if (code === 'KeyR') {
+      this._state.skill2Pressed = true;
+    } else if (code === 'KeyF') {
+      this._state.ultPressed = true;
     }
   }
 
@@ -269,6 +294,9 @@ export class InputManager {
       this.elements.duelParryButton?.classList.remove('is-pressed');
       this.elements.duelDashButton?.classList.remove('is-pressed');
       this.elements.duelSpecialButton?.classList.remove('is-pressed');
+      this.elements.duelSkill1Button?.classList.remove('is-pressed');
+      this.elements.duelSkill2Button?.classList.remove('is-pressed');
+      this.elements.duelUltButton?.classList.remove('is-pressed');
       this.syncState();
     };
 
@@ -333,6 +361,9 @@ export class InputManager {
       code === 'KeyK' ||
       code === 'KeyL' ||
       code === 'KeyU' ||
+      code === 'KeyQ' ||
+      code === 'KeyR' ||
+      code === 'KeyF' ||
       code === 'KeyC' ||
       this.isInteractKey(code)
     );

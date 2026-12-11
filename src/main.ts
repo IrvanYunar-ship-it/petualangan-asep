@@ -34,7 +34,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     duelAttackButton: getElement<HTMLButtonElement>('btn-duel-attack'),
     duelParryButton: getElement<HTMLButtonElement>('btn-duel-parry'),
     duelDashButton: getElement<HTMLButtonElement>('btn-duel-dash'),
-    duelSpecialButton: getElement<HTMLButtonElement>('btn-duel-special')
+    duelSpecialButton: getElement<HTMLButtonElement>('btn-duel-special'),
+    duelSkill1Button: getElement<HTMLButtonElement>('btn-duel-skill1'),
+    duelSkill2Button: getElement<HTMLButtonElement>('btn-duel-skill2'),
+    duelUltButton: getElement<HTMLButtonElement>('btn-duel-ult')
   });
 
   const assets = new AssetManager();
@@ -100,7 +103,10 @@ window.addEventListener('DOMContentLoaded', async () => {
           retryButton: getElement<HTMLButtonElement>('btn-duel-retry'),
           acceptButton: getElement<HTMLButtonElement>('btn-duel-accept'),
           specialButton: getElement<HTMLButtonElement>('btn-duel-special'),
-          parryButton: getElement<HTMLButtonElement>('btn-duel-parry')
+          parryButton: getElement<HTMLButtonElement>('btn-duel-parry'),
+          skill1Button: getElement<HTMLButtonElement>('btn-duel-skill1'),
+          skill2Button: getElement<HTMLButtonElement>('btn-duel-skill2'),
+          ultButton: getElement<HTMLButtonElement>('btn-duel-ult')
         },
         cutin: {
           overlay: getElement<HTMLElement>('cutin-overlay'),

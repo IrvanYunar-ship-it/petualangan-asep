@@ -122,6 +122,9 @@ export type BattleSheetId =
   | 'asep_pickup_parry'
   | 'asep_p3_clash'
   | 'asep_p3_death'
+  | 'asep_skill_kilat'
+  | 'asep_skill_wave'
+  | 'asep_ult_surya'
   | 'raphael_p1_idle'
   | 'raphael_p1_walk'
   | 'raphael_p1_cleave'
@@ -139,6 +142,9 @@ export type BattleSheetId =
   | 'raphael_p3_leap'
   | 'raphael_p3_frenzy'
   | 'raphael_p3_death'
+  | 'raphael_skill_crescent'
+  | 'raphael_skill_eruption'
+  | 'raphael_ult_eclipse'
   | 'raphael_unarmed_rise'
   | 'raphael_injured_walk'
   | 'raphael_surni_hug'
@@ -187,6 +193,9 @@ export interface InputState {
   parryPressed: boolean;
   dashPressed: boolean;
   specialPressed: boolean;
+  skill1Pressed: boolean;
+  skill2Pressed: boolean;
+  ultPressed: boolean;
 }
 
 export interface PortalDef {
