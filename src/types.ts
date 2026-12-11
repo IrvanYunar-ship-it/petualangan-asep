@@ -22,7 +22,7 @@ export type GameMode =
   | 'ending'
   | 'epilogue';
 
-export type EndingId = 'ending_a' | 'ending_b' | 'ending_c';
+export type EndingId = 'ending_a' | 'ending_b' | 'ending_c' | 'ending_d';
 
 export type CustomSceneMode =
   | 'none'
@@ -87,7 +87,8 @@ export type CgId =
   | 'ending_a'
   | 'ending_a_hug'
   | 'ending_b'
-  | 'ending_c';
+  | 'ending_c'
+  | 'ending_d_stomp';
 
 export type SpritePose = 'idle' | 'walk1' | 'walk2' | 'unmasked';
 
@@ -262,6 +263,7 @@ export interface StoryFlags {
   inspectedPoster?: boolean;
   inspectedPond?: boolean;
   inspectedLetter?: boolean;
+  endingDRoute?: boolean;
 }
 
 export interface DialogueChoice {

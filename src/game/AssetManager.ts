@@ -34,6 +34,7 @@ import cgEndingA from '../assets/cg/cg_ending_a.png';
 import cgEndingAHug from '../assets/cg/cg_ending_a_hug.png';
 import cgEndingB from '../assets/cg/cg_ending_b.png';
 import cgEndingC from '../assets/cg/cg_ending_c.png';
+import cgEndingDStomp from '../assets/cg/cg_ending_d_stomp.png';
 
 import spriteAsepIdle from '../assets/sprites/asep_idle.png';
 import spriteAsepWalk1 from '../assets/sprites/asep_walk1.png';
@@ -137,7 +138,8 @@ const CG_URLS: Record<CgId, string> = {
   ending_a: cgEndingA,
   ending_a_hug: cgEndingAHug,
   ending_b: cgEndingB,
-  ending_c: cgEndingC
+  ending_c: cgEndingC,
+  ending_d_stomp: cgEndingDStomp
 };
 
 type SpriteKey = `${CharacterVisualId}:${SpritePose}`;

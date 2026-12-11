@@ -232,7 +232,8 @@ export class Game {
           if (res.newlyUnlocked && res.label) {
             this.enqueueGalleryToast(res.label);
           }
-        }
+        },
+        onReturnToTitle: () => this.replayFromBeginning()
       }
     );
 
@@ -991,6 +992,7 @@ export class Game {
     this.transition.start(() => {
       this.enterLocation('balairung', 415, 'right', false);
       this.duelTriggered = true;
+      this.flags.endingDRoute = false;
       this.battle.jumpToFinalChoice(this.flags);
     });
   }
@@ -1020,7 +1022,12 @@ export class Game {
       const parsed = JSON.parse(raw) as unknown;
       if (Array.isArray(parsed)) {
         for (const item of parsed) {
-          if (item === 'ending_a' || item === 'ending_b' || item === 'ending_c') {
+          if (
+            item === 'ending_a' ||
+            item === 'ending_b' ||
+            item === 'ending_c' ||
+            item === 'ending_d'
+          ) {
             this.unlockedEndings.add(item);
           }
         }
@@ -1035,6 +1042,9 @@ export class Game {
       }
       if (this.unlockedEndings.has('ending_c')) {
         this.gallery.unlockCg('ending_c');
+      }
+      if (this.unlockedEndings.has('ending_d')) {
+        this.gallery.unlockCg('ending_d_stomp');
       }
     } catch {
       // Ignore invalid or inaccessible storage.
@@ -1057,7 +1067,7 @@ export class Game {
       this.hud.titleEndingsPill.hidden = true;
       return;
     }
-    this.hud.titleEndingsPill.textContent = `Ending Terbuka: ${this.unlockedEndings.size} / 3`;
+    this.hud.titleEndingsPill.textContent = `Ending Terbuka: ${this.unlockedEndings.size} / 4`;
     this.hud.titleEndingsPill.hidden = false;
   }
 

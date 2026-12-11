@@ -1195,6 +1195,11 @@ img {
   }
 }
 
+#duel-hud[data-phase='qte'] .duel-bars,
+#duel-hud[data-phase='qte'] #duel-keyhint {
+  display: none;
+}
+
 @keyframes hud-pulse {
   from {
     filter: brightness(1);
@@ -1702,6 +1707,15 @@ img {
   );
 }
 
+#ending-crawl-overlay[data-ending='d'] {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 2, 5, 0.96) 0%,
+    #050205 50%,
+    rgba(5, 2, 5, 0.96) 100%
+  );
+}
+
 #ending-crawl-overlay[hidden] {
   display: none;
 }
@@ -1827,6 +1841,16 @@ img {
 
 #ending-a-hug-panel.is-active {
   opacity: 1;
+}
+
+#ending-a-hug-panel.is-subtitle-only {
+  background: transparent;
+  z-index: 26;
+}
+
+#ending-a-hug-panel.is-subtitle-only .hug-impact-flash,
+#ending-a-hug-panel.is-subtitle-only .hug-panel-wrap {
+  display: none;
 }
 
 .hug-impact-flash {
@@ -2163,7 +2187,8 @@ img {
   animation: cg-fade-out 1.5s ease-in-out forwards;
 }
 
-#cg-overlay.is-active[data-cg='mutual_impale'].is-fading-out {
+#cg-overlay.is-active[data-cg='mutual_impale'].is-fading-out,
+#cg-overlay.is-active[data-cg='ending_d_stomp'].is-fading-out {
   pointer-events: none;
   animation: cg-fade-out 0.9s ease-in-out forwards;
 }
@@ -2178,7 +2203,8 @@ img {
 #cg-overlay[data-cg='surni_terluka'] .cg-bg,
 #cg-overlay[data-cg='raphael_berserk'] .cg-bg,
 #cg-overlay[data-cg='clash_split'] .cg-bg,
-#cg-overlay[data-cg='mutual_impale'] .cg-bg {
+#cg-overlay[data-cg='mutual_impale'] .cg-bg,
+#cg-overlay[data-cg='ending_d_stomp'] .cg-bg {
   background: radial-gradient(circle at 50% 42%, #5e1320 0%, #240811 54%, #09050a 100%);
 }
 
@@ -2271,13 +2297,15 @@ img {
 #cg-overlay.is-active[data-cg='surni_terluka'] .cg-impact,
 #cg-overlay.is-active[data-cg='raphael_berserk'] .cg-impact,
 #cg-overlay.is-active[data-cg='clash_split'] .cg-impact,
-#cg-overlay.is-active[data-cg='mutual_impale'] .cg-impact {
+#cg-overlay.is-active[data-cg='mutual_impale'] .cg-impact,
+#cg-overlay.is-active[data-cg='ending_d_stomp'] .cg-impact {
   animation: cg-tragedy-flash 0.65s ease-out forwards;
 }
 
 #cg-overlay[data-cg='raphael_berserk'] .cg-petals,
 #cg-overlay[data-cg='clash_split'] .cg-petals,
-#cg-overlay[data-cg='mutual_impale'] .cg-petals {
+#cg-overlay[data-cg='mutual_impale'] .cg-petals,
+#cg-overlay[data-cg='ending_d_stomp'] .cg-petals {
   opacity: 0.68;
   background-image:
     radial-gradient(circle, rgba(255, 92, 92, 0.82) 1.5px, transparent 2.3px),
@@ -2290,7 +2318,8 @@ img {
 
 #cg-overlay.is-active[data-cg='raphael_berserk'] .cg-img,
 #cg-overlay.is-active[data-cg='clash_split'] .cg-img,
-#cg-overlay.is-active[data-cg='mutual_impale'] .cg-img {
+#cg-overlay.is-active[data-cg='mutual_impale'] .cg-img,
+#cg-overlay.is-active[data-cg='ending_d_stomp'] .cg-img {
   animation: cg-anime-punch 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -2474,6 +2503,23 @@ img {
   color: #1b1204;
   background: linear-gradient(90deg, #f3ca6e, #ffe6a3);
   border-color: #fff2ca;
+}
+
+#epilogue-screen[data-ending='ending_d'] {
+  background: radial-gradient(circle at 50% 35%, rgba(68, 10, 18, 0.88) 0%, rgba(7, 3, 6, 0.98) 100%);
+}
+
+#epilogue-screen[data-ending='ending_d'] .epilogue-card {
+  background: linear-gradient(180deg, rgba(22, 8, 13, 0.96) 0%, rgba(9, 4, 7, 0.98) 100%);
+  border-color: rgba(196, 44, 62, 0.78);
+  outline-color: rgba(196, 44, 62, 0.24);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.92), 0 0 28px rgba(176, 22, 42, 0.22);
+}
+
+#epilogue-screen[data-ending='ending_d'] #epilogue-badge {
+  color: #ffe4e8;
+  background: linear-gradient(90deg, #7e1120, #b51f34);
+  border-color: #ff6b7d;
 }
 
 #epilogue-title {

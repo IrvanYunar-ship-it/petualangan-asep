@@ -12,7 +12,8 @@ export function createInitialFlags(): StoryFlags {
     qteSuccessCount: 0,
     inspectedPoster: false,
     inspectedPond: false,
-    inspectedLetter: false
+    inspectedLetter: false,
+    endingDRoute: false
   };
 }
 
@@ -493,7 +494,10 @@ export function getEndingADepartSubtitles(flags: StoryFlags): EndingADepartSubti
   };
 }
 
-export function getEndingAHillLines(flags: StoryFlags): DialogueLine[] {
+export function getEndingAHillLines(
+  flags: StoryFlags,
+  onChooseStorm?: () => void
+): DialogueLine[] {
   return [
     {
       speaker: 'Narator',
@@ -513,7 +517,211 @@ export function getEndingAHillLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Asep',
       side: 'center',
       voicePitch: 'asep',
-      text: 'Selamat tinggal, Putri Surni.'
+      text: 'Selamat tinggal, Putri Surni.',
+      choices: [
+        {
+          id: 'ending_a_accept',
+          text: 'Terima nasib. Biarkan lonceng itu berbunyi.'
+        },
+        {
+          id: 'ending_d_storm',
+          text: 'Turun ke istana. Hentikan pernikahan itu.',
+          sublabel: '☠ Jalur Gelap · tak ada jalan kembali',
+          onSelect: onChooseStorm
+        }
+      ]
+    }
+  ];
+}
+
+export function getEndingDIntroLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Asep menuruni bukit berkabut dengan napas memburu. Malam itu juga, pintu megah Balairung Tahta dijebol paksa oleh langkahnya yang basah oleh embun dan amarah.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: flags.confessedInGarden
+        ? 'Di bawah lengkung bunga dan lentera emas, para tamu bangsawan menoleh serentak. Di altar, Putri Surni berdiri dalam gaun pengantin putih—senyumnya padam sejak pengakuan di Taman Senja.'
+        : 'Di bawah lengkung bunga dan lentera emas, para tamu bangsawan menoleh serentak. Di altar, Putri Surni berdiri kaku dalam gaun pengantin putih di samping Raphael.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Baru saja hendak kuangkat gelas penghormatan... dan tikus pengasingan ini berani menerobos masuk ke pernikahanku?'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: flags.confessedInGarden
+        ? 'Asep...?! Kenapa kamu nekat balik ke sini?! Kalau kamu ditangkap sekarang, semua pengorbananmu kemarin sia-sia!'
+        : 'Asep...?! Kenapa kamu kembali ke istana?! Di sini penuh pengawal elit!'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku sudah pernah memilih mundur sekali, Surni. Tapi waktu dengar lonceng sialan itu berbunyi dari bukit, aku sadar aku nggak bisa membiarkanmu terjebak seumur hidup bersamanya!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Pengawal elit! Pengkhianat rendahan ini mengotori lantai pesta. Kepung dan tebas dia di tempat!'
+    }
+  ];
+}
+
+export function getEndingDQteVictoryLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Minggir... semuanya... MINGGIR!'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Empat pengawal elit tumbang bersimbah luka di atas karpet merah. Para tamu bangsawan surut merapat ke pilar dalam diam yang mencekam.'
+    }
+  ];
+}
+
+export function getEndingDDuelIntroLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Berani sekali... pengawal rendahan menodai hari pernikahanku.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Asep, berhenti! Semua prajurit dan bangsawan ada di sini—jangan paksakan dirimu!'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku sudah merelakanmu sekali, Surni. Aku nggak sanggup dengar lonceng itu lagi tanpa melakukan apa-apa.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Kalau begitu, matilah di karpet pestaku sendiri.'
+    }
+  ];
+}
+
+export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Bilah emas itu ditarik paksa dari punggung Asep hingga tubuhnya terbanting keras ke marmer altar. Sebelum ia sempat menarik napas, sepatu bot berpelat baja milik Raphael menghantam dan menekan kepalanya ke lantai yang ternoda merah.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_kalap',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Lihat baik-baik di mana tempatmu yang sebenarnya, pengawal bodoh! Kau pikir keberanian murahanmu cukup untuk merebut putri bangsawan dari takhtaku?!'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Raphael menginjak kepala Asep makin dalam ke marmer dingin di hadapan seluruh isi Balairung. Para tamu bangsawan membeku dalam diam yang penuh ketakutan—tak seorang pun berani bersuara, bergerak, ataupun menolong.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_menangis',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Hentikan, Raphael! Lepaskan dia—kumohon, dia sudah kalah! Jangan siksa dia lagi!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_angkuh',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: flags.confessedInGarden
+        ? 'Dengar tangisan pengantinmu itu, Asep? Pengakuan cintamu di taman kemarin nggak berarti apa-apa di hadapan darah dan mahkota. Surni milikku—dan kau cuma sampah di bawah sepatuku.'
+        : 'Lihat pengantinmu memohon demi nyawamu yang menyedihkan itu, Asep. Kau mengacaukan pernikahanku dengan lengah—dan sekarang kau cuma sampah di bawah sepatuku.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_angkuh',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Bunyikan lagi loncengnya. Pesta ini belum selesai.'
+    }
+  ];
+}
+
+export function getEndingDFailLines(reason: 'qte' | 'duel', flags?: StoryFlags): DialogueLine[] {
+  const raphaelPortrait =
+    reason === 'qte'
+      ? 'raphael_helm'
+      : flags?.raphaelUnmasked
+        ? 'raphael_angkuh'
+        : 'raphael_helm';
+
+  return [
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: raphaelPortrait,
+      side: 'right',
+      voicePitch: 'raphael',
+      text:
+        reason === 'qte'
+          ? 'Baru dihadang para pengawalku saja sudah tumbang? Menyedihkan sekali.'
+          : 'Sudah kubilang, karpet pesta ini hanya akan jadi kuburanmu, pengawal rendahan.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text:
+        reason === 'qte'
+          ? 'Tebasan para pengawal elit mematahkan pertahanan Asep. Tubuhnya ambruk tak bernyawa di atas karpet merah Balairung sementara jeritan Surni memecah kesunyian aula.'
+          : 'Golok Asep terlepas dari genggaman yang membeku. Tubuhnya rubuh tak bernyawa di atas marmer Balairung, disambut isak tangis Putri Surni dari tepi altar.'
     }
   ];
 }
@@ -849,6 +1057,55 @@ export const ENDING_C_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   }
 ];
 
+export const ENDING_D_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
+  {
+    lines: [
+      'Di balik kabut bukit perbatasan, Asep pernah memilih merelakan —',
+      'tetapi dentang lonceng pernikahan itu merobek ketenangannya,',
+      'menyeretnya turun kembali menuju lubang api yang sama.'
+    ]
+  },
+  {
+    lines: [
+      'Ia menerobos Balairung yang megah dengan satu tekad putus asa,',
+      'menebas empat pengawal elit dan menjatuhkan sang panglima di hadapan altar.',
+      'Sekejap saja, seolah-olah cinta sanggup mematahkan segalanya.'
+    ]
+  },
+  {
+    lines: [
+      'Namun kebahagiaan yang direbut tanpa kehati-hatian berujung singkat.',
+      'Ketika Asep berlari memeluk Surni, bilah pengkhianatan menembus punggungnya',
+      'dan menjatuhkannya tepat di depan orang yang paling ingin ia selamatkan.'
+    ]
+  },
+  {
+    lines: [
+      'Di bawah sepatu bot Raphael, di hadapan para bangsawan yang membisu ketakutan,',
+      'tak ada keajaiban yang turun dari langit,',
+      'hanya tangisan Surni dan tawa dingin sang pemenang yang kejam.'
+    ]
+  },
+  {
+    lines: [
+      'Saat pandangan Asep perlahan padam ditelan gelap,',
+      'lonceng pernikahan kembali berdentang di atas lantai yang berdarah —',
+      'menandakan pesta tetap berjalan di atas puing hidupnya.'
+    ]
+  },
+  {
+    lines: [
+      'Jujur, sebagai orang yang menulis cerita ini,',
+      'Ending D adalah pengingat paling pahit tentang batas antara nekat dan berani.',
+      'Ada kalanya menolak melepaskan justru menghancurkan segalanya lebih kejam lagi.'
+    ]
+  },
+  {
+    isSignature: true,
+    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+  }
+];
+
 export interface EpilogueInfo {
   badge: string;
   title: string;
@@ -858,25 +1115,32 @@ export interface EpilogueInfo {
 
 export const EPILOGUE_DATA: Record<EndingId, EpilogueInfo> = {
   ending_a: {
-    badge: 'AKHIR 1 / 3',
+    badge: 'AKHIR 1 / 4',
     title: 'Pergi Tanpa Pamit',
     subtitle: 'Mengalah agar keluarga Surni tetap selamat',
     summary:
       'Asep memilih menjatuhkan goloknya dan menerima pengasingan. Dari balik bukit berkabut, ia mendengar lonceng pernikahan istana dari kejauhan. Surni selamat bersama keluarganya, tapi keduanya tak pernah bertemu lagi.'
   },
   ending_b: {
-    badge: 'AKHIR 2 / 3',
+    badge: 'AKHIR 2 / 4',
     title: 'Malam Tanpa Pemenang',
     subtitle: 'Tiga nyawa padam di lantai marmer Balairung',
     summary:
       'Surni gugur saat menahan tebasan Asep, memicu bangkitnya Raphael untuk pertarungan hidup-mati terakhir. Di ujung malam, Asep dan Raphael saling menebas hingga keduanya tumbang. Tak ada yang selamat dari Balairung malam itu.'
   },
   ending_c: {
-    badge: 'AKHIR 3 / 3 · TRUE ENDING',
+    badge: 'AKHIR 3 / 4 · TRUE ENDING',
     title: 'Fajar di Pelataran Istana',
     subtitle: 'Kebenaran terungkap, tak lagi menjaga dari balik bayangan',
     summary:
       'Dengan bukti surat palsu dari Koridor dan kejujuran di Taman Senja, Asep membongkar rekayasa Panglima Raphael di hadapan para pengawal istana. Fitnah terhadap ayah Surni gugur, perjodohan paksa dibatalkan, dan keduanya menyambut fajar baru berdampingan.'
+  },
+  ending_d: {
+    badge: 'AKHIR 4 / 4 · SAD ENDING',
+    title: 'Pernikahan Berdarah',
+    subtitle: 'Penghinaan terakhir di hadapan altar yang megah',
+    summary:
+      'Tak sanggup mendengar lonceng pernikahan dari bukit, Asep turun menyerbu Balairung dan menebas para pengawal elit. Ia berhasil menjatuhkan Raphael dalam duel, namun lengah saat berlari menuju Surni. Ditikam dari belakang lalu kepalanya diinjak di lantai marmer di hadapan para tamu yang membeku ketakutan, pandangan Asep perlahan padam bersama tangisan Surni, tawa Raphael, dan dentang lonceng pernikahan.'
   }
 };
 

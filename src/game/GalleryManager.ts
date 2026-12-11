@@ -287,7 +287,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'ending_a',
     title: 'Pergi Tanpa Pamit',
-    tag: 'ENDING A · 1 / 3',
+    tag: 'ENDING A · 1 / 4',
     caption:
       'Asep memilih mundur demi menjaga martabat dan keselamatan Putri Surni—melangkah pergi meninggalkan istana menuju cakrawala senja yang sunyi.',
     unlockHint: 'Selesaikan cerita melalui Ending A'
@@ -303,7 +303,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'ending_b',
     title: 'Menang yang Percuma',
-    tag: 'ENDING B · 2 / 3',
+    tag: 'ENDING B · 2 / 4',
     caption:
       'Kemenangan yang dibayar terlalu mahal. Di atas lantai balairung yang dingin, mahkota dan cinta sama-sama runtuh tanpa pemenang sejati.',
     unlockHint: 'Selesaikan cerita melalui Ending B'
@@ -311,10 +311,18 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'ending_c',
     title: 'Fajar di Pelataran Istana',
-    tag: 'ENDING C · 3 / 3',
+    tag: 'ENDING C · 3 / 4',
     caption:
       'Kebohongan Raphael terbongkar tanpa pertumpahan darah sia-sia. Untuk pertama kalinya, Asep berdiri di samping Putri Surni menyambut pagi yang bebas.',
     unlockHint: 'Jujur pada Surni di Taman Senja & periksa Surat Bersegel di Koridor, lalu bongkar di Balairung'
+  },
+  {
+    id: 'ending_d_stomp',
+    title: 'Pengawal yang Bodoh',
+    tag: 'ENDING D · 4 / 4',
+    caption:
+      'Pengkhianatan di hadapan para tamu yang membeku ketakutan—mahkota tidak pernah memberi tempat bagi pengawal yang melangkah terlalu jauh.',
+    unlockHint: 'Pilih turun ke istana di bukit Ending A dan capai puncak Ending D'
   }
 ];
 

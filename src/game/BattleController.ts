@@ -35,6 +35,7 @@ import {
   ENDING_A_CREATOR_CRAWL,
   ENDING_B_CREATOR_CRAWL,
   ENDING_C_CREATOR_CRAWL,
+  ENDING_D_CREATOR_CRAWL,
   getBattleFinalChoiceLines,
   getBattleIntroLines,
   getBattleUnmaskLines,
@@ -47,6 +48,11 @@ import {
   getEndingBSurniDeathLines,
   getEndingCDawnLines,
   getEndingCExposeLines,
+  getEndingDDuelIntroLines,
+  getEndingDFailLines,
+  getEndingDHumiliationLines,
+  getEndingDIntroLines,
+  getEndingDQteVictoryLines,
   getKoridorGuardVictoryLines
 } from './storyData';
 
@@ -149,7 +155,19 @@ type BattlePhase =
   | 'ending_c_arrest'
   | 'ending_c_cg'
   | 'ending_c_dawn_dialogue'
-  | 'ending_c_cinematic_crawl';
+  | 'ending_c_cinematic_crawl'
+  | 'ending_d_intro_dialogue'
+  | 'ending_d_qte'
+  | 'ending_d_qte_slash'
+  | 'ending_d_qte_dialogue'
+  | 'ending_d_duel_intro'
+  | 'ending_d_betrayal'
+  | 'ending_d_stomp_cg'
+  | 'ending_d_humiliation'
+  | 'ending_d_blackout'
+  | 'ending_d_death_wait'
+  | 'ending_d_gameover'
+  | 'ending_d_cinematic_crawl';
 
 export interface BattleCallbacks {
   onEnterCinematic: () => void;
@@ -157,6 +175,7 @@ export interface BattleCallbacks {
   onEndingComplete: (ending: EndingId) => void;
   onDuelActiveChange: (active: boolean) => void;
   onCgShown?: (cgId: CgId) => void;
+  onReturnToTitle?: () => void;
 }
 
 interface CutInSpec {
@@ -194,9 +213,29 @@ const ENDING_C_ARREST_TIME = 7.6;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
 const ENDING_C_CRAWL_DURATION = 54.0;
+const ENDING_D_CRAWL_DURATION = 58.0;
+const ENDING_D_QTE_SLASH_TIME = 0.55;
+const ENDING_D_BETRAYAL_TIME = 4.8;
+const ENDING_D_STOMP_CG_TIME = 2.0;
+const ENDING_D_BLACKOUT_TIME = 6.0;
+const ENDING_D_DEATH_WAIT_TIME = 1.2;
 const CG_TIME = 5.0;
 const SURNI_TRAGEDY_CG_TIME = 2.8;
 const INPUT_BUFFER_WINDOW = 0.15;
+
+interface QtePrompt {
+  kind: 'attack' | 'parry' | 'dash';
+  label: string;
+  keyHint: string;
+  window: number;
+}
+
+const ENDING_D_QTE: readonly QtePrompt[] = [
+  { kind: 'attack', label: 'TEBAS!', keyHint: '[J / SPASI / TAP TEBAS]', window: 1.0 },
+  { kind: 'parry', label: 'TANGKIS!', keyHint: '[K / SHIFT / TAP TANGKIS]', window: 0.85 },
+  { kind: 'dash', label: 'MENGHINDAR!', keyHint: '[L / C / TAP DASH]', window: 0.8 },
+  { kind: 'attack', label: 'TEBAS!', keyHint: '[J / SPASI / TAP TEBAS]', window: 0.7 }
+];
 
 /**
  * Orchestrates the Balairung real-time duel (2 phases), Battle Cut-Ins, the narrative
@@ -309,6 +348,21 @@ export class BattleController {
   private arrestFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
   private arrestRiseDustDone = false;
 
+  private guestActors: CutsceneActor[] = [];
+  private qteGuardActors: CutsceneActor[] = [];
+  private qteIndex = 0;
+  private qteTimer = 0;
+  private qteArmDelay = 0;
+  private qteSlashFromX = 300;
+  private qteSlashTargetX = 300;
+  private endingDBetrayalImpacted = false;
+  private endingDBetrayalWarningShown = false;
+  private endingDBlackoutSubStep = 0;
+  private endingDFailReason: 'qte' | 'duel' = 'qte';
+  private endingDFailDustDone = false;
+  private endingDFailGolokDropped = false;
+  private endingDFailDialogueStarted = false;
+
   public readonly vfx: BattleVfxState = {
     active: false,
     flashAlpha: 0,
@@ -357,10 +411,20 @@ export class BattleController {
 
     els.duel.retryButton.addEventListener('click', () => {
       this.audio.unlock();
+      if (this.phase === 'ending_d_gameover') {
+        this.audio.playChoiceConfirm();
+        this.jumpToEndingAHill();
+        return;
+      }
       this.retryDuel();
     });
     els.duel.acceptButton.addEventListener('click', () => {
       this.audio.unlock();
+      if (this.phase === 'ending_d_gameover') {
+        this.audio.playChoiceConfirm();
+        this.returnToTitleFromEndingD();
+        return;
+      }
       this.acceptDefeat();
     });
     els.cg.overlay.addEventListener('pointerdown', () => this.skipCg());
@@ -382,7 +446,8 @@ export class BattleController {
       if (
         this.phase !== 'ending_a_cinematic_crawl' &&
         this.phase !== 'ending_b_cinematic_crawl' &&
-        this.phase !== 'ending_c_cinematic_crawl'
+        this.phase !== 'ending_c_cinematic_crawl' &&
+        this.phase !== 'ending_d_cinematic_crawl'
       ) {
         return;
       }
@@ -394,7 +459,9 @@ export class BattleController {
             ? 'ending_a'
             : this.phase === 'ending_b_cinematic_crawl'
               ? 'ending_b'
-              : 'ending_c';
+              : this.phase === 'ending_c_cinematic_crawl'
+                ? 'ending_c'
+                : 'ending_d';
         this.finishEnding(completedEnding);
         return;
       }
@@ -428,8 +495,17 @@ export class BattleController {
     ) {
       return 'ending_a';
     }
-    if (this.phase === 'ending_b_cinematic_crawl') {
+    if (this.phase === 'ending_b_cinematic_crawl' || this.phase === 'ending_d_cinematic_crawl') {
       return 'ending_b_requiem';
+    }
+    if (
+      this.phase === 'ending_d_intro_dialogue' ||
+      this.phase === 'ending_d_qte' ||
+      this.phase === 'ending_d_qte_slash' ||
+      this.phase === 'ending_d_qte_dialogue' ||
+      this.phase === 'ending_d_duel_intro'
+    ) {
+      return 'battle';
     }
     if (
       this.phase === 'ending_c_expose_dialogue' ||
@@ -449,6 +525,12 @@ export class BattleController {
       this.phase === 'ending_b_phase3_dialogue' ||
       this.phase === 'ending_b_berserk_cg' ||
       this.phase === 'ending_b_mutual_kill' ||
+      this.phase === 'ending_d_betrayal' ||
+      this.phase === 'ending_d_stomp_cg' ||
+      this.phase === 'ending_d_humiliation' ||
+      this.phase === 'ending_d_blackout' ||
+      this.phase === 'ending_d_death_wait' ||
+      this.phase === 'ending_d_gameover' ||
       this.phase === 'defeat_wait' ||
       this.phase === 'defeat_panel' ||
       this.phase === 'defeat_dialogue'
@@ -479,6 +561,17 @@ export class BattleController {
     this.arrestTransitionStarted = false;
     this.arrestZoomTriggered = false;
     this.arrestRiseDustDone = false;
+    this.guestActors = [];
+    this.qteGuardActors = [];
+    this.qteIndex = 0;
+    this.qteTimer = 0;
+    this.qteArmDelay = 0;
+    this.endingDBetrayalImpacted = false;
+    this.endingDBetrayalWarningShown = false;
+    this.endingDBlackoutSubStep = 0;
+    this.endingDFailDustDone = false;
+    this.endingDFailGolokDropped = false;
+    this.endingDFailDialogueStarted = false;
     this.cgFadeOutTimer = 0;
     this.heartbeatTimer = 0;
     this.crawlProgress = 0;
@@ -488,7 +581,18 @@ export class BattleController {
     this.crawlSpeedUpPointer = false;
     this.clearBuffered();
     this.els.duel.root.hidden = true;
+    this.els.duel.root.removeAttribute('data-phase');
     this.els.duel.defeatPanel.hidden = true;
+    const defeatKicker = this.els.duel.defeatPanel.querySelector('.defeat-kicker');
+    if (defeatKicker) {
+      defeatKicker.textContent = 'ASEP TERJATUH';
+    }
+    const defeatDesc = this.els.duel.defeatPanel.querySelector('.defeat-card p');
+    if (defeatDesc) {
+      defeatDesc.textContent = 'Golok terlepas dari tangan. Asep hampir tak sanggup berdiri lagi.';
+    }
+    this.els.duel.retryButton.textContent = '[1] Ulangi Duel';
+    this.els.duel.acceptButton.textContent = '[2] Menyerah';
     this.els.duel.acceptButton.hidden = false;
     this.els.duel.enemyName.textContent = 'RAPHAEL';
     this.els.duel.phaseMark.hidden = false;
@@ -543,6 +647,7 @@ export class BattleController {
     this.duelMode = 'boss';
     this.onSkirmishComplete = null;
     this.flags = flags;
+    this.flags.endingDRoute = false;
     this.flags.raphaelUnmasked = false;
     this.flags.qteSuccessCount = 0;
     this.checkpointPhase = 1;
@@ -640,6 +745,7 @@ export class BattleController {
       resolve: 0
     });
     this.flags = flags;
+    this.flags.endingDRoute = false;
     this.flags.raphaelUnmasked = true;
     this.endingAFromDefeat = false;
     this.endingBStrikeImpacted = false;
@@ -676,6 +782,16 @@ export class BattleController {
       }
       return true;
     }
+    if (this.phase === 'ending_d_gameover') {
+      if (code === 'Digit1' || code === 'Enter' || code === 'Space') {
+        this.audio.playChoiceConfirm();
+        this.jumpToEndingAHill();
+      } else if (code === 'Digit2') {
+        this.audio.playChoiceConfirm();
+        this.returnToTitleFromEndingD();
+      }
+      return true;
+    }
     if (this.phase === 'ending_b_finisher_prompt') {
       if (code === 'KeyJ' || code === 'Space' || code === 'Enter' || code === 'KeyE') {
         this.triggerEndingBMutualKill();
@@ -686,7 +802,8 @@ export class BattleController {
     if (
       this.phase === 'ending_a_cinematic_crawl' ||
       this.phase === 'ending_b_cinematic_crawl' ||
-      this.phase === 'ending_c_cinematic_crawl'
+      this.phase === 'ending_c_cinematic_crawl' ||
+      this.phase === 'ending_d_cinematic_crawl'
     ) {
       if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
         if (this.crawlDone) {
@@ -696,7 +813,9 @@ export class BattleController {
               ? 'ending_a'
               : this.phase === 'ending_b_cinematic_crawl'
                 ? 'ending_b'
-                : 'ending_c';
+                : this.phase === 'ending_c_cinematic_crawl'
+                  ? 'ending_c'
+                  : 'ending_d';
           this.finishEnding(completedEnding);
         } else if (code === 'Space' || code === 'Enter') {
           this.crawlSpeedUpKey = true;
@@ -709,7 +828,8 @@ export class BattleController {
       (this.phase === 'ending_a_cg' ||
         this.phase === 'ending_b_tragedy_cg' ||
         this.phase === 'ending_b_berserk_cg' ||
-        this.phase === 'ending_c_cg') &&
+        this.phase === 'ending_c_cg' ||
+        this.phase === 'ending_d_stomp_cg') &&
       this.cgShown
     ) {
       if (code === 'Space' || code === 'Enter' || code === 'KeyE') {
@@ -1020,6 +1140,65 @@ export class BattleController {
         break;
       }
 
+      case 'ending_d_intro_dialogue': {
+        this.animateGuests(false);
+        this.applyDialogueAliveState();
+        break;
+      }
+
+      case 'ending_d_qte': {
+        this.updateEndingDQte(dt, input);
+        break;
+      }
+
+      case 'ending_d_qte_slash': {
+        this.updateEndingDQteSlash(dt);
+        break;
+      }
+
+      case 'ending_d_qte_dialogue':
+      case 'ending_d_duel_intro': {
+        this.animateGuests(true);
+        this.applyDialogueAliveState();
+        for (const g of this.qteGuardActors) {
+          g.alert = false;
+          g.glint = undefined;
+          g.flash = 0;
+          g.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+        }
+        break;
+      }
+
+      case 'ending_d_betrayal': {
+        this.updateEndingDBetrayal(dt);
+        break;
+      }
+
+      case 'ending_d_stomp_cg': {
+        if (this.cgShown) {
+          this.phaseTimer += dt;
+          if (this.phaseTimer >= ENDING_D_STOMP_CG_TIME) {
+            this.advanceFromEndingDStompCg();
+          }
+        }
+        break;
+      }
+
+      case 'ending_d_blackout': {
+        this.updateEndingDBlackout(dt);
+        break;
+      }
+
+      case 'ending_d_death_wait': {
+        this.updateEndingDDeathWait(dt);
+        break;
+      }
+
+      case 'ending_d_cinematic_crawl': {
+        this.updateEndingDCinematicCrawl(dt);
+        break;
+      }
+
       case 'intro_dialogue':
       case 'unmask_dialogue':
       case 'final_choice_dialogue':
@@ -1248,6 +1427,9 @@ export class BattleController {
     }
 
     this.syncActors();
+    if (this.flags.endingDRoute && this.guestActors.length > 0) {
+      this.animateGuests(true);
+    }
     this.emitContinuousMotionVfx(dt);
     this.updateHud();
 
@@ -1257,9 +1439,17 @@ export class BattleController {
     } else if (pending === 'phase_break') {
       this.startPhaseBreak();
     } else if (pending === 'climax') {
-      this.startClimax();
+      if (this.flags.endingDRoute) {
+        this.startEndingDBetrayal();
+      } else {
+        this.startClimax();
+      }
     } else if (pending === 'asep_down') {
-      this.startDefeat();
+      if (this.flags.endingDRoute) {
+        this.failEndingD('duel');
+      } else {
+        this.startDefeat();
+      }
     } else if (pending === 'phase3_finisher_prompt') {
       this.startEndingBFinisherPrompt();
     }
@@ -2210,6 +2400,20 @@ export class BattleController {
       return;
     }
 
+    if (
+      (this.phase === 'ending_d_qte' || this.phase === 'ending_d_qte_slash') &&
+      this.asepActor
+    ) {
+      this.camera.follow((this.asepActor.x + 410) / 2, 'right', 860, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_d_betrayal' && this.asepActor && this.raphaelActor) {
+      const focusX = (this.asepActor.x + this.raphaelActor.x) / 2;
+      this.camera.follow(focusX, 'right', 860, dt);
+      return;
+    }
+
     const inDuel =
       this.phase === 'approach' ||
       this.phase === 'draw_sword' ||
@@ -2222,6 +2426,7 @@ export class BattleController {
       this.phase === 'unmask_act' ||
       this.phase === 'defeat_wait' ||
       this.phase === 'defeat_panel' ||
+      this.phase === 'ending_d_death_wait' ||
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_phase3_dialogue' ||
       this.phase === 'ending_b_finisher_prompt' ||
@@ -2611,24 +2816,40 @@ export class BattleController {
   private showCg(ending: EndingId): void {
     const cg = this.els.cg;
     const cgKey: CgId =
-      ending === 'ending_a' ? 'ending_a' : ending === 'ending_b' ? 'ending_b' : 'ending_c';
+      ending === 'ending_a'
+        ? 'ending_a'
+        : ending === 'ending_b'
+          ? 'ending_b'
+          : ending === 'ending_c'
+            ? 'ending_c'
+            : 'ending_d_stomp';
     cg.overlay.dataset.cg =
-      ending === 'ending_a' ? 'a' : ending === 'ending_b' ? 'b' : 'c';
+      ending === 'ending_a'
+        ? 'a'
+        : ending === 'ending_b'
+          ? 'b'
+          : ending === 'ending_c'
+            ? 'c'
+            : 'ending_d_stomp';
     cg.imgA.src = this.assets.getCgUrl(cgKey);
     cg.imgB.hidden = true;
     cg.imgB.removeAttribute('src');
     cg.tag.textContent =
       ending === 'ending_a'
-        ? 'AKHIR 1 / 3'
+        ? 'AKHIR 1 / 4'
         : ending === 'ending_b'
-          ? 'AKHIR 2 / 3'
-          : 'AKHIR 3 / 3 · TRUE ENDING';
+          ? 'AKHIR 2 / 4'
+          : ending === 'ending_c'
+            ? 'AKHIR 3 / 4 · TRUE ENDING'
+            : 'AKHIR 4 / 4 · SAD ENDING';
     cg.title.textContent =
       ending === 'ending_a'
         ? 'Pergi Tanpa Pamit'
         : ending === 'ending_b'
           ? 'Menang yang Percuma'
-          : 'Fajar di Pelataran Istana';
+          : ending === 'ending_c'
+            ? 'Fajar di Pelataran Istana'
+            : 'Pengawal yang Bodoh';
     cg.overlay.hidden = false;
     cg.overlay.classList.remove('is-active', 'is-dialogue-backdrop', 'is-fading-out');
     void cg.overlay.offsetWidth;
@@ -2671,6 +2892,8 @@ export class BattleController {
       this.finishTragedyCg();
     } else if (this.phase === 'ending_b_berserk_cg' && this.cgShown && this.phaseTimer > 1.0) {
       this.finishBerserkCg();
+    } else if (this.phase === 'ending_d_stomp_cg' && this.cgShown && this.phaseTimer > 1.0) {
+      this.advanceFromEndingDStompCg();
     }
   }
 
@@ -2737,9 +2960,21 @@ export class BattleController {
 
   private finishCg(): void {
     if (this.phase === 'ending_a_cg') {
+      let choseStorm = false;
       this.els.cg.overlay.classList.add('is-dialogue-backdrop');
       this.phase = 'ending_a_hill_dialogue';
-      this.dialogue.start(getEndingAHillLines(this.flags), () => this.startEndingACinematicCrawl());
+      this.dialogue.start(
+        getEndingAHillLines(this.flags, () => {
+          choseStorm = true;
+        }),
+        () => {
+          if (choseStorm) {
+            this.startEndingD();
+          } else {
+            this.startEndingACinematicCrawl();
+          }
+        }
+      );
       return;
     }
     if (this.phase === 'ending_c_cg') {
@@ -2753,16 +2988,24 @@ export class BattleController {
     const { overlay, img } = this.els.endingAHug;
     img.src = this.assets.getCgUrl('ending_a_hug');
     overlay.hidden = false;
-    overlay.classList.remove('is-active');
+    overlay.classList.remove('is-active', 'is-subtitle-only');
     void overlay.offsetWidth;
     overlay.classList.add('is-active');
     this.camera.shake(2.0, 0.22);
     this.callbacks.onCgShown?.('ending_a_hug');
   }
 
+  private showEndingDSubtitleMode(): void {
+    const { overlay } = this.els.endingAHug;
+    overlay.hidden = false;
+    overlay.classList.remove('is-active');
+    void overlay.offsetWidth;
+    overlay.classList.add('is-active', 'is-subtitle-only');
+  }
+
   private hideEndingAHugPanel(): void {
     const { overlay, subtitle, speaker, text } = this.els.endingAHug;
-    overlay.classList.remove('is-active');
+    overlay.classList.remove('is-active', 'is-subtitle-only');
     overlay.hidden = true;
     subtitle.classList.remove('is-visible');
     subtitle.hidden = true;
@@ -4204,6 +4447,759 @@ export class BattleController {
     this.updateEndingCrawlLayout();
   }
 
+  // ------------------------------------------------------------------ Ending D ("Pernikahan Berdarah")
+
+  public jumpToEndingAHill(): void {
+    if (this.transition.isActive) {
+      return;
+    }
+    this.els.duel.defeatPanel.hidden = true;
+    this.transition.start(
+      () => {
+        this.reset();
+        this.flags.endingDRoute = false;
+        this.vfx.active = true;
+        this.vfx.customScene = 'ending_a_pan';
+        this.vfx.endingAPanProgress = 0;
+        this.vfx.actorOverrides = [];
+        this.callbacks.onEnterEndingMode();
+        this.audio.playBgm('ending_a');
+        this.audio.playAmbient('bukit_lonceng');
+        this.audio.playWeddingBell();
+        this.phase = 'ending_a_cg';
+        this.showCg('ending_a');
+        this.finishCg();
+      },
+      { fadeOut: 0.45, hold: 0.25, fadeIn: 0.5 }
+    );
+  }
+
+  private buildWeddingGuests(): CutsceneActor[] {
+    const placements: { x: number; visual: 'warga' | 'pelayan' }[] = [
+      { x: 198, visual: 'warga' },
+      { x: 236, visual: 'pelayan' },
+      { x: 274, visual: 'warga' },
+      { x: 306, visual: 'pelayan' },
+      { x: 576, visual: 'warga' },
+      { x: 612, visual: 'pelayan' },
+      { x: 658, visual: 'warga' },
+      { x: 696, visual: 'pelayan' }
+    ];
+    return placements.map((p, i) => ({
+      id: `ending_d_guest_${i}`,
+      visual: p.visual,
+      pose: 'idle',
+      anim: {
+        sheet: p.visual === 'pelayan' ? 'pelayan_idle' : 'warga_idle',
+        frame: i % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      },
+      x: p.x,
+      yOffset: 0,
+      facing: p.x < 455 ? 'right' : 'left',
+      flash: 0.14,
+      flashColor: '#ffd478'
+    }));
+  }
+
+  private animateGuests(tremble: boolean): void {
+    for (let i = 0; i < this.guestActors.length; i++) {
+      const guest = this.guestActors[i];
+      const sheet = guest.visual === 'pelayan' ? 'pelayan_idle' : 'warga_idle';
+      guest.anim = {
+        sheet,
+        frame: Math.floor(this.elapsed * 5.2 + i * 1.7) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      guest.shiftX = tremble ? Math.sin(this.elapsed * 12 + i) * 0.8 : 0;
+    }
+  }
+
+  private startEndingD(): void {
+    this.flags.endingDRoute = true;
+    this.transition.start(
+      () => {
+        this.reset();
+        this.flags.endingDRoute = true;
+        this.flags.raphaelUnmasked = false;
+        this.duelMode = 'boss';
+        this.setupActors(300, 515, SURNI_X, false);
+        this.guestActors = this.buildWeddingGuests();
+        this.vfx.active = true;
+        this.vfx.customScene = 'none';
+        this.vfx.actorOverrides = [
+          ...this.guestActors,
+          this.surniActor,
+          this.raphaelActor,
+          this.asepActor
+        ];
+        this.audio.stopAmbient();
+        this.audio.playBgm('battle');
+        this.audio.playWeddingBell();
+        this.callbacks.onEnterCinematic();
+        this.camera.snap(455, 860);
+        this.phase = 'ending_d_intro_dialogue';
+        this.dialogue.start(getEndingDIntroLines(this.flags), () => this.beginEndingDQte());
+      },
+      { fadeOut: 0.5, hold: 0.3, fadeIn: 0.6 }
+    );
+  }
+
+  private beginEndingDQte(): void {
+    this.phase = 'ending_d_qte';
+    this.phaseTimer = 0;
+    this.qteIndex = 0;
+    this.qteTimer = ENDING_D_QTE[0].window;
+    this.qteArmDelay = 0.12;
+
+    this.qteGuardActors = [
+      {
+        id: 'ending_d_guard_0',
+        visual: 'pengawal_elit',
+        pose: 'idle',
+        anim: { sheet: 'pengawal_elit_windup', frame: 2, frameWidth: 80, frameHeight: 64 },
+        x: 348,
+        facing: 'left',
+        alert: true
+      },
+      {
+        id: 'ending_d_guard_1',
+        visual: 'pengawal_elit',
+        pose: 'idle',
+        anim: { sheet: 'pengawal_elit_idle', frame: 1, frameWidth: 80, frameHeight: 64 },
+        x: 258,
+        facing: 'right'
+      },
+      {
+        id: 'ending_d_guard_2',
+        visual: 'pengawal_elit',
+        pose: 'idle',
+        anim: { sheet: 'pengawal_elit_idle', frame: 3, frameWidth: 80, frameHeight: 64 },
+        x: 392,
+        facing: 'left'
+      },
+      {
+        id: 'ending_d_guard_3',
+        visual: 'pengawal_elit',
+        pose: 'idle',
+        anim: { sheet: 'pengawal_elit_idle', frame: 5, frameWidth: 80, frameHeight: 64 },
+        x: 438,
+        facing: 'left'
+      }
+    ];
+
+    this.vfx.actorOverrides = [
+      ...this.guestActors,
+      ...this.qteGuardActors,
+      this.surniActor,
+      this.raphaelActor,
+      this.asepActor
+    ];
+
+    this.els.duel.root.dataset.phase = 'qte';
+    this.setHudVisible(true);
+    this.callbacks.onDuelActiveChange(true);
+    this.presentCurrentQtePrompt();
+  }
+
+  private presentCurrentQtePrompt(): void {
+    const prompt = ENDING_D_QTE[this.qteIndex];
+    const guard = this.qteGuardActors[this.qteIndex];
+    if (!prompt || !guard) {
+      return;
+    }
+    this.asepActor.facing = guard.x >= this.asepActor.x ? 'right' : 'left';
+    this.popBanner(`${prompt.label} ${prompt.keyHint}`, 'big');
+    this.pushText(this.asepActor.x, 152, prompt.label, '#ffd875', 11);
+    this.audio.playQtePrompt();
+  }
+
+  private updateEndingDQte(dt: number, input: Readonly<InputState>): void {
+    this.animateGuests(true);
+    this.asepActor.anim = {
+      sheet: 'asep_idle_battle',
+      frame: Math.floor(this.elapsed * 8) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.anim = {
+      sheet: 'raphael_p1_idle',
+      frame: Math.floor(this.elapsed * 6) % 8,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 7) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    for (let i = 0; i < this.qteGuardActors.length; i++) {
+      const g = this.qteGuardActors[i];
+      if (i < this.qteIndex) {
+        g.alert = false;
+        g.glint = undefined;
+        g.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      } else if (i === this.qteIndex) {
+        const prompt = ENDING_D_QTE[this.qteIndex];
+        const progress = 1 - Math.max(0, this.qteTimer) / Math.max(0.1, prompt.window);
+        g.alert = true;
+        g.glint = { color: '#ffe08a', intensity: 0.45 + 0.55 * progress, offsetX: 18, offsetY: -34 };
+        g.anim = {
+          sheet: 'pengawal_elit_windup',
+          frame: Math.min(7, Math.floor(progress * 8)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      } else {
+        g.alert = false;
+        g.glint = undefined;
+        g.anim = {
+          sheet: 'pengawal_elit_idle',
+          frame: Math.floor(this.elapsed * 6.5 + i * 2) % 8,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      }
+    }
+
+    if (this.qteArmDelay > 0) {
+      this.qteArmDelay = Math.max(0, this.qteArmDelay - dt);
+      return;
+    }
+
+    this.qteTimer -= dt;
+    const prompt = ENDING_D_QTE[this.qteIndex];
+    const anyPressed = input.attackPressed || input.parryPressed || input.dashPressed;
+
+    if (anyPressed) {
+      const matched =
+        (prompt.kind === 'attack' && input.attackPressed && !input.parryPressed && !input.dashPressed) ||
+        (prompt.kind === 'parry' && input.parryPressed && !input.attackPressed && !input.dashPressed) ||
+        (prompt.kind === 'dash' && input.dashPressed && !input.attackPressed && !input.parryPressed);
+      if (matched && this.qteTimer > 0) {
+        this.triggerEndingDQteSlash();
+      } else {
+        this.audio.playQteMiss();
+        this.failEndingD('qte');
+      }
+      return;
+    }
+
+    if (this.qteTimer <= 0) {
+      this.audio.playQteMiss();
+      this.failEndingD('qte');
+    }
+  }
+
+  private triggerEndingDQteSlash(): void {
+    const guard = this.qteGuardActors[this.qteIndex];
+    const dir = guard.x >= this.asepActor.x ? 1 : -1;
+    this.asepActor.facing = dir >= 0 ? 'right' : 'left';
+    this.qteSlashFromX = this.asepActor.x;
+    this.qteSlashTargetX = guard.x - dir * 22;
+
+    guard.alert = false;
+    guard.glint = undefined;
+    guard.flash = 0.7;
+    guard.flashColor = '#ffffff';
+    guard.anim = { sheet: 'pengawal_elit_down', frame: 0, frameWidth: 80, frameHeight: 64 };
+
+    const slashStep = (this.qteIndex % 3) + 1;
+    this.audio.playSlash(slashStep);
+    this.audio.playQteSuccess();
+    this.audio.playHeavyImpact();
+    this.spawnArcSlash(guard.x, 192, 38, 26, -1.35, 0.85, '#ffd875', '#ffffff', 7, dir, 0.28);
+    this.spawnDirectionalSparks(guard.x, 192, dir, '#ffd875', 22);
+    this.spawnDust(guard.x, 224, dir, 6, '#d4c9b8');
+    this.camera.shake(4.5, 0.22);
+    this.hitStopTimer = 0.08;
+    this.popBanner('PERFECT!', 'gold');
+
+    this.phase = 'ending_d_qte_slash';
+    this.phaseTimer = 0;
+  }
+
+  private updateEndingDQteSlash(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_D_QTE_SLASH_TIME);
+    const guard = this.qteGuardActors[this.qteIndex];
+
+    this.animateGuests(true);
+    this.raphaelActor.anim = {
+      sheet: 'raphael_p1_idle',
+      frame: Math.floor(this.elapsed * 6) % 8,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 7) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    const moveEase = this.easeOutCubic(Math.min(1, p / 0.45));
+    this.asepActor.x = this.qteSlashFromX + (this.qteSlashTargetX - this.qteSlashFromX) * moveEase;
+    const atkStep = (this.qteIndex % 3) + 1;
+    const atkSheet = atkStep === 1 ? 'asep_atk1' : atkStep === 2 ? 'asep_atk2' : 'asep_atk3';
+    this.asepActor.anim = {
+      sheet: atkSheet,
+      frame: Math.min(7, Math.floor(p * 8)),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (guard) {
+      guard.flash = Math.max(0, 0.65 * (1 - p * 2.2));
+      guard.anim = {
+        sheet: 'pengawal_elit_down',
+        frame: Math.min(4, Math.floor(p * 5)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    if (p >= 1) {
+      if (guard) {
+        guard.flash = 0;
+        guard.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      }
+      this.qteIndex += 1;
+      if (this.qteIndex >= ENDING_D_QTE.length) {
+        this.setHudVisible(false);
+        this.callbacks.onDuelActiveChange(false);
+        this.els.duel.root.removeAttribute('data-phase');
+        this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+        this.asepActor.facing = 'right';
+        this.phase = 'ending_d_qte_dialogue';
+        this.dialogue.start(getEndingDQteVictoryLines(), () => {
+          this.phase = 'ending_d_duel_intro';
+          this.dialogue.start(getEndingDDuelIntroLines(), () => {
+            this.qteGuardActors = [];
+            this.vfx.actorOverrides = [
+              ...this.guestActors,
+              this.surniActor,
+              this.raphaelActor,
+              this.asepActor
+            ];
+            this.beginFight(1);
+          });
+        });
+      } else {
+        this.phase = 'ending_d_qte';
+        this.qteTimer = ENDING_D_QTE[this.qteIndex].window;
+        this.qteArmDelay = 0.12;
+        this.presentCurrentQtePrompt();
+      }
+    }
+  }
+
+  private startEndingDBetrayal(): void {
+    this.phase = 'ending_d_betrayal';
+    this.phaseTimer = 0;
+    this.endingDBetrayalImpacted = false;
+    this.endingDBetrayalWarningShown = false;
+    this.setHudVisible(false);
+    this.callbacks.onDuelActiveChange(false);
+    this.callbacks.onEnterEndingMode();
+    this.audio.stopBgm();
+    this.neutralizeAnim();
+    this.asepActor.x = FINAL_ASEP_X;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = SURNI_CLIMAX_X;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.vfx.props = [];
+    this.spawnProp('raphael_sword', FINAL_RAPHAEL_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
+    this.vfx.actorOverrides = [
+      ...this.guestActors,
+      this.surniActor,
+      this.raphaelActor,
+      this.asepActor
+    ];
+  }
+
+  private updateEndingDBetrayal(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_D_BETRAYAL_TIME);
+
+    this.animateGuests(true);
+
+    if (t < 1.2) {
+      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.darkAura = false;
+      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+
+      this.asepActor.x = FINAL_ASEP_X;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: t < 0.6 ? 'asep_idle_battle' : 'asep_unarmed_idle',
+        frame: Math.floor(this.elapsed * 5) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.surniActor.x = SURNI_CLIMAX_X;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 6) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+    } else if (t < 3.0) {
+      if (t - dt < 1.2) {
+        this.camera.pulseZoom(1.05, 1.2);
+      }
+      const runP = (t - 1.2) / 1.8;
+      const ease = this.easeInOutSine(runP);
+      this.asepActor.x = FINAL_ASEP_X + (532 - FINAL_ASEP_X) * ease;
+      this.asepActor.facing = 'right';
+      this.applyCutsceneRun(this.asepActor, dt, 10, 0.08, '#e2d7c5', 'unarmed');
+
+      this.surniActor.x = SURNI_CLIMAX_X + (556 - SURNI_CLIMAX_X) * ease;
+      this.surniActor.facing = 'left';
+      this.applyCutsceneRun(this.surniActor, dt, 11, 0.08, '#dfd6c8');
+
+      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+      this.raphaelActor.facing = 'right';
+      this.raphaelActor.darkAura = false;
+      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    } else if (t < 3.8) {
+      if (!this.endingDBetrayalWarningShown) {
+        this.endingDBetrayalWarningShown = true;
+        this.vfx.props = this.vfx.props.filter((pr) => pr.kind !== 'raphael_sword');
+        this.audio.playSwordPickup();
+        this.showEndingDSubtitleMode();
+        this.setEndingASubtitle('Putri Surni', 'ASEP, MENGHINDAR!!');
+        this.pushText(this.surniActor.x, 152, 'ASEP, MENGHINDAR!!', '#ff8a94', 10);
+        this.audio.playTextBlip('surni');
+      }
+      this.vfx.speedlinesAlpha = 0.45;
+      this.asepActor.x = 532;
+      this.asepActor.yOffset = 0;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+
+      this.surniActor.x = 556;
+      this.surniActor.yOffset = 0;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 8) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.raphaelActor.facing = 'right';
+      if (t < 3.45) {
+        const riseP = (t - 3.0) / 0.45;
+        this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+        this.raphaelActor.anim = {
+          sheet: 'raphael_unarmed_rise',
+          frame: Math.min(7, Math.floor(riseP * 8)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      } else {
+        const lungeP = (t - 3.45) / 0.35;
+        const lungeEase = this.easeOutCubic(lungeP);
+        this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X + (514 - FINAL_RAPHAEL_KNEEL_X) * lungeEase;
+        this.raphaelActor.darkAura = true;
+        this.raphaelActor.anim = {
+          sheet: 'raphael_p2_lunge',
+          frame: Math.min(3, Math.floor(lungeP * 4)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      }
+    } else {
+      if (!this.endingDBetrayalImpacted) {
+        this.endingDBetrayalImpacted = true;
+        this.audio.playSlash(3);
+        this.audio.playHeavyImpact();
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ff2b40';
+        this.vfx.flashAlpha = 0.72;
+        this.vfx.flashColor = '#ff2b40';
+        this.vfx.speedlinesAlpha = 0;
+        this.spawnSparks(this.asepActor.x - 4, 194, '#ff2b40', 32);
+        this.spawnArcSlash(this.asepActor.x - 2, 194, 34, 22, -1.2, 0.9, '#ff2b40', '#ffffff', 7, 1, 0.28);
+        this.camera.shake(7, 0.45);
+        this.hitStopTimer = 0.25;
+      }
+
+      const fallP = Math.min(1, (t - 3.8) / 1.0);
+      this.asepActor.x = 532 + 6 * fallP;
+      this.asepActor.yOffset = 0;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_p3_death',
+        frame: Math.min(7, Math.floor(fallP * 8)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.raphaelActor.x = 514;
+      this.raphaelActor.facing = 'right';
+      this.raphaelActor.darkAura = false;
+      this.raphaelActor.anim = {
+        sheet: t < 4.15 ? 'raphael_p2_lunge' : 'raphael_p2_idle',
+        frame: t < 4.15 ? 3 : 0,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      this.surniActor.x = 556;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_kneel_cry',
+        frame: Math.min(6, Math.floor(fallP * 7)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      if (t >= 4.4) {
+        this.setEndingASubtitle(null);
+      }
+    }
+
+    if (p >= 1) {
+      this.startEndingDStompCg();
+    }
+  }
+
+  private startEndingDStompCg(): void {
+    this.hideEndingAHugPanel();
+    this.phase = 'ending_d_stomp_cg';
+    this.phaseTimer = 0;
+    this.vfx.speedlinesAlpha = 0;
+    this.vfx.flashAlpha = 0;
+    this.triggerRgbSplit(320);
+    this.audio.playHeavyImpact();
+    this.showActionCg('ending_d_stomp', 'AKHIR 4 / 4 · SAD ENDING', 'Pengawal yang Bodoh');
+  }
+
+  private advanceFromEndingDStompCg(): void {
+    if (this.phase !== 'ending_d_stomp_cg') {
+      return;
+    }
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    this.phase = 'ending_d_humiliation';
+    this.phaseTimer = 0;
+    this.dialogue.start(getEndingDHumiliationLines(this.flags), () => {
+      this.audio.playWeddingBell();
+      this.startEndingDBlackout();
+    });
+  }
+
+  private startEndingDBlackout(): void {
+    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 0.9;
+    this.cgShown = false;
+    this.phase = 'ending_d_blackout';
+    this.phaseTimer = 0;
+    this.heartbeatTimer = 0;
+    this.endingDBlackoutSubStep = 0;
+    this.asepActor.x = FINAL_ASEP_X + 20;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_p3_death', frame: 7, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = FINAL_ASEP_X + 42;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = FINAL_ASEP_X + 95;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = { sheet: 'surni_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
+    this.vfx.actorOverrides = [
+      ...this.guestActors,
+      this.surniActor,
+      this.raphaelActor,
+      this.asepActor
+    ];
+    this.showEndingDSubtitleMode();
+  }
+
+  private updateEndingDBlackout(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const p = Math.min(1, t / ENDING_D_BLACKOUT_TIME);
+
+    this.vfx.flashColor = '#000000';
+    this.vfx.flashAlpha = 0.15 + 0.85 * p;
+    this.vfx.letterboxAlpha = Math.min(1, p * 1.6);
+
+    this.heartbeatTimer -= dt;
+    if (this.heartbeatTimer <= 0) {
+      this.heartbeatTimer = 0.9 + p * 0.9;
+      this.audio.playHeartbeat();
+    }
+
+    if (this.endingDBlackoutSubStep === 0 && t >= 0.3) {
+      this.endingDBlackoutSubStep = 1;
+      this.setEndingASubtitle('Putri Surni', 'Asep… Asep, bangun… tolong… ASEP!!');
+      this.audio.playTextBlip('surni');
+    } else if (this.endingDBlackoutSubStep === 1 && t >= 2.15) {
+      this.endingDBlackoutSubStep = 2;
+      this.setEndingASubtitle(null);
+    } else if (this.endingDBlackoutSubStep === 2 && t >= 2.4) {
+      this.endingDBlackoutSubStep = 3;
+      this.setEndingASubtitle('Panglima Raphael', 'Ha… hahaha… HAHAHAHA!');
+      this.audio.playTextBlip('raphael');
+    } else if (this.endingDBlackoutSubStep === 3 && t >= 4.05) {
+      this.endingDBlackoutSubStep = 4;
+      this.setEndingASubtitle(null);
+    } else if (this.endingDBlackoutSubStep === 4 && t >= 4.3) {
+      this.endingDBlackoutSubStep = 5;
+      this.setEndingASubtitle('Putri Surni', 'Tidak… jangan tinggalkan aku…');
+      this.audio.playTextBlip('surni');
+    } else if (this.endingDBlackoutSubStep === 5 && t >= 5.65) {
+      this.endingDBlackoutSubStep = 6;
+      this.setEndingASubtitle(null);
+    }
+
+    if (t >= ENDING_D_BLACKOUT_TIME) {
+      this.hideEndingAHugPanel();
+      this.startEndingDCinematicCrawl();
+    }
+  }
+
+  private failEndingD(reason: 'qte' | 'duel'): void {
+    this.endingDFailReason = reason;
+    this.endingDFailDustDone = false;
+    this.endingDFailGolokDropped = false;
+    this.endingDFailDialogueStarted = false;
+    this.phase = 'ending_d_death_wait';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    this.els.duel.root.removeAttribute('data-phase');
+    this.callbacks.onDuelActiveChange(false);
+    this.audio.stopBgm();
+    this.audio.playHeavyImpact();
+    this.vfx.flashAlpha = 0.55;
+    this.vfx.flashColor = '#ff3b4a';
+    this.camera.shake(6, 0.35);
+    this.neutralizeAnim();
+    for (const g of this.qteGuardActors) {
+      g.alert = false;
+      g.glint = undefined;
+      g.flash = 0;
+    }
+    this.asepActor.anim = { sheet: 'asep_down', frame: 0, frameWidth: 64, frameHeight: 64 };
+  }
+
+  private updateEndingDDeathWait(dt: number): void {
+    this.animateGuests(true);
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.anim = {
+      sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+      frame: Math.floor(this.elapsed * 4.5) % 4,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+
+    if (this.endingDFailDialogueStarted) {
+      this.asepActor.anim = { sheet: 'asep_down', frame: 4, frameWidth: 64, frameHeight: 64 };
+      return;
+    }
+
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_D_DEATH_WAIT_TIME);
+    const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.85));
+
+    if (!this.endingDFailGolokDropped && this.phaseTimer >= 0.14) {
+      this.endingDFailGolokDropped = true;
+      this.audio.playHelmetClang();
+      this.spawnProp('asep_golok', this.asepActor.x + 4, 204, -36, -110, -10);
+    }
+
+    this.asepActor.lean = 0;
+    this.asepActor.yOffset = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim = {
+      sheet: 'asep_down',
+      frame: Math.min(4, Math.floor(fallEase * 5)),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.endingDFailDustDone && fallEase >= 0.55) {
+      this.endingDFailDustDone = true;
+      this.spawnDust(this.asepActor.x, 224, -1, 7, '#d4c9b8');
+      this.camera.shake(2.5, 0.16);
+    }
+
+    if (p >= 1) {
+      this.endingDFailDialogueStarted = true;
+      this.asepActor.anim = { sheet: 'asep_down', frame: 4, frameWidth: 64, frameHeight: 64 };
+      this.dialogue.start(getEndingDFailLines(this.endingDFailReason, this.flags), () =>
+        this.showEndingDGameOver()
+      );
+    }
+  }
+
+  private showEndingDGameOver(): void {
+    this.phase = 'ending_d_gameover';
+    const defeatKicker = this.els.duel.defeatPanel.querySelector('.defeat-kicker');
+    if (defeatKicker) {
+      defeatKicker.textContent = 'ASEP TEWAS';
+    }
+    const defeatDesc = this.els.duel.defeatPanel.querySelector('.defeat-card p');
+    if (defeatDesc) {
+      defeatDesc.textContent =
+        'Tubuh Asep tergeletak dingin di lantai Balairung. Tak ada kesempatan kedua di sini.';
+    }
+    this.els.duel.retryButton.textContent = '[1] Ulang dari Bukit';
+    this.els.duel.acceptButton.hidden = false;
+    this.els.duel.acceptButton.textContent = '[2] Kembali ke Judul';
+    this.els.duel.defeatPanel.hidden = false;
+    this.els.duel.retryButton.focus({ preventScroll: true });
+  }
+
+  private returnToTitleFromEndingD(): void {
+    if (this.transition.isActive) {
+      return;
+    }
+    this.els.duel.defeatPanel.hidden = true;
+    this.callbacks.onReturnToTitle?.();
+  }
+
+  private startEndingDCinematicCrawl(): void {
+    this.phase = 'ending_d_cinematic_crawl';
+    this.vfx.customScene = 'none';
+    this.vfx.flashColor = '#000000';
+    this.vfx.flashAlpha = 1;
+    this.els.endingCrawl.overlay.dataset.ending = 'd';
+    this.beginCrawlOverlay(ENDING_D_CREATOR_CRAWL);
+    this.audio.playBgm('ending_b_requiem');
+    this.audio.playWeddingBell();
+    this.callbacks.onCgShown?.('ending_d_stomp');
+  }
+
+  private updateEndingDCinematicCrawl(dt: number): void {
+    this.vfx.flashColor = '#000000';
+    this.vfx.flashAlpha = 1;
+    this.advanceCrawlProgress(dt, ENDING_D_CRAWL_DURATION);
+    this.updateEndingCrawlLayout();
+  }
+
   private advanceCrawlProgress(dt: number, duration: number): void {
     const targetSpeed = this.crawlSpeedUpKey || this.crawlSpeedUpPointer ? 3.4 : 1;
     this.crawlSpeedMult += (targetSpeed - this.crawlSpeedMult) * (1 - Math.exp(-8 * dt));
@@ -4649,6 +5645,9 @@ export class BattleController {
         frameHeight: 64
       };
     }
+    if (this.flags?.endingDRoute && this.guestActors.length > 0 && this.phase === 'unmask_dialogue') {
+      this.animateGuests(true);
+    }
   }
 
   private updateLetterbox(dt: number): void {
@@ -4665,7 +5664,11 @@ export class BattleController {
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_finisher_prompt' ||
       this.phase === 'ending_b_mutual_kill' ||
-      this.phase === 'ending_c_arrest';
+      this.phase === 'ending_c_arrest' ||
+      this.phase === 'ending_d_qte' ||
+      this.phase === 'ending_d_qte_slash' ||
+      this.phase === 'ending_d_betrayal' ||
+      this.phase === 'ending_d_blackout';
     const target = showLetterbox ? 1 : 0;
     const rate = showLetterbox ? 7.5 : 9;
     this.vfx.letterboxAlpha += (target - this.vfx.letterboxAlpha) * (1 - Math.exp(-rate * dt));

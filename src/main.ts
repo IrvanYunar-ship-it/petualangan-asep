@@ -161,8 +161,29 @@ window.addEventListener('DOMContentLoaded', async () => {
   game.start();
 
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Ignore registration failure on unsupported/offline singlefile environments.
-    });
+    if (import.meta.env.PROD) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration failure on unsupported/offline singlefile environments.
+      });
+    } else {
+      // Dev mode: ensure any previously registered SW/cache does not serve stale src/ files.
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      Promise.all([
+        navigator.serviceWorker.getRegistrations().then((regs) =>
+          Promise.all(regs.map((reg) => reg.unregister()))
+        ),
+        'caches' in window
+          ? caches.keys().then((keys) =>
+              Promise.all(keys.filter((k) => k.startsWith('asep-')).map((k) => caches.delete(k)))
+            )
+          : Promise.resolve([])
+      ])
+        .then(([unregistered]) => {
+          if (hadController && unregistered.some(Boolean)) {
+            window.location.reload();
+          }
+        })
+        .catch(() => {});
+    }
   }
 });
