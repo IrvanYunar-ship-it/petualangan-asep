@@ -1716,9 +1716,23 @@ export class BattleController {
     this.raphaelActor.scaleX = 1;
     this.raphaelActor.scaleY = 1;
     this.raphaelActor.darkAura = true;
+    let enrageFrame = 0;
+    if (p < 0.15) {
+      enrageFrame = 0;
+    } else if (p < 0.3) {
+      enrageFrame = 1;
+    } else if (p < 0.45) {
+      enrageFrame = 2;
+    } else if (p < 0.65) {
+      enrageFrame = 3;
+    } else if (p < 0.84) {
+      enrageFrame = 4;
+    } else {
+      enrageFrame = 5;
+    }
     this.raphaelActor.anim = {
       sheet: 'raphael_p2_enrage',
-      frame: Math.min(5, Math.floor(p * 6)),
+      frame: enrageFrame,
       frameWidth: 80,
       frameHeight: 64
     };
@@ -1797,20 +1811,21 @@ export class BattleController {
         frameHeight: 64
       };
 
-      if (p < 0.92) {
+      if (p < 0.84) {
         this.applyCutsceneRun(this.asepActor, dt, 13, 0.16, '#e2d7c5');
         this.applyCutsceneRun(this.raphaelActor, dt, 12, 0.16, '#9e1124');
       } else {
+        const preFrame = p < 0.94 ? 2 : 3;
         this.asepActor.yOffset = 0;
         this.asepActor.lean = 0;
         this.asepActor.scaleX = 1;
         this.asepActor.scaleY = 1;
-        this.asepActor.anim = { sheet: 'asep_atk3', frame: 3, frameWidth: 64, frameHeight: 64 };
+        this.asepActor.anim = { sheet: 'asep_atk3', frame: preFrame, frameWidth: 64, frameHeight: 64 };
         this.raphaelActor.yOffset = 0;
         this.raphaelActor.lean = 0;
         this.raphaelActor.scaleX = 1;
         this.raphaelActor.scaleY = 1;
-        this.raphaelActor.anim = { sheet: 'raphael_p2_slam', frame: 3, frameWidth: 80, frameHeight: 64 };
+        this.raphaelActor.anim = { sheet: 'raphael_p2_slam', frame: preFrame, frameWidth: 80, frameHeight: 64 };
       }
 
       if (p >= 1) {
@@ -2095,13 +2110,30 @@ export class BattleController {
         break;
       case 'attack': {
         const s = COMBO[Math.max(0, a.step - 1)];
-        const total = s.windup + s.active + s.recover;
-        const p = Math.min(0.999, a.t / Math.max(0.01, total));
         const isHeavy = a.step === COMBO.length;
-        const inPeak = a.t >= s.windup && a.t <= s.windup + s.active;
+        const activeStart = s.windup;
+        const activeEnd = s.windup + s.active;
+        const inPeak = a.t >= activeStart && a.t <= activeEnd;
         const sheet = a.step === 1 ? 'asep_atk1' : a.step === 2 ? 'asep_atk2' : 'asep_atk3';
-        const frames = isHeavy ? 10 : 8;
-        ac.anim = { sheet, frame: Math.floor(p * frames), frameWidth: 64, frameHeight: 64 };
+        let frame = 0;
+        if (isHeavy) {
+          if (a.t < activeStart) {
+            frame = Math.min(2, Math.floor((a.t / Math.max(0.01, s.windup)) * 3));
+          } else if (a.t < activeEnd) {
+            frame = 3 + Math.min(2, Math.floor(((a.t - activeStart) / Math.max(0.01, s.active)) * 3));
+          } else {
+            frame = 6 + Math.min(3, Math.floor(((a.t - activeEnd) / Math.max(0.01, s.recover)) * 4));
+          }
+        } else {
+          if (a.t < activeStart) {
+            frame = Math.min(1, Math.floor((a.t / Math.max(0.01, s.windup)) * 2));
+          } else if (a.t < activeEnd) {
+            frame = 2 + Math.min(2, Math.floor(((a.t - activeStart) / Math.max(0.01, s.active)) * 3));
+          } else {
+            frame = 5 + Math.min(2, Math.floor(((a.t - activeEnd) / Math.max(0.01, s.recover)) * 3));
+          }
+        }
+        ac.anim = { sheet, frame, frameWidth: 64, frameHeight: 64 };
 
         // Subtle pixel-safe punch (the sprite sheet already carries full body poses & smears!)
         if (inPeak) {
@@ -2126,7 +2158,15 @@ export class BattleController {
       }
       case 'riposte': {
         const p = Math.min(0.999, a.t / RIPOSTE_TIME);
-        ac.anim = { sheet: 'asep_riposte', frame: Math.floor(p * 8), frameWidth: 64, frameHeight: 64 };
+        let frame = 0;
+        if (a.t < 0.05) {
+          frame = 0;
+        } else if (a.t < 0.14) {
+          frame = 1 + Math.min(2, Math.floor(((a.t - 0.05) / 0.09) * 3));
+        } else {
+          frame = 4 + Math.min(3, Math.floor(((a.t - 0.14) / Math.max(0.01, RIPOSTE_TIME - 0.14)) * 4));
+        }
+        ac.anim = { sheet: 'asep_riposte', frame, frameWidth: 64, frameHeight: 64 };
         ac.shiftX = p < 0.2 ? 0 : 4 * (1 - p * 0.5);
         ac.flash = p < 0.35 ? 0.28 : 0;
         ac.flashColor = '#fff3c4';

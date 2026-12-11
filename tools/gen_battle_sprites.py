@@ -1010,8 +1010,9 @@ def build_asep_sheets():
     # 2. asep_atk1 (8 frames): Fast horizontal waist slash w/ Katana ZERO cyan-white smear (ref_asep.png)
     atk1 = [
         {"ox": -2, "crouch": 3, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": 135, "fa_len": 9, "ba_ang": 76, "ba_len": 8, "sword_ang": 152, "cloth_flow": 1},
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 5, "bl_x": -8, "fa_ang": 152, "fa_len": 10, "ba_ang": 62, "ba_len": 8, "sword_ang": 168, "cloth_flow": 2},
-        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 22, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": 18, "cloth_flow": -6,
+        {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 5, "bl_x": -8, "fa_ang": 155, "fa_len": 10, "ba_ang": 58, "ba_len": 8, "sword_ang": 170, "cloth_flow": 2},
+        {"ox": 6, "crouch": 4, "lean": 7, "fl_x": 10, "bl_x": -9, "fa_ang": 22, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": 18, "cloth_flow": -6,
+         "speed_lines": [(4, 36, 12, (64, 204, 240, 175))],
          "smears": [(32, 39, 23, 12, -82, 38, 10, (44, 186, 228, 225), (236, 253, 255, 250))]},
         {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 8, "fa_len": 11, "ba_ang": 166, "ba_len": 9, "sword_ang": 4, "cloth_flow": -8,
          "smears": [(33, 39, 23, 11, -60, 52, 9, (68, 206, 240, 210), (255, 255, 255, 245))]},
@@ -1026,8 +1027,9 @@ def build_asep_sheets():
     # 3. asep_atk2 (8 frames): Snappy upward backhand cut w/ cyan-white smear
     atk2 = [
         {"ox": -1, "crouch": 4, "lean": 0, "fl_x": 6, "bl_x": -7, "fa_ang": 80, "fa_len": 10, "ba_ang": 104, "ba_len": 8, "sword_ang": 120, "cloth_flow": -1},
-        {"ox": 0, "crouch": 6, "lean": 2, "fl_x": 7, "bl_x": -8, "fa_ang": 65, "fa_len": 10, "ba_ang": 92, "ba_len": 8, "sword_ang": 102, "cloth_flow": -2},
+        {"ox": -2, "crouch": 7, "lean": 1, "fl_x": 7, "bl_x": -9, "fa_ang": 96, "fa_len": 10, "ba_ang": 92, "ba_len": 8, "sword_ang": 138, "cloth_flow": -2},
         {"ox": 6, "crouch": 2, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -42, "fa_len": 11, "ba_ang": 152, "ba_len": 9, "sword_ang": -52, "cloth_flow": -6,
+         "speed_lines": [(4, 34, 11, (64, 204, 240, 175))],
          "smears": [(35, 36, 24, 21, 68, -78, 11, (44, 186, 228, 225), (236, 253, 255, 250))]},
         {"ox": 7, "crouch": 1, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": -60, "fa_len": 11, "ba_ang": 162, "ba_len": 9, "sword_ang": -72, "cloth_flow": -7,
          "smears": [(36, 35, 23, 20, 40, -92, 8, (88, 218, 246, 195), (255, 255, 255, 235))]},
@@ -1043,7 +1045,7 @@ def build_asep_sheets():
     atk3 = [
         {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 4, "bl_x": -6, "fa_ang": -125, "fa_len": 9, "ba_ang": 78, "ba_len": 8, "sword_ang": -150, "cloth_flow": 2},
         {"ox": -1, "oy": -4, "crouch": 2, "lean": -2, "fl_x": 5, "bl_x": -6, "fa_ang": -108, "fa_len": 11, "ba_ang": 62, "ba_len": 8, "sword_ang": -128, "cloth_flow": 3},
-        {"ox": 2, "oy": -6, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": -85, "fa_len": 11, "ba_ang": 75, "ba_len": 8, "sword_ang": -100, "cloth_flow": -2},
+        {"ox": 2, "oy": -7, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": -88, "fa_len": 11, "ba_ang": 75, "ba_len": 8, "sword_ang": -108, "cloth_flow": -2},
         # f3: MASSIVE OVERHEAD CLEAVE SMEAR (cutscene clash anchor)
         {"ox": 7, "oy": 0, "crouch": 6, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 30, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 35, "cloth_flow": -8,
          "smears": [
@@ -1892,9 +1894,9 @@ def build_raphael_sheets():
     p1_cleave = [
         {"ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
         {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "ba_ang": 62, "ba_len": 11, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
-        {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
+        {"ox": -5, "oy": -2, "crouch": 2, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
         # f3-f4: MASSIVE CRIMSON-GOLD OVERHEAD CLEAVE!
-        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 14, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": 18, "cape_billow": -18, "cape_lift": 8,
+        {"ox": 7, "crouch": 6, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 14, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": 18, "cape_billow": -18, "cape_lift": 8,
          "smears": [
              (42, 35, 29, 22, -125, 55, 13, (176, 22, 46, 235), (255, 188, 192, 248)),
              (43, 36, 25, 18, -110, 48, 6, (238, 198, 112, 190), (255, 255, 255, 240)),
@@ -1973,7 +1975,7 @@ def build_raphael_sheets():
     # 18. raphael_p2_combo2 (8 frames): Savage upward crimson backhand
     p2_c2 = [
         {"ox": -2, "crouch": 5, "lean": 1, "fl_x": 7, "bl_x": -9, "fa_ang": 78, "fa_len": 12, "ba_ang": 102, "ba_len": 11, "sword_ang": 118, "cape_billow": -10, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -1, "crouch": 7, "lean": 2, "fl_x": 8, "bl_x": -9, "fa_ang": 70, "fa_len": 12, "ba_ang": 90, "ba_len": 11, "sword_ang": 105, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -3, "crouch": 7, "lean": 1, "fl_x": 8, "bl_x": -10, "fa_ang": 92, "fa_len": 12, "ba_ang": 90, "ba_len": 11, "sword_ang": 132, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
         {"ox": 1, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 88, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
         {"ox": 10, "crouch": 1, "lean": 8, "fl_x": 13, "bl_x": -9, "fa_ang": -54, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -70, "cape_billow": -19, "cape_lift": 10, "crimson_blade": True,
          "smears": [(46, 35, 32, 25, 76, -96, 14, (196, 22, 42, 240), (255, 224, 226, 255))]},
