@@ -1,5 +1,5 @@
 /* Petualangan Asep service worker: offline play + installable PWA. */
-const CACHE = 'asep-v5';
+const CACHE = 'asep-v6';
 const CORE = [
   './',
   './index.html',
@@ -31,17 +31,31 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
-  // Pages: network first so new versions arrive, cache as offline fallback.
+  // Never intercept or cache Vite dev server modules/assets or sw.js itself.
+  const path = url.pathname;
+  if (
+    path.endsWith('/sw.js') ||
+    path.startsWith('/src/') ||
+    path.startsWith('/@') ||
+    path.startsWith('/node_modules/')
+  ) {
+    return;
+  }
+
+  // Pages: network first (bypassing HTTP disk cache) so new builds arrive immediately, cache as offline fallback.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html'))
@@ -57,19 +71,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Hashed build assets (images, audio, js, css, fonts): cache first, fill on demand.
-  // Audio is requested with Range headers, so serve full cached copies when available.
+  // Only Vite content-hashed production assets under /assets/ use cache-first.
+  if (path.includes('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok && response.status === 200) {
+              const copy = response.clone();
+              caches.open(CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Unhashed public files (manifest, icons, etc.): network first, fallback to cache.
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
-          if (response.ok && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-    )
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });

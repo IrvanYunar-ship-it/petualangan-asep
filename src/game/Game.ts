@@ -4,9 +4,7 @@ import { InputManager } from '../engine/InputManager';
 import { Transition } from '../engine/Transition';
 import {
   AmbientParticle,
-  AmbientTrack,
   BgmTrack,
-  CgId,
   EndingId,
   GameMode,
   InteractiveProp,
@@ -19,15 +17,6 @@ import {
 import { AssetManager } from './AssetManager';
 import { BattleController, BattleElements } from './BattleController';
 import { DialogueElements, DialogueManager } from './DialogueManager';
-import {
-  BGM_TRACK_ENTRIES,
-  BgmTrackId,
-  CG_GALLERY_ENTRIES,
-  CgGalleryEntry,
-  CHARACTER_GALLERY_ENTRIES,
-  CharacterGalleryEntry,
-  GalleryManager
-} from './GalleryManager';
 import { LOCATIONS, LOCATION_ORDER } from './locations';
 import { PixelRenderer } from './PixelRenderer';
 import { Player } from './Player';
@@ -53,29 +42,11 @@ export interface GameHudElements {
   bannerTitle: HTMLElement;
   sceneFadeCurtain: HTMLElement;
   muteButton: HTMLButtonElement;
-  galleryButton: HTMLButtonElement;
-  galleryModal: HTMLElement;
-  galleryProgress: HTMLElement;
-  galleryTabCharacters: HTMLButtonElement;
-  galleryTabCgs: HTMLButtonElement;
-  galleryTabBgm: HTMLButtonElement;
-  galleryCountCharacters: HTMLElement;
-  galleryCountCgs: HTMLElement;
-  galleryCountBgm: HTMLElement;
-  galleryContent: HTMLElement;
-  galleryCloseButton: HTMLButtonElement;
-  galleryLightbox: HTMLElement;
-  galleryLightboxBody: HTMLElement;
-  galleryLightboxClose: HTMLButtonElement;
-  galleryToast: HTMLElement;
-  galleryToastLabel: HTMLElement;
   pauseOverlay: HTMLElement;
   resumeGameButton: HTMLButtonElement;
   titleScreen: HTMLElement;
   titleEndingsPill: HTMLElement;
   startGameButton: HTMLButtonElement;
-  titleGalleryButton: HTMLButtonElement;
-  titleMusicButton: HTMLButtonElement;
   prologScreen: HTMLElement;
   prologCgImg: HTMLImageElement;
   prologText: HTMLElement;
@@ -125,34 +96,6 @@ export class Game {
   private lastHudLocationId: LocationId | null = null;
   private bannerTimer = 0;
   private dialogueCooldown = 0;
-  private isGalleryOpen = false;
-  private isLightboxOpen = false;
-  private lightboxCgId: CgId | null = null;
-  private activeGalleryTab: 'characters' | 'cgs' | 'bgm' = 'characters';
-  private readonly gallery = new GalleryManager();
-  private bgmPlayerTouched = false;
-  private selectedBgmId: BgmTrackId = 'title';
-  private bgmAutoNext = false;
-  private bgmSeekDragging = false;
-  private bgmProgressTimer: number | null = null;
-  private bgmUiRefs: {
-    eq: HTMLElement;
-    playBtn: HTMLButtonElement;
-    nowNum: HTMLElement;
-    nowTitle: HTMLElement;
-    nowScene: HTMLElement;
-    seekInput: HTMLInputElement;
-    timeCur: HTMLElement;
-    timeDur: HTMLElement;
-    modeBtn: HTMLButtonElement;
-    volBtn: HTMLButtonElement;
-    volInput: HTMLInputElement;
-    volLabel: HTMLElement;
-    rows: Map<BgmTrackId, HTMLButtonElement>;
-  } | null = null;
-  private toastQueue: string[] = [];
-  private toastHideTimer: number | null = null;
-  private toastActive = false;
   private duelTriggered = false;
   private readonly onStartPlay?: () => void;
 
@@ -182,12 +125,6 @@ export class Game {
     this.player = new Player(this.currentLocation.spawnX, this.currentLocation.groundY, 'right');
 
     this.dialogue = new DialogueManager(hud.dialogue, assets, this.audio);
-    this.dialogue.setOnPortraitShown((portrait) => {
-      const res = this.gallery.unlockCharacterByPortrait(portrait);
-      if (res.newlyUnlocked && res.label) {
-        this.enqueueGalleryToast(res.label);
-      }
-    });
     this.dialogue.setOnCgBackdropChange((cg) => {
       if (!cg || cg === 'clear') {
         this.hud.dialogueCgBackdrop.classList.remove('is-visible');
@@ -201,10 +138,6 @@ export class Game {
       void this.hud.dialogueCgBackdrop.offsetWidth;
       this.hud.dialogueCgBackdrop.classList.add('is-visible');
       this.hud.dialogue.overlay.classList.add('has-cg-backdrop');
-      const res = this.gallery.unlockCg(cg);
-      if (res.newlyUnlocked && res.label) {
-        this.enqueueGalleryToast(res.label);
-      }
     });
     this.battle = new BattleController(
       this.dialogue,
@@ -227,12 +160,6 @@ export class Game {
           this.hud.viewportFrame.classList.toggle('is-duel-active', active);
           this.hud.appRoot.classList.toggle('is-duel-active', active);
         },
-        onCgShown: (cgId) => {
-          const res = this.gallery.unlockCg(cgId);
-          if (res.newlyUnlocked && res.label) {
-            this.enqueueGalleryToast(res.label);
-          }
-        },
         onReturnToTitle: () => this.replayFromBeginning()
       }
     );
@@ -245,7 +172,6 @@ export class Game {
     );
 
     this.loadUnlockedEndings();
-    this.initGallery();
     this.bindUiEvents();
     this.syncMuteButton();
     this.syncTitleEndingsPill();
@@ -356,7 +282,7 @@ export class Game {
   private bindUiEvents(): void {
     const unlockAudio = (): void => {
       this.audio.unlock();
-      if (this.mode === 'title' && !this.isGalleryOpen) {
+      if (this.mode === 'title') {
         this.audio.playBgm('title');
       }
     };
@@ -373,45 +299,6 @@ export class Game {
       }
 
       this.audio.unlock();
-
-      if (event.code === 'Escape' && this.isLightboxOpen) {
-        this.closeLightbox();
-        return;
-      }
-      if (event.code === 'Escape' && this.isGalleryOpen) {
-        this.setGalleryOpen(false);
-        return;
-      }
-      if (this.isGalleryOpen) {
-        if (this.isLightboxOpen && this.lightboxCgId) {
-          if (event.code === 'ArrowLeft') {
-            event.preventDefault();
-            this.stepCgLightbox(-1);
-          } else if (event.code === 'ArrowRight') {
-            event.preventDefault();
-            this.stepCgLightbox(1);
-          }
-        } else if (!this.isLightboxOpen && this.activeGalleryTab === 'bgm') {
-          if (
-            event.code === 'Space' &&
-            !(document.activeElement instanceof HTMLButtonElement)
-          ) {
-            event.preventDefault();
-            this.toggleSelectedBgmPlay();
-          } else if (event.code === 'ArrowDown' || event.code === 'ArrowRight') {
-            if (!(document.activeElement instanceof HTMLInputElement)) {
-              event.preventDefault();
-              this.stepBgmTrack(1);
-            }
-          } else if (event.code === 'ArrowUp' || event.code === 'ArrowLeft') {
-            if (!(document.activeElement instanceof HTMLInputElement)) {
-              event.preventDefault();
-              this.stepBgmTrack(-1);
-            }
-          }
-        }
-        return;
-      }
 
       if (this.mode === 'title') {
         this.audio.playBgm('title');
@@ -469,18 +356,6 @@ export class Game {
       this.audio.playChoiceConfirm();
       this.onStartPlay?.();
       this.startProlog();
-    });
-
-    this.hud.titleGalleryButton.addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.playUiClick();
-      this.openGalleryOnTab(this.activeGalleryTab === 'bgm' ? 'characters' : this.activeGalleryTab);
-    });
-
-    this.hud.titleMusicButton.addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.playUiClick();
-      this.openGalleryOnTab('bgm');
     });
 
     this.hud.prologScreen.addEventListener('click', () => {
@@ -542,12 +417,10 @@ export class Game {
   private syncBgmForCurrentState(): void {
     if (this.mode === 'title' || this.mode === 'prolog') {
       this.audio.playBgm('title');
-      this.audio.stopAmbient();
     } else if (this.mode === 'battle' || this.mode === 'ending') {
       this.audio.playBgm(this.battle.getExpectedBgm());
     } else if (this.mode === 'explore' || this.mode === 'dialogue') {
       this.audio.playBgm(this.getLocationBgm(this.currentLocation.id));
-      this.audio.playAmbient(this.getLocationAmbient(this.currentLocation.id));
     }
   }
 
@@ -561,19 +434,6 @@ export class Game {
         return 'koridor_istana';
       case 'balairung':
         return 'koridor_istana';
-    }
-  }
-
-  private getLocationAmbient(locationId: LocationId): AmbientTrack {
-    switch (locationId) {
-      case 'alun_alun':
-        return 'alun_alun';
-      case 'taman_istana':
-        return 'taman_istana';
-      case 'koridor_istana':
-        return 'koridor_istana';
-      case 'balairung':
-        return 'none';
     }
   }
 
@@ -596,14 +456,9 @@ export class Game {
 
     this.prologIndex = 0;
     this.hud.prologCgImg.src = this.assets.getCgUrl('prolog_bayangan');
-    this.audio.stopAmbient();
     this.audio.playBgm('title');
     this.setMode('prolog');
     this.showPrologLine(0);
-    const cgRes = this.gallery.unlockCg('prolog_bayangan');
-    if (cgRes.newlyUnlocked && cgRes.label) {
-      this.enqueueGalleryToast(cgRes.label);
-    }
   }
 
   private showPrologLine(index: number): void {
@@ -640,7 +495,6 @@ export class Game {
       this.enterLocation('alun_alun', LOCATIONS.alun_alun.spawnX, 'right', true);
       this.setMode('explore');
       this.audio.playBgm('alun_alun');
-      this.audio.playAmbient('alun_alun');
     });
   }
 
@@ -701,7 +555,7 @@ export class Game {
       return;
     }
 
-    const locked = this.transition.isActive || this.isGalleryOpen || this.dialogue.isActive;
+    const locked = this.transition.isActive || this.dialogue.isActive;
     const minX = 18;
     const maxX = this.currentLocation.worldWidth - 18;
 
@@ -914,7 +768,6 @@ export class Game {
           this.dialogueCooldown = 0.25;
           this.setMode('explore');
           this.audio.playBgm('koridor_istana');
-          this.audio.playAmbient('koridor_istana');
         });
         return;
       }
@@ -947,7 +800,6 @@ export class Game {
         true
       );
       this.audio.playBgm(this.getLocationBgm(portal.targetLocation));
-      this.audio.playAmbient(this.getLocationAmbient(portal.targetLocation));
     });
   }
 
@@ -1008,7 +860,6 @@ export class Game {
       this.visitedLocations.add('alun_alun');
       this.enterLocation('alun_alun', LOCATIONS.alun_alun.spawnX, 'right', false);
       this.setMode('title');
-      this.audio.stopAmbient();
       this.audio.playBgm('title');
     });
   }
@@ -1031,20 +882,6 @@ export class Game {
             this.unlockedEndings.add(item);
           }
         }
-      }
-      // Retroactively sync ending CGs if player unlocked endings in an earlier session
-      if (this.unlockedEndings.has('ending_a')) {
-        this.gallery.unlockCg('ending_a');
-        this.gallery.unlockCg('ending_a_hug');
-      }
-      if (this.unlockedEndings.has('ending_b')) {
-        this.gallery.unlockCg('ending_b');
-      }
-      if (this.unlockedEndings.has('ending_c')) {
-        this.gallery.unlockCg('ending_c');
-      }
-      if (this.unlockedEndings.has('ending_d')) {
-        this.gallery.unlockCg('ending_d_stomp');
       }
     } catch {
       // Ignore invalid or inaccessible storage.
@@ -1102,825 +939,6 @@ export class Game {
       this.bannerTimer = 0;
       this.hud.locationBanner.classList.remove('is-visible');
     }
-  }
-
-  private openGalleryOnTab(tab: 'characters' | 'cgs' | 'bgm'): void {
-    this.activeGalleryTab = tab;
-    this.syncGalleryTabButtons();
-    this.setGalleryOpen(true);
-  }
-
-  private syncGalleryTabButtons(): void {
-    const tab = this.activeGalleryTab;
-    this.hud.galleryTabCharacters.classList.toggle('is-active', tab === 'characters');
-    this.hud.galleryTabCharacters.setAttribute('aria-selected', tab === 'characters' ? 'true' : 'false');
-    this.hud.galleryTabCgs.classList.toggle('is-active', tab === 'cgs');
-    this.hud.galleryTabCgs.setAttribute('aria-selected', tab === 'cgs' ? 'true' : 'false');
-    this.hud.galleryTabBgm.classList.toggle('is-active', tab === 'bgm');
-    this.hud.galleryTabBgm.setAttribute('aria-selected', tab === 'bgm' ? 'true' : 'false');
-  }
-
-  private setGalleryOpen(open: boolean): void {
-    this.isGalleryOpen = open;
-    if (open) {
-      this.bgmPlayerTouched = false;
-      const cur = this.audio.getCurrentTrack();
-      if (cur !== 'none') {
-        this.selectedBgmId = cur;
-      }
-      this.syncGalleryTabButtons();
-      this.renderGallery();
-      if (this.activeGalleryTab === 'bgm') {
-        this.startBgmProgressTimer();
-      }
-    } else {
-      this.stopBgmProgressTimer();
-      this.bgmUiRefs = null;
-      this.closeLightbox();
-      this.audio.setBgmLoop(true);
-      this.audio.setOnBgmEnded(null);
-      if (this.bgmPlayerTouched) {
-        this.bgmPlayerTouched = false;
-        this.syncBgmForCurrentState();
-      }
-    }
-    this.hud.galleryModal.hidden = !open;
-    this.hud.appRoot.classList.toggle('is-gallery-open', open);
-    this.hud.galleryButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-
-  private setGalleryTab(tab: 'characters' | 'cgs' | 'bgm'): void {
-    if (this.activeGalleryTab === tab) {
-      return;
-    }
-    this.activeGalleryTab = tab;
-    this.syncGalleryTabButtons();
-    if (tab !== 'bgm') {
-      this.stopBgmProgressTimer();
-      this.bgmUiRefs = null;
-    }
-    this.renderGallery();
-    if (tab === 'bgm' && this.isGalleryOpen) {
-      this.startBgmProgressTimer();
-    }
-  }
-
-  private renderGallery(): void {
-    const counts = this.gallery.getCounts();
-    this.hud.galleryProgress.textContent = `${counts.totalUnlocked} / ${counts.totalAll} Terbuka`;
-    this.hud.galleryCountCharacters.textContent = `${counts.charactersUnlocked}/${counts.charactersTotal}`;
-    this.hud.galleryCountCgs.textContent = `${counts.cgsUnlocked}/${counts.cgsTotal}`;
-    this.hud.galleryCountBgm.textContent = `${BGM_TRACK_ENTRIES.length}`;
-
-    this.hud.galleryContent.innerHTML = '';
-
-    if (this.activeGalleryTab === 'bgm') {
-      this.renderBgmPlayer();
-      return;
-    }
-
-    if (this.activeGalleryTab === 'characters') {
-      const grid = document.createElement('div');
-      grid.className = 'gallery-grid gallery-grid-characters';
-
-      for (const entry of CHARACTER_GALLERY_ENTRIES) {
-        const unlocked = this.gallery.isCharacterUnlocked(entry.id);
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = `gallery-card ${unlocked ? 'is-unlocked' : 'is-locked'}`;
-        card.setAttribute('aria-label', unlocked ? `${entry.name} — ${entry.role}` : 'Tokoh Terkunci');
-
-        const thumbWrap = document.createElement('div');
-        thumbWrap.className = 'gallery-thumb-wrap';
-
-        if (unlocked) {
-          const img = document.createElement('img');
-          img.src = this.assets.getPortraitUrl(entry.expressions[0].id);
-          img.alt = entry.name;
-          img.loading = 'lazy';
-          thumbWrap.appendChild(img);
-
-          if (entry.expressions.length > 1) {
-            const badge = document.createElement('span');
-            badge.className = 'gallery-expr-badge';
-            badge.textContent = `${entry.expressions.length} Ekspresi`;
-            thumbWrap.appendChild(badge);
-          }
-        } else {
-          const lockBox = document.createElement('div');
-          lockBox.className = 'gallery-lock-placeholder';
-          lockBox.innerHTML = '<span class="gallery-lock-icon" aria-hidden="true">🔒</span>';
-          thumbWrap.appendChild(lockBox);
-        }
-
-        const meta = document.createElement('div');
-        meta.className = 'gallery-card-meta';
-        const name = document.createElement('span');
-        name.className = 'gallery-card-name';
-        name.textContent = unlocked ? entry.name : '???';
-        const sub = document.createElement('span');
-        sub.className = 'gallery-card-sub';
-        sub.textContent = unlocked ? entry.role : entry.unlockHint;
-
-        meta.append(name, sub);
-        card.append(thumbWrap, meta);
-
-        if (unlocked) {
-          card.addEventListener('click', () => {
-            this.audio.playUiClick();
-            this.openCharacterLightbox(entry);
-          });
-        }
-
-        grid.appendChild(card);
-      }
-
-      this.hud.galleryContent.appendChild(grid);
-      return;
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'gallery-grid gallery-grid-cgs';
-
-    for (const entry of CG_GALLERY_ENTRIES) {
-      const unlocked = this.gallery.isCgUnlocked(entry.id);
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `gallery-card gallery-card-cg ${unlocked ? 'is-unlocked' : 'is-locked'}`;
-      card.setAttribute('aria-label', unlocked ? entry.title : 'CG Terkunci');
-
-      const thumbWrap = document.createElement('div');
-      thumbWrap.className = 'gallery-thumb-wrap gallery-thumb-cg';
-
-      if (unlocked) {
-        const img = document.createElement('img');
-        img.src = this.assets.getCgUrl(entry.id);
-        img.alt = entry.title;
-        img.loading = 'lazy';
-        thumbWrap.appendChild(img);
-
-        const tag = document.createElement('span');
-        tag.className = 'gallery-cg-tag';
-        tag.textContent = entry.tag;
-        thumbWrap.appendChild(tag);
-      } else {
-        const lockBox = document.createElement('div');
-        lockBox.className = 'gallery-lock-placeholder';
-        lockBox.innerHTML = '<span class="gallery-lock-icon" aria-hidden="true">🔒</span>';
-        thumbWrap.appendChild(lockBox);
-      }
-
-      const meta = document.createElement('div');
-      meta.className = 'gallery-card-meta';
-      const name = document.createElement('span');
-      name.className = 'gallery-card-name';
-      name.textContent = unlocked ? entry.title : '???';
-      const sub = document.createElement('span');
-      sub.className = 'gallery-card-sub';
-      sub.textContent = unlocked ? entry.tag : entry.unlockHint;
-
-      meta.append(name, sub);
-      card.append(thumbWrap, meta);
-
-      if (unlocked) {
-        card.addEventListener('click', () => {
-          this.audio.playUiClick();
-          this.openCgLightbox(entry);
-        });
-      }
-
-      grid.appendChild(card);
-    }
-
-    this.hud.galleryContent.appendChild(grid);
-  }
-
-  private openCharacterLightbox(entry: CharacterGalleryEntry): void {
-    this.isLightboxOpen = true;
-    this.hud.galleryLightboxBody.innerHTML = '';
-
-    const wrap = document.createElement('div');
-    wrap.className = 'lightbox-character';
-
-    const artSide = document.createElement('div');
-    artSide.className = 'lightbox-char-art';
-    const img = document.createElement('img');
-    img.src = this.assets.getPortraitUrl(entry.expressions[0].id);
-    img.alt = `${entry.name} (${entry.expressions[0].label})`;
-    artSide.appendChild(img);
-
-    const infoSide = document.createElement('div');
-    infoSide.className = 'lightbox-char-info';
-
-    const badge = document.createElement('span');
-    badge.className = 'lightbox-badge';
-    badge.textContent = entry.metaBadge;
-
-    const title = document.createElement('h3');
-    title.id = 'lightbox-title';
-    title.className = 'lightbox-title';
-    title.textContent = entry.name;
-
-    const role = document.createElement('p');
-    role.className = 'lightbox-role';
-    role.textContent = entry.role;
-
-    const bio = document.createElement('p');
-    bio.className = 'lightbox-bio';
-    bio.textContent = entry.bio;
-
-    const quote = document.createElement('blockquote');
-    quote.className = 'lightbox-quote';
-    quote.textContent = entry.quote;
-
-    infoSide.append(badge, title, role, bio, quote);
-
-    if (entry.expressions.length > 1) {
-      const exprWrap = document.createElement('div');
-      exprWrap.className = 'lightbox-expressions';
-      const exprLabel = document.createElement('span');
-      exprLabel.className = 'lightbox-expr-label';
-      exprLabel.textContent = 'Ekspresi:';
-      exprWrap.appendChild(exprLabel);
-
-      const pills = document.createElement('div');
-      pills.className = 'lightbox-expr-pills';
-
-      entry.expressions.forEach((expr, index) => {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = `lightbox-expr-pill ${index === 0 ? 'is-active' : ''}`;
-        pill.textContent = expr.label;
-        pill.addEventListener('click', () => {
-          this.audio.playUiClick();
-          img.src = this.assets.getPortraitUrl(expr.id);
-          img.alt = `${entry.name} (${expr.label})`;
-          pills.querySelectorAll('.lightbox-expr-pill').forEach((btn) => btn.classList.remove('is-active'));
-          pill.classList.add('is-active');
-        });
-        pills.appendChild(pill);
-      });
-
-      exprWrap.appendChild(pills);
-      infoSide.appendChild(exprWrap);
-    }
-
-    wrap.append(artSide, infoSide);
-    this.hud.galleryLightboxBody.appendChild(wrap);
-    this.hud.galleryLightbox.hidden = false;
-  }
-
-  private openCgLightbox(entry: CgGalleryEntry): void {
-    this.isLightboxOpen = true;
-    this.lightboxCgId = entry.id;
-    this.hud.galleryLightboxBody.innerHTML = '';
-
-    const wrap = document.createElement('div');
-    wrap.className = 'lightbox-cg';
-
-    const imgWrap = document.createElement('div');
-    imgWrap.className = 'lightbox-cg-art';
-    const img = document.createElement('img');
-    img.src = this.assets.getCgUrl(entry.id);
-    img.alt = entry.title;
-    imgWrap.appendChild(img);
-
-    const meta = document.createElement('div');
-    meta.className = 'lightbox-cg-meta';
-
-    const tag = document.createElement('span');
-    tag.className = 'lightbox-badge';
-    tag.textContent = entry.tag;
-
-    const title = document.createElement('h3');
-    title.id = 'lightbox-title';
-    title.className = 'lightbox-title';
-    title.textContent = entry.title;
-
-    const caption = document.createElement('p');
-    caption.className = 'lightbox-bio';
-    caption.textContent = entry.caption;
-
-    meta.append(tag, title, caption);
-
-    const unlockedCgs = CG_GALLERY_ENTRIES.filter((cg) => this.gallery.isCgUnlocked(cg.id));
-    if (unlockedCgs.length > 1) {
-      const idx = unlockedCgs.findIndex((cg) => cg.id === entry.id);
-      const nav = document.createElement('div');
-      nav.className = 'lightbox-cg-nav';
-
-      const prevBtn = document.createElement('button');
-      prevBtn.type = 'button';
-      prevBtn.className = 'lightbox-nav-btn';
-      prevBtn.textContent = '‹ Sebelumnya';
-      prevBtn.addEventListener('click', () => {
-        this.audio.playUiClick();
-        this.stepCgLightbox(-1);
-      });
-
-      const counter = document.createElement('span');
-      counter.className = 'lightbox-nav-count';
-      counter.textContent = `${idx + 1} / ${unlockedCgs.length}`;
-
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'lightbox-nav-btn';
-      nextBtn.textContent = 'Berikutnya ›';
-      nextBtn.addEventListener('click', () => {
-        this.audio.playUiClick();
-        this.stepCgLightbox(1);
-      });
-
-      nav.append(prevBtn, counter, nextBtn);
-      meta.appendChild(nav);
-    }
-
-    wrap.append(imgWrap, meta);
-    this.hud.galleryLightboxBody.appendChild(wrap);
-    this.hud.galleryLightbox.hidden = false;
-  }
-
-  private stepCgLightbox(delta: number): void {
-    const unlockedCgs = CG_GALLERY_ENTRIES.filter((cg) => this.gallery.isCgUnlocked(cg.id));
-    if (unlockedCgs.length <= 1 || !this.lightboxCgId) {
-      return;
-    }
-    const idx = unlockedCgs.findIndex((cg) => cg.id === this.lightboxCgId);
-    const nextIdx = (Math.max(0, idx) + delta + unlockedCgs.length) % unlockedCgs.length;
-    this.openCgLightbox(unlockedCgs[nextIdx]);
-  }
-
-  private closeLightbox(): void {
-    if (!this.isLightboxOpen) {
-      return;
-    }
-    this.isLightboxOpen = false;
-    this.lightboxCgId = null;
-    this.hud.galleryLightbox.hidden = true;
-    this.hud.galleryLightboxBody.innerHTML = '';
-  }
-
-  private formatAudioTime(seconds: number): string {
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      return '--:--';
-    }
-    const total = Math.floor(seconds);
-    const mins = Math.floor(total / 60);
-    const secs = total % 60;
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
-  }
-
-  private renderBgmPlayer(): void {
-    const wrap = document.createElement('div');
-    wrap.className = 'bgm-player-wrap';
-
-    const deck = document.createElement('div');
-    deck.className = 'bgm-player-deck';
-
-    const nowHeader = document.createElement('div');
-    nowHeader.className = 'bgm-now-header';
-
-    const eq = document.createElement('div');
-    eq.className = 'bgm-eq';
-    eq.setAttribute('aria-hidden', 'true');
-    eq.innerHTML = '<span></span><span></span><span></span>';
-
-    const nowMeta = document.createElement('div');
-    nowMeta.className = 'bgm-now-meta';
-
-    const nowTop = document.createElement('div');
-    nowTop.className = 'bgm-now-top';
-
-    const nowNum = document.createElement('span');
-    nowNum.className = 'bgm-now-num';
-    const nowTitle = document.createElement('strong');
-    nowTitle.className = 'bgm-now-title';
-    nowTop.append(nowNum, nowTitle);
-
-    const nowScene = document.createElement('span');
-    nowScene.className = 'bgm-now-scene';
-    nowMeta.append(nowTop, nowScene);
-
-    nowHeader.append(eq, nowMeta);
-
-    const seekRow = document.createElement('div');
-    seekRow.className = 'bgm-seek-row';
-
-    const timeCur = document.createElement('span');
-    timeCur.className = 'bgm-time';
-    timeCur.textContent = '0:00';
-
-    const seekInput = document.createElement('input');
-    seekInput.type = 'range';
-    seekInput.className = 'bgm-seek';
-    seekInput.min = '0';
-    seekInput.max = '1000';
-    seekInput.value = '0';
-    seekInput.setAttribute('aria-label', 'Posisi lagu');
-
-    const timeDur = document.createElement('span');
-    timeDur.className = 'bgm-time';
-    timeDur.textContent = '--:--';
-
-    seekInput.addEventListener('pointerdown', () => {
-      this.bgmSeekDragging = true;
-    });
-    seekInput.addEventListener('touchstart', () => {
-      this.bgmSeekDragging = true;
-    }, { passive: true });
-    seekInput.addEventListener('input', () => {
-      const info = this.audio.getBgmPlaybackInfo();
-      if (info.duration > 0) {
-        const previewSec = (Number(seekInput.value) / 1000) * info.duration;
-        timeCur.textContent = this.formatAudioTime(previewSec);
-      }
-    });
-    const commitSeek = (): void => {
-      const info = this.audio.getBgmPlaybackInfo();
-      if (info.track === this.selectedBgmId && info.duration > 0) {
-        this.audio.seekBgm((Number(seekInput.value) / 1000) * info.duration);
-      }
-      this.bgmSeekDragging = false;
-      this.syncBgmPlayerUi();
-    };
-    seekInput.addEventListener('change', commitSeek);
-    seekInput.addEventListener('pointerup', () => {
-      if (this.bgmSeekDragging) {
-        commitSeek();
-      }
-    });
-
-    seekRow.append(timeCur, seekInput, timeDur);
-
-    const controlsRow = document.createElement('div');
-    controlsRow.className = 'bgm-controls-row';
-
-    const transport = document.createElement('div');
-    transport.className = 'bgm-transport';
-
-    const prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'bgm-ctrl-btn';
-    prevBtn.title = 'Lagu Sebelumnya';
-    prevBtn.setAttribute('aria-label', 'Lagu Sebelumnya');
-    prevBtn.textContent = '⏮';
-    prevBtn.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.stepBgmTrack(-1);
-    });
-
-    const playBtn = document.createElement('button');
-    playBtn.type = 'button';
-    playBtn.className = 'bgm-ctrl-btn is-primary';
-    playBtn.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.toggleSelectedBgmPlay();
-    });
-
-    const nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'bgm-ctrl-btn';
-    nextBtn.title = 'Lagu Berikutnya';
-    nextBtn.setAttribute('aria-label', 'Lagu Berikutnya');
-    nextBtn.textContent = '⏭';
-    nextBtn.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.stepBgmTrack(1);
-    });
-
-    const modeBtn = document.createElement('button');
-    modeBtn.type = 'button';
-    modeBtn.className = 'bgm-ctrl-btn bgm-mode-btn';
-    modeBtn.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.bgmAutoNext = !this.bgmAutoNext;
-      this.audio.setBgmLoop(!this.bgmAutoNext);
-      this.audio.setOnBgmEnded(() => {
-        if (this.isGalleryOpen && this.bgmAutoNext) {
-          this.stepBgmTrack(1);
-        }
-      });
-      this.syncBgmPlayerUi();
-    });
-
-    transport.append(prevBtn, playBtn, nextBtn, modeBtn);
-
-    const volWrap = document.createElement('div');
-    volWrap.className = 'bgm-volume-wrap';
-
-    const volBtn = document.createElement('button');
-    volBtn.type = 'button';
-    volBtn.className = 'bgm-ctrl-btn bgm-vol-btn';
-    volBtn.setAttribute('aria-label', 'Bisukan atau nyalakan suara');
-    volBtn.addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.toggleMute();
-      this.syncMuteButton();
-      if (!this.audio.isMuted) {
-        this.audio.playUiClick();
-        if (this.bgmPlayerTouched) {
-          this.audio.resumeBgm();
-        }
-      }
-      this.syncBgmPlayerUi();
-    });
-
-    const volInput = document.createElement('input');
-    volInput.type = 'range';
-    volInput.className = 'bgm-volume';
-    volInput.min = '0';
-    volInput.max = '100';
-    volInput.value = String(Math.round(this.audio.getBgmVolumeScale() * 100));
-    volInput.setAttribute('aria-label', 'Volume BGM');
-
-    const volLabel = document.createElement('span');
-    volLabel.className = 'bgm-vol-label';
-
-    volInput.addEventListener('input', () => {
-      const pct = Number(volInput.value);
-      this.audio.setBgmVolumeScale(pct / 100);
-      if (pct > 0 && this.audio.isMuted) {
-        this.audio.setMuted(false);
-        this.syncMuteButton();
-      }
-      this.syncBgmPlayerUi();
-    });
-
-    volWrap.append(volBtn, volInput, volLabel);
-    controlsRow.append(transport, volWrap);
-    deck.append(nowHeader, seekRow, controlsRow);
-
-    const list = document.createElement('div');
-    list.className = 'bgm-track-list';
-    const rows = new Map<BgmTrackId, HTMLButtonElement>();
-
-    for (const entry of BGM_TRACK_ENTRIES) {
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.className = 'bgm-track-item';
-      row.dataset.track = entry.id;
-
-      const num = document.createElement('span');
-      num.className = 'bgm-track-num';
-      num.textContent = entry.number;
-
-      const info = document.createElement('span');
-      info.className = 'bgm-track-info';
-      const title = document.createElement('span');
-      title.className = 'bgm-track-title';
-      title.textContent = entry.title;
-      const scene = document.createElement('span');
-      scene.className = 'bgm-track-scene';
-      scene.textContent = `${entry.scene} · ${entry.mood}`;
-      info.append(title, scene);
-
-      const state = document.createElement('span');
-      state.className = 'bgm-track-state';
-      state.setAttribute('aria-hidden', 'true');
-
-      row.append(num, info, state);
-      row.addEventListener('click', () => {
-        this.audio.unlock();
-        if (this.selectedBgmId === entry.id && this.audio.getCurrentTrack() === entry.id) {
-          this.toggleSelectedBgmPlay();
-        } else {
-          this.audio.playUiClick();
-          this.playSoundTestTrack(entry.id);
-        }
-      });
-
-      rows.set(entry.id, row);
-      list.appendChild(row);
-    }
-
-    wrap.append(deck, list);
-    this.hud.galleryContent.appendChild(wrap);
-
-    this.bgmUiRefs = {
-      eq,
-      playBtn,
-      nowNum,
-      nowTitle,
-      nowScene,
-      seekInput,
-      timeCur,
-      timeDur,
-      modeBtn,
-      volBtn,
-      volInput,
-      volLabel,
-      rows
-    };
-
-    this.syncBgmPlayerUi();
-  }
-
-  private playSoundTestTrack(id: BgmTrackId): void {
-    this.selectedBgmId = id;
-    this.bgmPlayerTouched = true;
-    if (this.audio.isMuted) {
-      this.audio.setMuted(false);
-      this.syncMuteButton();
-    }
-    this.audio.setBgmLoop(!this.bgmAutoNext);
-    this.audio.setOnBgmEnded(() => {
-      if (this.isGalleryOpen && this.bgmAutoNext) {
-        this.stepBgmTrack(1);
-      }
-    });
-    this.audio.playBgm(id);
-    this.syncBgmPlayerUi();
-  }
-
-  private toggleSelectedBgmPlay(): void {
-    this.bgmPlayerTouched = true;
-    if (this.audio.isMuted) {
-      this.audio.setMuted(false);
-      this.syncMuteButton();
-    }
-    const info = this.audio.getBgmPlaybackInfo();
-    if (info.track !== this.selectedBgmId) {
-      this.playSoundTestTrack(this.selectedBgmId);
-      return;
-    }
-    if (info.isPlaying) {
-      this.audio.pauseBgm();
-    } else {
-      this.audio.setBgmLoop(!this.bgmAutoNext);
-      this.audio.setOnBgmEnded(() => {
-        if (this.isGalleryOpen && this.bgmAutoNext) {
-          this.stepBgmTrack(1);
-        }
-      });
-      this.audio.resumeBgm();
-    }
-    this.syncBgmPlayerUi();
-  }
-
-  private stepBgmTrack(delta: number): void {
-    const idx = BGM_TRACK_ENTRIES.findIndex((t) => t.id === this.selectedBgmId);
-    const nextIdx =
-      (Math.max(0, idx) + delta + BGM_TRACK_ENTRIES.length) % BGM_TRACK_ENTRIES.length;
-    this.playSoundTestTrack(BGM_TRACK_ENTRIES[nextIdx].id);
-    const row = this.bgmUiRefs?.rows.get(BGM_TRACK_ENTRIES[nextIdx].id);
-    row?.scrollIntoView({ block: 'nearest' });
-  }
-
-  private syncBgmPlayerUi(): void {
-    const refs = this.bgmUiRefs;
-    if (!refs) {
-      return;
-    }
-
-    const entry =
-      BGM_TRACK_ENTRIES.find((t) => t.id === this.selectedBgmId) ?? BGM_TRACK_ENTRIES[0];
-    const info = this.audio.getBgmPlaybackInfo();
-    const isCurrentTrack = info.track === entry.id;
-    const isPlaying = isCurrentTrack && info.isPlaying;
-
-    refs.nowNum.textContent = `TRACK ${entry.number}`;
-    refs.nowTitle.textContent = entry.title;
-    refs.nowScene.textContent = info.isSynthFallback && isCurrentTrack
-      ? `${entry.scene} · Mode Synth`
-      : `${entry.scene} · ${entry.mood}`;
-    refs.eq.classList.toggle('is-playing', isPlaying);
-
-    refs.playBtn.textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
-    refs.playBtn.setAttribute('aria-label', isPlaying ? 'Jeda musik' : 'Putar musik');
-
-    refs.modeBtn.textContent = this.bgmAutoNext ? '↷ Lanjut' : '↻ Ulang';
-    refs.modeBtn.title = this.bgmAutoNext
-      ? 'Otomatis lanjut ke lagu berikutnya'
-      : 'Ulangi lagu ini';
-    refs.modeBtn.classList.toggle('is-active', this.bgmAutoNext);
-
-    const volPct = Math.round(this.audio.getBgmVolumeScale() * 100);
-    refs.volBtn.textContent = this.audio.isMuted || volPct === 0 ? '🔇' : '🔊';
-    refs.volInput.value = String(volPct);
-    refs.volLabel.textContent = `${volPct}%`;
-
-    const canSeek = isCurrentTrack && info.duration > 0 && !info.isSynthFallback;
-    refs.seekInput.disabled = !canSeek;
-    if (!this.bgmSeekDragging) {
-      if (canSeek) {
-        refs.seekInput.value = String(Math.round((info.currentTime / info.duration) * 1000));
-        refs.timeCur.textContent = this.formatAudioTime(info.currentTime);
-        refs.timeDur.textContent = this.formatAudioTime(info.duration);
-      } else {
-        refs.seekInput.value = '0';
-        refs.timeCur.textContent = '0:00';
-        refs.timeDur.textContent = '--:--';
-      }
-    }
-
-    for (const [id, row] of refs.rows.entries()) {
-      const selected = id === entry.id;
-      const rowPlaying = selected && isPlaying;
-      row.classList.toggle('is-active', selected);
-      row.classList.toggle('is-playing', rowPlaying);
-      const stateEl = row.querySelector('.bgm-track-state');
-      if (stateEl) {
-        stateEl.textContent = rowPlaying ? '♪' : selected ? '❚❚' : '';
-      }
-    }
-  }
-
-  private startBgmProgressTimer(): void {
-    this.stopBgmProgressTimer();
-    this.bgmProgressTimer = window.setInterval(() => {
-      if (this.isGalleryOpen && this.activeGalleryTab === 'bgm') {
-        this.syncBgmPlayerUi();
-      }
-    }, 220);
-  }
-
-  private stopBgmProgressTimer(): void {
-    if (this.bgmProgressTimer !== null) {
-      window.clearInterval(this.bgmProgressTimer);
-      this.bgmProgressTimer = null;
-    }
-  }
-
-  private enqueueGalleryToast(label: string): void {
-    this.toastQueue.push(label);
-    if (!this.toastActive) {
-      this.showNextToast();
-    }
-  }
-
-  private showNextToast(): void {
-    const next = this.toastQueue.shift();
-    if (!next) {
-      this.toastActive = false;
-      this.hud.galleryToast.hidden = true;
-      this.hud.galleryToast.classList.remove('is-visible');
-      return;
-    }
-
-    this.toastActive = true;
-    this.hud.galleryToastLabel.textContent = next;
-    this.hud.galleryToast.hidden = false;
-    this.hud.galleryToast.classList.remove('is-visible');
-    void this.hud.galleryToast.offsetWidth;
-    this.hud.galleryToast.classList.add('is-visible');
-
-    if (this.toastHideTimer !== null) {
-      window.clearTimeout(this.toastHideTimer);
-    }
-
-    this.toastHideTimer = window.setTimeout(() => {
-      this.hud.galleryToast.classList.remove('is-visible');
-      this.toastHideTimer = window.setTimeout(() => {
-        this.showNextToast();
-      }, 280);
-    }, 3000);
-  }
-
-  private initGallery(): void {
-    this.renderGallery();
-
-    this.hud.galleryButton.addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.playUiClick();
-      this.setGalleryOpen(!this.isGalleryOpen);
-    });
-
-    this.hud.galleryCloseButton.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.setGalleryOpen(false);
-    });
-
-    this.hud.galleryTabCharacters.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.setGalleryTab('characters');
-    });
-
-    this.hud.galleryTabCgs.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.setGalleryTab('cgs');
-    });
-
-    this.hud.galleryTabBgm.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.setGalleryTab('bgm');
-    });
-
-    this.hud.galleryModal.addEventListener('click', (event: MouseEvent) => {
-      if (event.target === this.hud.galleryModal) {
-        this.setGalleryOpen(false);
-      }
-    });
-
-    this.hud.galleryLightboxClose.addEventListener('click', () => {
-      this.audio.playUiClick();
-      this.closeLightbox();
-    });
-
-    this.hud.galleryLightbox.addEventListener('click', (event: MouseEvent) => {
-      if (event.target === this.hud.galleryLightbox) {
-        this.closeLightbox();
-      }
-    });
   }
 
   private findNearestNpc(maxDistance: number): NpcEntity | null {

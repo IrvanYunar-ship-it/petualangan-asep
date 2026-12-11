@@ -13,11 +13,6 @@ import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
 import bgmEndingC from '../assets/audio/bgm/ending_c.mp3';
 
-import ambientAlunAlun from '../assets/audio/ambient/ambient_alun_alun.mp3';
-import ambientTamanIstana from '../assets/audio/ambient/ambient_taman_istana.mp3';
-import ambientKoridorIstana from '../assets/audio/ambient/ambient_koridor_istana.mp3';
-import ambientBukitLonceng from '../assets/audio/ambient/ambient_bukit_lonceng.mp3';
-
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
 const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
 
@@ -59,13 +54,6 @@ const BGM_VOLUMES: Record<Exclude<BgmTrack, 'none'>, number> = {
   ending_b: 0.40,
   ending_b_requiem: 0.42,
   ending_c: 0.38
-};
-
-const AMBIENT_URLS: Record<Exclude<AmbientTrack, 'none'>, string> = {
-  alun_alun: ambientAlunAlun,
-  taman_istana: ambientTamanIstana,
-  koridor_istana: ambientKoridorIstana,
-  bukit_lonceng: ambientBukitLonceng
 };
 
 const AMBIENT_VOLUMES: Record<Exclude<AmbientTrack, 'none'>, number> = {
@@ -360,12 +348,12 @@ export class AudioEngine {
   private activeBgmEl: HTMLAudioElement | null = null;
   private activeBgmTargetVol = 0.36;
   private activeFadeInMs = 450;
-  private ambientElements = new Map<Exclude<AmbientTrack, 'none'>, HTMLAudioElement>();
   private activeAmbientEl: HTMLAudioElement | null = null;
   private currentAmbient: AmbientTrack = 'none';
   private activeAmbientTargetVol = 0.22;
   private ambientToken = 0;
   private failedAmbientTracks = new Set<Exclude<AmbientTrack, 'none'>>();
+  private pendingBgmTrack: Exclude<BgmTrack, 'none'> | null = null;
   private fadingOut = new Map<HTMLAudioElement, number>();
   private fadeTimer: number | null = null;
   private lastFadeTick = 0;
@@ -468,15 +456,6 @@ export class AudioEngine {
       this.tryPlayElement(this.activeBgmEl, this.currentTrack, this.playToken);
       this.ensureFadeLoop();
     }
-    if (
-      this.currentAmbient !== 'none' &&
-      !this.muted &&
-      this.activeAmbientEl &&
-      this.activeAmbientEl.paused
-    ) {
-      this.tryPlayAmbientElement(this.activeAmbientEl, this.currentAmbient, this.ambientToken);
-      this.ensureFadeLoop();
-    }
   }
 
   public pauseForBackground(): void {
@@ -550,20 +529,23 @@ export class AudioEngine {
 
     this.pausedSynthTrack = null;
 
-    if (this.currentAmbient !== 'none' && this.activeAmbientEl && !this.muted && this.activeAmbientEl.paused) {
-      this.tryPlayAmbientElement(this.activeAmbientEl, this.currentAmbient, this.ambientToken);
-      this.ensureFadeLoop();
-    }
-
     if (this.fadingOut.size > 0) {
       for (const el of this.fadingOut.keys()) {
-        if (!this.muted && el.paused) {
-          void el.play().catch(() => {
-            // Ignore autoplay errors for fading-out tracks.
-          });
+        el.pause();
+        el.volume = 0;
+        try {
+          el.currentTime = 0;
+        } catch {
+          // Ignore seek errors before metadata is ready.
         }
       }
-      this.ensureFadeLoop();
+      this.fadingOut.clear();
+    }
+
+    if (this.pendingBgmTrack && !this.manuallyPaused) {
+      const next = this.pendingBgmTrack;
+      this.pendingBgmTrack = null;
+      this.startBgmTrackNow(next, this.playToken);
     }
   }
 
@@ -613,6 +595,9 @@ export class AudioEngine {
     this.manuallyPaused = false;
 
     if (this.currentTrack === track) {
+      if (this.pendingBgmTrack === track) {
+        return;
+      }
       if (this.activeBgmEl) {
         this.activeBgmEl.loop = this.bgmLoop;
         this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
@@ -629,20 +614,52 @@ export class AudioEngine {
 
     const token = ++this.playToken;
     this.stopSynthSequencer();
-
-    if (this.activeBgmEl) {
-      this.fadingOut.set(this.activeBgmEl, 420);
-      this.activeBgmEl = null;
-    }
-
     this.currentTrack = track;
 
+    const isUrgentTrack =
+      track === 'battle' ||
+      track === 'battle_intense' ||
+      track === 'battle_phase3' ||
+      track === 'koridor_skirmish';
+
+    const oldEl = this.activeBgmEl;
+    if (
+      !isUrgentTrack &&
+      !this.muted &&
+      oldEl &&
+      !oldEl.paused &&
+      oldEl.volume > 0.01
+    ) {
+      // Fade out previous track completely (~180ms) before starting the next track so two BGMs never overlap.
+      this.activeBgmEl = null;
+      this.pauseAllOtherBgmElements(oldEl);
+      this.fadingOut.clear();
+      this.fadingOut.set(oldEl, 180);
+      this.pendingBgmTrack = track;
+      this.ensureFadeLoop();
+      return;
+    }
+
+    this.pendingBgmTrack = null;
+    this.activeBgmEl = null;
+    this.fadingOut.clear();
+    this.pauseAllOtherBgmElements();
+    this.startBgmTrackNow(track, token);
+  }
+
+  private startBgmTrackNow(track: Exclude<BgmTrack, 'none'>, token: number): void {
+    if (token !== this.playToken || this.currentTrack !== track) {
+      return;
+    }
+
     if (this.failedTracks.has(track)) {
+      this.pauseAllOtherBgmElements();
       this.startSynthFallback(track);
       return;
     }
 
     const el = this.getOrCreateBgmElement(track);
+    this.pauseAllOtherBgmElements(el);
     this.fadingOut.delete(el);
     el.loop = this.bgmLoop;
     try {
@@ -660,56 +677,33 @@ export class AudioEngine {
       track === 'battle_intense' ||
       track === 'battle_phase3' ||
       track === 'koridor_skirmish'
-        ? 180
-        : 450;
+        ? 120
+        : 320;
 
     this.ensureFadeLoop();
     this.tryPlayElement(el, track, token);
   }
 
-  public playAmbient(track: AmbientTrack): void {
-    if (track === 'none') {
-      this.stopAmbient();
-      return;
-    }
-
-    if (this.currentAmbient === track) {
-      if (this.activeAmbientEl) {
-        this.activeAmbientTargetVol = AMBIENT_VOLUMES[track] * this.bgmVolumeScale;
-        if (!this.muted && this.activeAmbientEl.paused) {
-          this.tryPlayAmbientElement(this.activeAmbientEl, track, this.ambientToken);
-          this.ensureFadeLoop();
-        }
+  private pauseAllOtherBgmElements(except?: HTMLAudioElement | null): void {
+    for (const el of this.bgmElements.values()) {
+      if (el === except) {
+        continue;
       }
-      return;
+      el.volume = 0;
+      if (!el.paused) {
+        el.pause();
+      }
+      try {
+        el.currentTime = 0;
+      } catch {
+        // Ignore seek errors before metadata is ready.
+      }
     }
+  }
 
-    const token = ++this.ambientToken;
-    if (this.activeAmbientEl) {
-      this.fadingOut.set(this.activeAmbientEl, 650);
-      this.activeAmbientEl = null;
-    }
-
-    this.currentAmbient = track;
-    if (this.failedAmbientTracks.has(track)) {
-      return;
-    }
-
-    const el = this.getOrCreateAmbientElement(track);
-    this.fadingOut.delete(el);
-    el.loop = true;
-    try {
-      el.currentTime = 0;
-    } catch {
-      // Ignore seek errors before metadata is ready.
-    }
-    el.volume = 0;
-    el.muted = this.muted;
-
-    this.activeAmbientEl = el;
-    this.activeAmbientTargetVol = AMBIENT_VOLUMES[track] * this.bgmVolumeScale;
-    this.ensureFadeLoop();
-    this.tryPlayAmbientElement(el, track, token);
+  public playAmbient(_track: AmbientTrack): void {
+    // Ambient tracks are disabled so BGM plays cleanly without background overlap.
+    this.stopAmbient();
   }
 
   public stopAmbient(): void {
@@ -809,6 +803,7 @@ export class AudioEngine {
 
   public stopBgm(): void {
     this.playToken++;
+    this.pendingBgmTrack = null;
     this.manuallyPaused = false;
     this.stopSynthSequencer();
 
@@ -824,7 +819,7 @@ export class AudioEngine {
           // Ignore seek errors before metadata is ready.
         }
       } else {
-        this.fadingOut.set(el, 250);
+        this.fadingOut.set(el, 200);
         this.ensureFadeLoop();
       }
     }
@@ -868,48 +863,43 @@ export class AudioEngine {
     track: Exclude<BgmTrack, 'none'>,
     token: number
   ): void {
-    if (this.backgroundPaused) {
+    if (
+      this.backgroundPaused ||
+      this.manuallyPaused ||
+      token !== this.playToken ||
+      this.currentTrack !== track ||
+      this.activeBgmEl !== el
+    ) {
       return;
     }
     const playPromise = el.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch((err: unknown) => {
-        if (token !== this.playToken || this.currentTrack !== track || this.activeBgmEl !== el) {
-          return;
-        }
-        const name = err instanceof Error ? err.name : '';
-        if (name === 'NotAllowedError' || name === 'AbortError') {
-          return;
-        }
-        this.failedTracks.add(track);
-        this.activeBgmEl = null;
-        this.startSynthFallback(track);
-      });
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          if (
+            token !== this.playToken ||
+            this.currentTrack !== track ||
+            this.activeBgmEl !== el ||
+            this.backgroundPaused ||
+            this.manuallyPaused
+          ) {
+            el.pause();
+            el.volume = 0;
+          }
+        })
+        .catch((err: unknown) => {
+          if (token !== this.playToken || this.currentTrack !== track || this.activeBgmEl !== el) {
+            return;
+          }
+          const name = err instanceof Error ? err.name : '';
+          if (name === 'NotAllowedError' || name === 'AbortError') {
+            return;
+          }
+          this.failedTracks.add(track);
+          this.activeBgmEl = null;
+          this.startSynthFallback(track);
+        });
     }
-  }
-
-  private getOrCreateAmbientElement(track: Exclude<AmbientTrack, 'none'>): HTMLAudioElement {
-    const existing = this.ambientElements.get(track);
-    if (existing) {
-      return existing;
-    }
-
-    const el = new Audio(AMBIENT_URLS[track]);
-    el.loop = true;
-    el.preload = 'auto';
-    el.volume = 0;
-    el.muted = this.muted;
-
-    el.addEventListener('error', () => {
-      this.failedAmbientTracks.add(track);
-      this.fadingOut.delete(el);
-      if (this.currentAmbient === track && this.activeAmbientEl === el) {
-        this.activeAmbientEl = null;
-      }
-    });
-
-    this.ambientElements.set(track, el);
-    return el;
   }
 
   private tryPlayAmbientElement(
@@ -992,7 +982,15 @@ export class AudioEngine {
         }
       }
 
-      if (activeDone && this.fadingOut.size === 0 && this.fadeTimer !== null) {
+      if (this.fadingOut.size === 0 && this.pendingBgmTrack !== null) {
+        const next = this.pendingBgmTrack;
+        this.pendingBgmTrack = null;
+        if (!this.backgroundPaused && !this.manuallyPaused) {
+          this.startBgmTrackNow(next, this.playToken);
+        }
+      }
+
+      if (activeDone && this.fadingOut.size === 0 && this.pendingBgmTrack === null && this.fadeTimer !== null) {
         window.clearInterval(this.fadeTimer);
         this.fadeTimer = null;
       }

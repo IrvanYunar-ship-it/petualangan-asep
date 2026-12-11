@@ -68,15 +68,6 @@
               ⛶
             </button>
             <button
-              id="btn-gallery"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded="false"
-              title="Lihat Galeri Tokoh, CG, &amp; Musik"
-            >
-              Galeri
-            </button>
-            <button
               id="btn-toggle-touch"
               type="button"
               aria-pressed="false"
@@ -109,12 +100,6 @@
             <nav class="title-menu" role="menu" aria-label="Menu Utama">
               <button id="btn-start-game" class="title-menu-item is-selected" type="button" role="menuitem">
                 Mulai Main
-              </button>
-              <button id="btn-title-gallery" class="title-menu-item" type="button" role="menuitem">
-                Galeri
-              </button>
-              <button id="btn-title-music" class="title-menu-item" type="button" role="menuitem">
-                Musik
               </button>
               <button id="btn-title-sound" class="title-menu-item" type="button" role="menuitem">
                 Suara: Nyala
@@ -290,6 +275,8 @@
           <div class="cg-castle"></div>
           <img id="cg-img-a" class="cg-img cg-img-a" alt="" />
           <img id="cg-img-b" class="cg-img cg-img-b" alt="" />
+          <div class="cg-speedlines"></div>
+          <div class="cg-slash-beam"></div>
           <div class="cg-petals"></div>
           <div class="cg-vignette"></div>
           <div class="cg-impact"></div>
@@ -320,68 +307,6 @@
         </section>
 
         <div id="scene-fade-curtain" aria-hidden="true"></div>
-
-        <div id="gallery-modal" role="dialog" aria-modal="true" aria-labelledby="gallery-title" hidden>
-          <div class="gallery-dialog">
-            <div class="gallery-header">
-              <div>
-                <div class="gallery-title-row">
-                  <h2 id="gallery-title">Galeri &amp; Musik</h2>
-                  <span id="gallery-progress" class="gallery-progress-pill">1 / 19 Terbuka</span>
-                </div>
-                <p class="gallery-subtitle">
-                  Kenali para tokoh, kumpulkan ilustrasi adegan, dan dengarkan musik latar Petualangan Asep.
-                </p>
-              </div>
-              <button id="btn-close-gallery" type="button" aria-label="Tutup Galeri">✕</button>
-            </div>
-            <div class="gallery-tabs" role="tablist" aria-label="Kategori Galeri">
-              <button
-                id="tab-gallery-characters"
-                class="gallery-tab is-active"
-                type="button"
-                role="tab"
-                aria-selected="true"
-              >
-                Tokoh <span id="tab-count-characters" class="gallery-tab-count">1/6</span>
-              </button>
-              <button
-                id="tab-gallery-cgs"
-                class="gallery-tab"
-                type="button"
-                role="tab"
-                aria-selected="false"
-              >
-                CG Adegan <span id="tab-count-cgs" class="gallery-tab-count">0/13</span>
-              </button>
-              <button
-                id="tab-gallery-bgm"
-                class="gallery-tab"
-                type="button"
-                role="tab"
-                aria-selected="false"
-              >
-                Musik <span id="tab-count-bgm" class="gallery-tab-count">11</span>
-              </button>
-            </div>
-            <div id="gallery-content"></div>
-          </div>
-
-          <div id="gallery-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
-            <div class="lightbox-card">
-              <button id="btn-close-lightbox" type="button" aria-label="Tutup Detail">✕</button>
-              <div id="lightbox-body"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="gallery-toast" role="status" aria-live="polite" hidden>
-          <span class="gallery-toast-icon" aria-hidden="true">✦</span>
-          <div class="gallery-toast-text">
-            <span class="gallery-toast-kicker">Galeri Terbuka</span>
-            <strong id="gallery-toast-label"></strong>
-          </div>
-        </div>
 
         <div id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
           <div class="pause-card">

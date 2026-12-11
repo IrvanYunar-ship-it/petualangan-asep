@@ -2225,11 +2225,8 @@ img {
   display: none;
 }
 
-.cg-img-b[hidden] {
-  display: none;
-}
-
-.cg-img-a {
+.cg-img-a,
+.cg-img-b {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2237,6 +2234,14 @@ img {
   max-width: none;
   object-fit: cover;
   object-position: center;
+}
+
+.cg-img-b {
+  z-index: 1;
+}
+
+.cg-img-b[hidden] {
+  display: none;
 }
 
 #cg-overlay.is-active .cg-img {
@@ -2317,10 +2322,178 @@ img {
 }
 
 #cg-overlay.is-active[data-cg='raphael_berserk'] .cg-img,
-#cg-overlay.is-active[data-cg='clash_split'] .cg-img,
 #cg-overlay.is-active[data-cg='mutual_impale'] .cg-img,
 #cg-overlay.is-active[data-cg='ending_d_stomp'] .cg-img {
   animation: cg-anime-punch 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#cg-overlay.is-active[data-cg='clash_split'] .cg-img {
+  animation: cg-ken-burns 12s ease-out forwards;
+}
+
+#cg-overlay.is-clash-silence .cg-impact {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* Flashback memory flashes (Beat 2) */
+#cg-overlay.is-flashback .cg-caption,
+#cg-overlay.is-flashback .cg-skip-hint,
+#cg-overlay.is-clash-crosscut .cg-caption,
+#cg-overlay.is-clash-crosscut .cg-skip-hint {
+  display: none;
+}
+
+#cg-overlay.is-flashback[data-flashback='memory'] .cg-img-a {
+  filter: sepia(0.58) contrast(1.15) brightness(0.92);
+  animation: cg-flashback-pop 0.36s ease-out forwards;
+}
+
+#cg-overlay.is-flashback[data-flashback='tragedy'] .cg-img-a {
+  filter: saturate(1.35) contrast(1.22) hue-rotate(-10deg);
+  animation: cg-flashback-pop 0.36s ease-out forwards;
+}
+
+/* Naruto-style Diagonal Slash Cross-Cut (Beat 3) */
+.cg-speedlines {
+  display: none;
+  position: absolute;
+  inset: -14px;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 5px,
+    rgba(255, 255, 255, 0.45) 5px,
+    rgba(255, 255, 255, 0.45) 7px,
+    transparent 7px,
+    transparent 16px
+  );
+  animation: cutin-lines-move 0.14s linear infinite;
+}
+
+#cg-overlay.is-clash-crosscut .cg-speedlines {
+  display: block;
+}
+
+.cg-slash-beam {
+  display: none;
+  position: absolute;
+  inset: -20% -10%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 45%,
+    rgba(160, 225, 255, 0.65) 48.5%,
+    #ffffff 50%,
+    rgba(255, 110, 120, 0.65) 51.5%,
+    transparent 55%
+  );
+  opacity: 0;
+}
+
+#cg-overlay.is-clash-crosscut .cg-img-a {
+  animation: none;
+  transform: scale(1.04);
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='ltr'] .cg-img-b {
+  animation: cg-wipe-ltr 0.24s cubic-bezier(0.12, 0.9, 0.22, 1) forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='rtl'] .cg-img-b {
+  animation: cg-wipe-rtl 0.24s cubic-bezier(0.12, 0.9, 0.22, 1) forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='ltr-fast'] .cg-img-b {
+  animation: cg-wipe-ltr 0.14s cubic-bezier(0.12, 0.9, 0.22, 1) forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='rtl-fast'] .cg-img-b {
+  animation: cg-wipe-rtl 0.14s cubic-bezier(0.12, 0.9, 0.22, 1) forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='ltr'] .cg-slash-beam {
+  display: block;
+  animation: cg-beam-ltr 0.26s ease-out forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='rtl'] .cg-slash-beam {
+  display: block;
+  animation: cg-beam-rtl 0.26s ease-out forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='ltr-fast'] .cg-slash-beam {
+  display: block;
+  animation: cg-beam-ltr 0.15s ease-out forwards;
+}
+
+#cg-overlay.is-clash-crosscut[data-wipe='rtl-fast'] .cg-slash-beam {
+  display: block;
+  animation: cg-beam-rtl 0.15s ease-out forwards;
+}
+
+@keyframes cg-flashback-pop {
+  0% {
+    opacity: 0.2;
+    transform: scale(1.12);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 0.92;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes cg-wipe-ltr {
+  0% {
+    clip-path: polygon(0 0, 0 0, -18% 100%, -18% 100%);
+    transform: scale(1.08) translateX(-2%);
+  }
+  100% {
+    clip-path: polygon(0 0, 120% 0, 102% 100%, 0 100%);
+    transform: scale(1.03) translateX(0);
+  }
+}
+
+@keyframes cg-wipe-rtl {
+  0% {
+    clip-path: polygon(118% 0, 118% 0, 100% 100%, 100% 100%);
+    transform: scale(1.08) translateX(2%);
+  }
+  100% {
+    clip-path: polygon(-20% 0, 100% 0, 100% 100%, -2% 100%);
+    transform: scale(1.03) translateX(0);
+  }
+}
+
+@keyframes cg-beam-ltr {
+  0% {
+    opacity: 0.95;
+    transform: translateX(-55%) rotate(11deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(55%) rotate(11deg);
+  }
+}
+
+@keyframes cg-beam-rtl {
+  0% {
+    opacity: 0.95;
+    transform: translateX(55%) rotate(11deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-55%) rotate(11deg);
+  }
 }
 
 @keyframes cg-anime-punch {

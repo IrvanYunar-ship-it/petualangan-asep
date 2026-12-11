@@ -83,6 +83,8 @@ export type CgId =
   | 'surni_terluka'
   | 'raphael_berserk'
   | 'clash_split'
+  | 'asep_lunge'
+  | 'raphael_lunge'
   | 'mutual_impale'
   | 'ending_a'
   | 'ending_a_hug'
@@ -154,9 +156,7 @@ export type BattleSheetId =
   | 'pengawal_elit_walk'
   | 'penjaga_walk'
   | 'asep_surni_reunion'
-  | 'mutual_impale_clash'
-  | 'asep_hd_combo'
-  | 'raphael_hd_attacks';
+  | 'mutual_impale_clash';
 
 export interface SpriteAnimFrame {
   sheet: BattleSheetId;
