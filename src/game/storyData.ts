@@ -659,6 +659,43 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
   ];
 }
 
+export function getEndingDStandoffLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Pedang emas Raphael terlempar ke marmer Balairung. Asep mengarahkan ujung goloknya tepat di depan leher sang panglima yang dipaksa berlutut.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Cukup sampai di sini, Raphael! Pesta ini selesai—kau takkan memaksa Surni lagi!'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_angkuh',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Heh… kau pikir dengan menjatuhkanku di depan para tamu, semuanya beres? Lihat sekelilingmu, pengawal bodoh.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_cemas',
+      side: 'right',
+      voicePitch: 'surni',
+      text: flags.confessedInGarden
+        ? 'Asep! Jangan lengah—pedangnya masih di dekatnya! Ayo cepat pergi dari sini!'
+        : 'Asep! Tolong jangan paksakan lagi—kita harus segera keluar dari Balairung!'
+    }
+  ];
+}
+
 export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
   return [
     {
@@ -928,206 +965,109 @@ export interface CreatorCrawlBlock {
 export const ENDING_A_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   {
     lines: [
-      'Di balik pintu Balairung yang pelan-pelan menjauh,',
-      'tak ada darah yang kembali tumpah —',
-      'tapi ada sesuatu yang retak dan tak pernah utuh lagi.'
+      'Asep memilih mundur dari Balairung.',
+      'Ia meletakkan golok dan seragamnya,',
+      'agar keluarga Putri Surni tetap aman.'
     ]
   },
   {
     lines: [
-      'Asep memilih kalah demi menyelamatkan keluarga orang yang ia cintai.',
-      'Ia meninggalkan goloknya, jabatannya,',
-      'dan satu-satunya rumah yang pernah ia kenal.'
+      'Di dalam istana, Surni tak punya pilihan lain.',
+      'Raphael mendapatkan semua yang ia mau,',
+      'tapi ia tahu Surni tak pernah memilihnya.'
     ]
   },
   {
     lines: [
-      'Di belakangnya, Putri Surni hanya bisa menangis',
-      'dalam dekapan orang yang tak pernah ia pilih —',
-      'menyaksikan punggung Asep lenyap ditelan malam.'
-    ]
-  },
-  {
-    lines: [
-      'Raphael mungkin mendapatkan kembali istana dan mahkotanya,',
-      'tapi di balik pelukan penuh luka itu,',
-      'ia tahu ada satu hal yang tak pernah bisa ia menangkan.'
-    ]
-  },
-  {
-    lines: [
-      'Beberapa bulan kemudian, lonceng pernikahan akhirnya berbunyi.',
-      'Dari bukit berkabut di luar perbatasan, Asep mendengarnya dalam diam,',
-      'lalu melangkah pergi tanpa pernah menoleh lagi.'
-    ]
-  },
-  {
-    lines: [
-      'Jujur, sebagai orang yang menulis cerita ini,',
-      'kadang akhir tanpa kematian justru terasa paling sunyi.',
-      'Semua orang tetap hidup, tapi tak satu pun yang benar-benar bahagia.'
-    ]
-  },
-  {
-    lines: [
-      'Mungkin memang ada cinta yang bentuk tertingginya bukan memiliki,',
-      'melainkan merelakan dari kejauhan —',
-      'dan menanggung sepinya sendirian.'
+      'Beberapa bulan kemudian, lonceng pernikahan berbunyi.',
+      'Dari bukit luar perbatasan, Asep mendengarnya sebentar,',
+      'lalu berjalan pergi.'
     ]
   },
   {
     isSignature: true,
-    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+    lines: ['— Irvan Yunar', 'Petualangan Asep']
   }
 ];
 
 export const ENDING_B_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   {
     lines: [
-      'Di lantai marmer Balairung, suara besi berhenti.',
-      'Tiga orang tergeletak di ruangan yang sama,',
-      'tapi tidak ada satu pun yang benar-benar menang malam itu.'
+      'Di lantai Balairung, pertarungan berhenti.',
+      'Tiga orang tumbang di ruangan yang sama,',
+      'dan tak ada yang menang malam itu.'
     ]
   },
   {
     lines: [
-      'Putri Surni cuma ingin tidak ada lagi darah yang tumpah atas namanya.',
-      'Ironisnya, justru tubuhnya sendiri yang memutus tebasan itu.'
+      'Putri Surni cuma ingin tak ada lagi yang mati.',
+      'Namun tubuhnya sendiri yang menahan tebasan terakhir.'
     ]
   },
   {
     lines: [
-      'Raphael mengira kekuasaan dan surat palsu bisa membeli segalanya.',
-      'Sampai akhir, ia bahkan tidak mau mengakui bahwa ia kalah.'
-    ]
-  },
-  {
-    lines: [
-      'Dan Asep — pengawal rendahan yang tiga tahun menjaga dari belakang —',
-      'akhirnya berani melangkah ke depan,',
-      'hanya untuk kehilangan satu-satunya orang yang ingin ia lindungi.'
-    ]
-  },
-  {
-    lines: [
-      'Jujur, sebagai orang yang menulis cerita ini,',
-      'aku sempat ragu membiarkan mereka bertiga berakhir seperti ini.',
-      'Rasanya kejam menaruh akhir seberat ini di atas bahu karakter sendiri.'
-    ]
-  },
-  {
-    lines: [
-      'Tapi di luar tembok istana, malam tetap berjalan seperti biasa.',
-      'Angin bukit masih dingin, lampu alun-alun masih menyala,',
-      'dan langit tetap penuh bintang tanpa peduli siapa yang gugur di dalam.'
-    ]
-  },
-  {
-    lines: [
-      'Mungkin memang itu harga dari pilihan yang sudah terlanjur diayunkan.',
-      'Istirahatlah, Asep. Istirahatlah, Surni.'
+      'Asep melawan untuk melindungi orang yang ia jaga selama tiga tahun,',
+      'tapi justru kehilangan semuanya di ujung pertarungan.'
     ]
   },
   {
     isSignature: true,
-    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+    lines: ['— Irvan Yunar', 'Petualangan Asep']
   }
 ];
 
 export const ENDING_C_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   {
     lines: [
-      'Malam panjang di Balairung akhirnya berakhir',
-      'bukan oleh tajamnya golok atau amarah yang meluap,',
-      'melainkan oleh kejujuran dan keberanian menjaga kebenaran.'
+      'Malam panjang di Balairung selesai tanpa pertumpahan darah.',
+      'Surat palsu yang ditemukan di koridor',
+      'membuka kebohongan Raphael di depan para pengawal.'
     ]
   },
   {
     lines: [
-      'Dari alun-alun yang hangat sampai koridor yang sunyi,',
-      'Asep memperhatikan hal-hal kecil yang orang lain lewatkan —',
-      'dan memilih jujur di saat hatinya paling ragu.'
+      'Fitnah terhadap ayah Putri Surni dicabut.',
+      'Perjodohan paksa itu batal malam itu juga.'
     ]
   },
   {
     lines: [
-      'Ketika bukti surat palsu terbuka di hadapan para pengawal,',
-      'takhta dan seragam kebesaran tak lagi bisa menutupi kebohongan Raphael.'
-    ]
-  },
-  {
-    lines: [
-      'Fitnah terhadap ayah Putri Surni pun gugur.',
-      'Tak ada nyawa yang harus padam di lantai marmer,',
-      'dan tak ada perpisahan sunyi di balik bukit berkabut.'
-    ]
-  },
-  {
-    lines: [
-      'Di pelataran istana yang disinari fajar pertama,',
-      'pengawal rendahan yang tiga tahun berjaga dari belakang',
-      'akhirnya boleh melangkah sejajar di samping orang yang ia lindungi.'
-    ]
-  },
-  {
-    lines: [
-      'Jujur, sebagai orang yang menulis cerita ini,',
-      'lega rasanya bisa mengantar mereka berdua sampai di pagi yang tenang ini.',
-      'Terima kasih sudah ikut berjalan dan mencari jalan terbaik untuk Asep & Surni.'
+      'Pagi harinya di pelataran istana,',
+      'Asep tak lagi sekadar mengawal dari belakang—',
+      'mereka berdiri sejajar.'
     ]
   },
   {
     isSignature: true,
-    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+    lines: ['— Irvan Yunar', 'Petualangan Asep']
   }
 ];
 
 export const ENDING_D_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   {
     lines: [
-      'Di balik kabut bukit perbatasan, Asep pernah memilih merelakan —',
-      'tetapi dentang lonceng pernikahan itu merobek ketenangannya,',
-      'menyeretnya turun kembali menuju lubang api yang sama.'
+      'Suara lonceng pernikahan dari kejauhan',
+      'membuat Asep nekat turun kembali ke istana.',
+      'Ia menerobos Balairung dan menjatuhkan para pengawal.'
     ]
   },
   {
     lines: [
-      'Ia menerobos Balairung yang megah dengan satu tekad putus asa,',
-      'menebas empat pengawal elit dan menjatuhkan sang panglima di hadapan altar.',
-      'Sekejap saja, seolah-olah cinta sanggup mematahkan segalanya.'
+      'Asep sempat menjatuhkan Raphael dalam duel.',
+      'Tapi saat perhatiannya teralih ke Surni,',
+      'serangan dari belakang mengakhirinya.'
     ]
   },
   {
     lines: [
-      'Namun kebahagiaan yang direbut tanpa kehati-hatian berujung singkat.',
-      'Ketika Asep berlari memeluk Surni, bilah pengkhianatan menembus punggungnya',
-      'dan menjatuhkannya tepat di depan orang yang paling ingin ia selamatkan.'
-    ]
-  },
-  {
-    lines: [
-      'Di bawah sepatu bot Raphael, di hadapan para bangsawan yang membisu ketakutan,',
-      'tak ada keajaiban yang turun dari langit,',
-      'hanya tangisan Surni dan tawa dingin sang pemenang yang kejam.'
-    ]
-  },
-  {
-    lines: [
-      'Saat pandangan Asep perlahan padam ditelan gelap,',
-      'lonceng pernikahan kembali berdentang di atas lantai yang berdarah —',
-      'menandakan pesta tetap berjalan di atas puing hidupnya.'
-    ]
-  },
-  {
-    lines: [
-      'Jujur, sebagai orang yang menulis cerita ini,',
-      'Ending D adalah pengingat paling pahit tentang batas antara nekat dan berani.',
-      'Ada kalanya menolak melepaskan justru menghancurkan segalanya lebih kejam lagi.'
+      'Di hadapan para tamu yang terdiam,',
+      'tak ada yang bisa menolongnya.',
+      'Lonceng pernikahan tetap berbunyi sampai akhir.'
     ]
   },
   {
     isSignature: true,
-    lines: ['— Irvan Yunar', 'Penulis & Kreator Petualangan Asep']
+    lines: ['— Irvan Yunar', 'Petualangan Asep']
   }
 ];
 
@@ -1140,32 +1080,32 @@ export interface EpilogueInfo {
 
 export const EPILOGUE_DATA: Record<EndingId, EpilogueInfo> = {
   ending_a: {
-    badge: 'AKHIR 1 / 4',
+    badge: 'Akhir 1 / 4',
     title: 'Pergi Tanpa Pamit',
-    subtitle: 'Mengalah agar keluarga Surni tetap selamat',
+    subtitle: 'Mengalah demi keselamatan keluarga Surni',
     summary:
-      'Asep memilih menjatuhkan goloknya dan menerima pengasingan. Dari balik bukit berkabut, ia mendengar lonceng pernikahan istana dari kejauhan. Surni selamat bersama keluarganya, tapi keduanya tak pernah bertemu lagi.'
+      'Asep melepas golok dan pekerjaannya supaya ayah Surni tidak celaka. Ia meninggalkan istana sebelum acara selesai, sementara Surni tetap menjalani pernikahan itu.'
   },
   ending_b: {
-    badge: 'AKHIR 2 / 4',
+    badge: 'Akhir 2 / 4',
     title: 'Malam Tanpa Pemenang',
-    subtitle: 'Tiga nyawa padam di lantai marmer Balairung',
+    subtitle: 'Tak ada yang selamat dari Balairung',
     summary:
-      'Surni gugur saat menahan tebasan Asep, memicu bangkitnya Raphael untuk pertarungan hidup-mati terakhir. Di ujung malam, Asep dan Raphael saling menebas hingga keduanya tumbang. Tak ada yang selamat dari Balairung malam itu.'
+      'Surni tertikam saat mencoba menghentikan tebasan Asep. Raphael kembali menyerang dengan kalap, hingga di akhir duel Asep dan Raphael sama-sama tumbang.'
   },
   ending_c: {
-    badge: 'AKHIR 3 / 4 · TRUE ENDING',
+    badge: 'Akhir 3 / 4 · True Ending',
     title: 'Fajar di Pelataran Istana',
-    subtitle: 'Kebenaran terungkap, tak lagi menjaga dari balik bayangan',
+    subtitle: 'Surat palsu terbongkar di depan para pengawal',
     summary:
-      'Dengan bukti surat palsu dari Koridor dan kejujuran di Taman Senja, Asep membongkar rekayasa Panglima Raphael di hadapan para pengawal istana. Fitnah terhadap ayah Surni gugur, perjodohan paksa dibatalkan, dan keduanya menyambut fajar baru berdampingan.'
+      'Berbekal surat dari koridor dan kejujuran di Taman Senja, Asep membuktikan rekayasa Raphael. Fitnah ayah Surni gugur, pertunangan dibatalkan, dan mereka menyambut pagi bersama.'
   },
   ending_d: {
-    badge: 'AKHIR 4 / 4 · SAD ENDING',
+    badge: 'Akhir 4 / 4 · Bad Ending',
     title: 'Pernikahan Berdarah',
-    subtitle: 'Penghinaan terakhir di hadapan altar yang megah',
+    subtitle: 'Serangan balik di tengah pesta pernikahan',
     summary:
-      'Tak sanggup mendengar lonceng pernikahan dari bukit, Asep turun menyerbu Balairung dan menebas para pengawal elit. Ia berhasil menjatuhkan Raphael dalam duel, namun lengah saat berlari menuju Surni. Ditikam dari belakang lalu kepalanya diinjak di lantai marmer di hadapan para tamu yang membeku ketakutan, pandangan Asep perlahan padam bersama tangisan Surni, tawa Raphael, dan dentang lonceng pernikahan.'
+      'Asep turun dari bukit dan menerobos Balairung saat mendengar lonceng pernikahan. Ia sempat menjatuhkan Raphael, tapi lengah ketika menoleh ke Surni dan tewas ditikam dari belakang.'
   }
 };
 

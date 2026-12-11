@@ -298,7 +298,7 @@ export class DialogueManager {
     this.pauseTimer = 0;
     this.isTyping = true;
     this.el.text.textContent = '';
-    this.el.nextHint.textContent = this.isTouchDevice() ? 'TAP ▸' : 'TAP / [E]';
+    this.el.nextHint.textContent = this.isTouchDevice() ? 'Ketuk ›' : '[E] ›';
     this.el.nextHint.hidden = false;
     this.el.choices.innerHTML = '';
     this.el.choices.hidden = true;
@@ -321,9 +321,9 @@ export class DialogueManager {
       this.el.nextHint.hidden = false;
       if (this.isTouchDevice()) {
         this.el.nextHint.textContent =
-          this.queue.length > 0 ? 'TAP LANJUT ▾' : 'TAP SELESAI ✦';
+          this.queue.length > 0 ? 'Ketuk ›' : 'Ketuk ✓';
       } else {
-        this.el.nextHint.textContent = this.queue.length > 0 ? 'LANJUT [E] ▾' : 'SELESAI [E] ✦';
+        this.el.nextHint.textContent = this.queue.length > 0 ? '[E] ›' : '[E] ✓';
       }
     }
   }

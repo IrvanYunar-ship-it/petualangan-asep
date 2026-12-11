@@ -53,6 +53,7 @@ import {
   getEndingDHumiliationLines,
   getEndingDIntroLines,
   getEndingDQteVictoryLines,
+  getEndingDStandoffLines,
   getKoridorGuardVictoryLines
 } from './storyData';
 
@@ -84,8 +85,6 @@ export interface CgElements {
   overlay: HTMLElement;
   imgA: HTMLImageElement;
   imgB: HTMLImageElement;
-  tag: HTMLElement;
-  title: HTMLElement;
 }
 
 export interface EndingCrawlElements {
@@ -161,6 +160,10 @@ type BattlePhase =
   | 'ending_d_qte_slash'
   | 'ending_d_qte_dialogue'
   | 'ending_d_duel_intro'
+  | 'ending_d_duel'
+  | 'ending_d_duel_action'
+  | 'ending_d_duel_helm_cutin'
+  | 'ending_d_standoff_cg'
   | 'ending_d_betrayal'
   | 'ending_d_stomp_flash'
   | 'ending_d_stomp_cg'
@@ -215,9 +218,11 @@ const ENDING_B_CRAWL_DURATION = 58.0;
 const ENDING_C_CRAWL_DURATION = 54.0;
 const ENDING_D_CRAWL_DURATION = 58.0;
 const ENDING_D_QTE_SLASH_TIME = 0.55;
+const ENDING_D_DUEL_ACTION_TIME = 0.62;
+const ENDING_D_HELM_CUTIN_TIME = 1.85;
 const ENDING_D_BETRAYAL_TIME = 4.8;
 const ENDING_D_STOMP_CG_TIME = 4.2;
-const ENDING_D_BLACKOUT_TIME = 6.0;
+const ENDING_D_BLACKOUT_TIME = 7.6;
 const ENDING_D_DEATH_WAIT_TIME = 1.4;
 const CG_TIME = 7.5;
 const SURNI_TRAGEDY_CG_TIME = 4.8;
@@ -235,6 +240,64 @@ const ENDING_D_QTE: readonly QtePrompt[] = [
   { kind: 'parry', label: 'TANGKIS!', keyHint: '[K / SHIFT / TAP TANGKIS]', window: 1.8 },
   { kind: 'dash', label: 'MENGHINDAR!', keyHint: '[L / C / TAP DASH]', window: 1.7 },
   { kind: 'attack', label: 'TEBAS!', keyHint: '[J / SPASI / TAP TEBAS]', window: 1.5 }
+];
+
+interface EndingDDuelMoment {
+  kind: 'parry' | 'dash' | 'attack';
+  label: string;
+  keyHint: string;
+  window: number;
+  raphaelSheet: 'raphael_p1_cleave' | 'raphael_p2_lunge' | 'raphael_p2_slam' | 'raphael_p2_combo1' | 'raphael_p2_stagger';
+  asepSheet: 'asep_parry' | 'asep_dash' | 'asep_special' | 'asep_riposte' | 'asep_atk3';
+  successText: string;
+}
+
+const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
+  {
+    kind: 'parry',
+    label: 'TANGKIS!',
+    keyHint: '[K / SHIFT / TAP TANGKIS]',
+    window: 1.95,
+    raphaelSheet: 'raphael_p1_cleave',
+    asepSheet: 'asep_parry',
+    successText: 'TERTANGKIS!'
+  },
+  {
+    kind: 'dash',
+    label: 'MENGHINDAR!',
+    keyHint: '[L / C / TAP DASH]',
+    window: 1.8,
+    raphaelSheet: 'raphael_p2_lunge',
+    asepSheet: 'asep_dash',
+    successText: 'LOLOS!'
+  },
+  {
+    kind: 'attack',
+    label: 'PECAHKAN HELMNYA!',
+    keyHint: '[J / SPASI / TAP TEBAS]',
+    window: 1.75,
+    raphaelSheet: 'raphael_p2_slam',
+    asepSheet: 'asep_special',
+    successText: 'HELM PECAH!'
+  },
+  {
+    kind: 'parry',
+    label: 'TANGKIS BALIK!',
+    keyHint: '[K / SHIFT / TAP TANGKIS]',
+    window: 1.7,
+    raphaelSheet: 'raphael_p2_combo1',
+    asepSheet: 'asep_riposte',
+    successText: 'BALASAN TELAK!'
+  },
+  {
+    kind: 'attack',
+    label: 'TEBASAN PEMUNGKAS!',
+    keyHint: '[J / SPASI / TAP TEBAS]',
+    window: 1.65,
+    raphaelSheet: 'raphael_p2_stagger',
+    asepSheet: 'asep_atk3',
+    successText: 'RAPHAEL JATUH!'
+  }
 ];
 
 /**
@@ -361,6 +424,18 @@ export class BattleController {
   private qteSlashFromX = 300;
   private qteSlashTargetX = 300;
   private endingDDuelCheckpoint = false;
+  private endingDDuelIndex = 0;
+  private endingDDuelTimer = 0;
+  private endingDDuelArmDelay = 0;
+  private endingDDuelMissCount = 0;
+  private endingDDuelStaggerTimer = 0;
+  private endingDDuelSlowMoTimer = 0;
+  private endingDDuelAnimClock = 0;
+  private endingDDuelFromAsepX = 380;
+  private endingDDuelFromRaphaelX = 520;
+  private endingDDuelSwordDropped = false;
+  private endingDShockFlashDone = false;
+  private endingDBlackoutSpriteFaded = false;
   private endingDBetrayalImpacted = false;
   private endingDBetrayalWarningShown = false;
   private endingDBlackoutSubStep = 0;
@@ -511,6 +586,13 @@ export class BattleController {
       this.phase === 'ending_d_duel_intro'
     ) {
       return 'battle';
+    }
+    if (
+      this.phase === 'ending_d_duel' ||
+      this.phase === 'ending_d_duel_action' ||
+      this.phase === 'ending_d_duel_helm_cutin'
+    ) {
+      return 'battle_intense';
     }
     if (
       this.phase === 'ending_c_expose_dialogue' ||
@@ -1202,6 +1284,26 @@ export class BattleController {
         break;
       }
 
+      case 'ending_d_duel': {
+        this.updateEndingDDuel(dt, input);
+        break;
+      }
+
+      case 'ending_d_duel_action': {
+        this.updateEndingDDuelAction(cutsceneDt);
+        break;
+      }
+
+      case 'ending_d_duel_helm_cutin': {
+        this.updateEndingDDuelHelmCutin(dt);
+        break;
+      }
+
+      case 'ending_d_standoff_cg': {
+        this.animateGuests(true);
+        break;
+      }
+
       case 'ending_d_betrayal': {
         this.updateEndingDBetrayal(cutsceneDt);
         break;
@@ -1376,50 +1478,357 @@ export class BattleController {
 
   private beginEndingDDuel(): void {
     this.endingDDuelCheckpoint = true;
-    this.flags.raphaelUnmasked = true;
-    this.raphaelActor.pose = 'unmasked';
+    this.flags.raphaelUnmasked = false;
+    this.raphaelActor.pose = 'idle';
+    this.raphaelActor.darkAura = false;
     this.raphaelActor.x = 520;
     this.asepActor.x = 380;
-    this.beginFightEndingD();
-  }
-
-  private beginFightEndingD(): void {
-    this.checkpointPhase = 2;
-    const endingDRaphaelHp = Math.round(RAPHAEL_PHASE_BREAK_HP * 0.7);
-    this.duel.reset({
-      phase: 2,
-      asepX: Math.max(250, Math.min(480, this.asepActor.x)),
-      raphaelX: Math.max(250, Math.min(540, this.raphaelActor.x)),
-      raphaelHp: endingDRaphaelHp,
-      resolve: 60,
-      asepDamageMult: 1.25
-    });
-    this.duel.asep.buffTimer = 9999;
-    this.raphaelActor.pose = 'unmasked';
+    this.asepActor.facing = 'right';
+    this.raphaelActor.facing = 'left';
     this.neutralizeAnim();
     this.clearBuffered();
-    this.vfx.speedlinesAlpha = 0;
-    this.vfx.props = [];
+
+    this.phase = 'ending_d_duel';
+    this.phaseTimer = 0;
+    this.endingDDuelIndex = 0;
+    this.endingDDuelTimer = ENDING_D_DUEL_MOMENTS[0].window;
+    this.endingDDuelArmDelay = 0.25;
+    this.endingDDuelMissCount = 0;
+    this.endingDDuelStaggerTimer = 0;
+    this.endingDDuelSlowMoTimer = 0;
+    this.endingDDuelAnimClock = 0;
+    this.endingDDuelSwordDropped = false;
+
     this.vfx.active = true;
     this.vfx.customScene = 'none';
+    this.vfx.speedlinesAlpha = 0.25;
+    this.vfx.props = [];
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
       this.raphaelActor,
       this.asepActor
     ];
-    this.els.duel.root.removeAttribute('data-phase');
+    this.els.duel.root.dataset.phase = 'qte';
     this.els.duel.acceptButton.hidden = true;
-    this.invalidateHudCache();
     this.setHudVisible(true);
     this.callbacks.onDuelActiveChange(true);
-    this.phase = 'fight_banner';
-    this.phaseTimer = 0;
-    this.popBanner('AMARAH ASEP — DUEL PERNIKAHAN', 'big');
     this.audio.playBgm('battle_intense');
+    this.popBanner('DUEL BALAIRUNG — REBUT SURNI!', 'big');
+    this.presentEndingDDuelPrompt();
+  }
+
+  private presentEndingDDuelPrompt(): void {
+    const moment = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex];
+    if (!moment) {
+      return;
+    }
+    this.asepActor.facing = 'right';
+    this.raphaelActor.facing = 'left';
+    this.popBanner(`${moment.label} ${moment.keyHint}`, 'big');
+    this.pushText(this.asepActor.x, 148, moment.label, '#ffd875', 11);
     this.audio.playQtePrompt();
-    this.syncActors();
-    this.updateHud();
+    this.camera.pulseZoom(1.1, 0.55);
+    this.endingDDuelSlowMoTimer = 0.32;
+  }
+
+  private updateEndingDDuel(dt: number, input: Readonly<InputState>): void {
+    const moment = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex];
+    if (!moment) {
+      return;
+    }
+    const staggering = this.endingDDuelStaggerTimer > 0;
+    const slowMoActive = this.endingDDuelSlowMoTimer > 0;
+    const animDt = slowMoActive ? dt * 0.45 : dt;
+    this.endingDDuelSlowMoTimer = Math.max(0, this.endingDDuelSlowMoTimer - dt);
+    this.endingDDuelAnimClock += animDt;
+
+    this.animateGuests(true);
+    this.surniActor.anim = {
+      sheet: 'surni_wedding_idle',
+      frame: Math.floor(this.endingDDuelAnimClock * 7) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (staggering) {
+      this.asepActor.anim = {
+        sheet: 'asep_hurt',
+        frame: Math.min(5, Math.floor((1 - this.endingDDuelStaggerTimer / 0.5) * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.raphaelActor.alert = false;
+      this.raphaelActor.glint = undefined;
+      this.raphaelActor.anim = {
+        sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        frame: Math.floor(this.endingDDuelAnimClock * 6) % 8,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      this.endingDDuelStaggerTimer = Math.max(0, this.endingDDuelStaggerTimer - dt);
+      if (this.endingDDuelStaggerTimer <= 0) {
+        this.endingDDuelTimer = moment.window;
+        this.endingDDuelArmDelay = 0.2;
+        this.presentEndingDDuelPrompt();
+      }
+      return;
+    }
+
+    const progress = 1 - Math.max(0, this.endingDDuelTimer) / Math.max(0.1, moment.window);
+    this.asepActor.anim = {
+      sheet: 'asep_idle_battle',
+      frame: Math.floor(this.endingDDuelAnimClock * 8) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.alert = true;
+    this.raphaelActor.darkAura = this.flags.raphaelUnmasked;
+    this.raphaelActor.glint = {
+      color: moment.kind === 'parry' ? '#ff9d5c' : moment.kind === 'dash' ? '#ff4a68' : '#ffd875',
+      intensity: 0.5 + 0.5 * progress,
+      offsetX: -18,
+      offsetY: -34
+    };
+    const raphWindupFrame =
+      moment.raphaelSheet === 'raphael_p2_stagger'
+        ? Math.floor(this.endingDDuelAnimClock * 5) % 4
+        : Math.min(3, Math.floor(progress * 4));
+    this.raphaelActor.anim = {
+      sheet: moment.raphaelSheet,
+      frame: raphWindupFrame,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+
+    if (this.endingDDuelArmDelay > 0) {
+      this.endingDDuelArmDelay = Math.max(0, this.endingDDuelArmDelay - dt);
+      return;
+    }
+
+    this.endingDDuelTimer -= dt;
+    const anyPressed = input.attackPressed || input.parryPressed || input.dashPressed;
+    if (anyPressed) {
+      const matched =
+        (moment.kind === 'attack' && input.attackPressed && !input.parryPressed && !input.dashPressed) ||
+        (moment.kind === 'parry' && input.parryPressed && !input.attackPressed && !input.dashPressed) ||
+        (moment.kind === 'dash' && input.dashPressed && !input.attackPressed && !input.parryPressed);
+      if (matched && this.endingDDuelTimer > 0) {
+        this.triggerEndingDDuelSuccess();
+      } else {
+        this.staggerEndingDDuel();
+      }
+      return;
+    }
+
+    if (this.endingDDuelTimer <= 0) {
+      this.staggerEndingDDuel();
+    }
+  }
+
+  private staggerEndingDDuel(): void {
+    this.endingDDuelMissCount += 1;
+    this.audio.playQteMiss();
+    this.camera.shake(5.5, 0.28);
+    this.vfx.flashColor = '#ff2b40';
+    this.vfx.flashAlpha = 0.45;
+    this.vfx.speedlinesAlpha = 0;
+    this.popBanner('TERLENA! COBA LAGI', 'big');
+    this.pushText(this.asepActor.x, 160, 'TERLENA!', '#ff7a86', 10);
+
+    if (this.endingDDuelMissCount >= 3) {
+      this.failEndingD('duel');
+      return;
+    }
+
+    this.endingDDuelStaggerTimer = 0.5;
+    this.asepActor.anim = { sheet: 'asep_hurt', frame: 0, frameWidth: 64, frameHeight: 64 };
+  }
+
+  private triggerEndingDDuelSuccess(): void {
+    const moment = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex];
+    if (!moment) {
+      return;
+    }
+    this.raphaelActor.alert = false;
+    this.raphaelActor.glint = undefined;
+    this.endingDDuelFromAsepX = this.asepActor.x;
+    this.endingDDuelFromRaphaelX = this.raphaelActor.x;
+    this.endingDDuelSwordDropped = false;
+
+    if (moment.kind === 'parry') {
+      this.audio.playParryDeflect();
+      this.audio.playHeavyImpact();
+      this.spawnSparks((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, '#ffd875', 26);
+      this.spawnRing((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, 6, 44, '#fff2b2', 3, 0.28);
+    } else if (moment.kind === 'dash') {
+      this.audio.playDashWhoosh();
+      this.spawnDust(this.asepActor.x, 224, -1, 6, '#90d8ff');
+    } else {
+      this.audio.playSlash(3);
+      this.audio.playHeavyImpact();
+      this.spawnArcSlash(this.raphaelActor.x - 10, 190, 42, 28, -1.3, 0.9, '#ffd875', '#ffffff', 7, 1, 0.3);
+      this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#ffd875', 28);
+    }
+
+    if (this.endingDDuelIndex === 2) {
+      this.flags.raphaelUnmasked = true;
+      this.raphaelActor.pose = 'unmasked';
+      this.vfx.sakugaInvertFrames = 2;
+      this.vfx.impactFlashFrames = 2;
+      this.vfx.impactFlashColor = '#ffe6dc';
+      this.audio.playHelmetClang();
+      this.audio.playCutInDrop();
+      this.camera.shake(7, 0.45);
+      this.hitStopTimer = 0.16;
+      this.triggerRgbSplit(180);
+      this.popBanner(moment.successText, 'gold');
+      this.phase = 'ending_d_duel_helm_cutin';
+      this.phaseTimer = 0;
+      this.showCutIn({
+        cg: 'cutin_helm_pecah',
+        title: 'HELM PECAH!',
+        shout: 'KAU PECAHKAN HELMKU DI PESTA INI?!',
+        side: 'right',
+        theme: 'crimson'
+      });
+      return;
+    }
+
+    if (this.endingDDuelIndex === ENDING_D_DUEL_MOMENTS.length - 1) {
+      this.vfx.sakugaInvertFrames = 2;
+      this.vfx.impactFlashFrames = 2;
+      this.vfx.impactFlashColor = '#fff7e0';
+    }
+
+    this.camera.shake(5, 0.25);
+    this.camera.pulseZoom(1.14, 0.38);
+    this.hitStopTimer = 0.14;
+    this.triggerRgbSplit(130);
+    this.popBanner(moment.successText, 'gold');
+    this.phase = 'ending_d_duel_action';
+    this.phaseTimer = 0;
+  }
+
+  private updateEndingDDuelAction(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_D_DUEL_ACTION_TIME);
+    const moment = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex];
+    if (!moment) {
+      return;
+    }
+
+    this.animateGuests(true);
+    this.surniActor.anim = {
+      sheet: 'surni_wedding_idle',
+      frame: Math.floor(this.elapsed * 7) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    const ease = this.easeOutCubic(Math.min(1, p / 0.65));
+    if (moment.kind === 'dash') {
+      this.asepActor.x = this.endingDDuelFromAsepX + (440 - this.endingDDuelFromAsepX) * ease;
+      this.asepActor.anim = {
+        sheet: 'asep_dash',
+        frame: Math.min(5, Math.floor(p * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.raphaelActor.x = this.endingDDuelFromRaphaelX - 24 * ease;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_lunge',
+        frame: Math.min(3, Math.floor(p * 4)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else if (this.endingDDuelIndex === ENDING_D_DUEL_MOMENTS.length - 1) {
+      this.asepActor.x = this.endingDDuelFromAsepX + (FINAL_ASEP_X - this.endingDDuelFromAsepX) * ease;
+      this.asepActor.anim = {
+        sheet: 'asep_atk3',
+        frame: Math.min(7, Math.floor(p * 8)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.raphaelActor.x = this.endingDDuelFromRaphaelX + (FINAL_RAPHAEL_KNEEL_X - this.endingDDuelFromRaphaelX) * ease;
+      this.raphaelActor.darkAura = false;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_p2_down',
+        frame: Math.min(4, Math.floor(p * 5)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      if (!this.endingDDuelSwordDropped && p >= 0.28) {
+        this.endingDDuelSwordDropped = true;
+        this.audio.playHelmetClang();
+        this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 36, -120, 10);
+      }
+    } else {
+      this.asepActor.x = this.endingDDuelFromAsepX + (430 - this.endingDDuelFromAsepX) * Math.sin(ease * Math.PI * 0.5);
+      this.asepActor.anim = {
+        sheet: moment.asepSheet,
+        frame: Math.min(5, Math.floor(p * 6)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
+      this.raphaelActor.anim = {
+        sheet: this.endingDDuelIndex === 3 ? 'raphael_p2_stagger' : moment.raphaelSheet,
+        frame: Math.min(4, Math.floor(p * 5)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    if (p >= 1) {
+      this.raphaelActor.flash = 0;
+      this.endingDDuelIndex += 1;
+      if (this.endingDDuelIndex >= ENDING_D_DUEL_MOMENTS.length) {
+        this.startEndingDStandoffCg();
+      } else {
+        this.asepActor.x = 395;
+        this.raphaelActor.x = 515;
+        this.phase = 'ending_d_duel';
+        this.endingDDuelTimer = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex].window;
+        this.endingDDuelArmDelay = 0.14;
+        this.presentEndingDDuelPrompt();
+      }
+    }
+  }
+
+  private updateEndingDDuelHelmCutin(dt: number): void {
+    this.phaseTimer += dt;
+    this.animateGuests(true);
+    if (this.phaseTimer >= ENDING_D_HELM_CUTIN_TIME) {
+      this.hideCutIn();
+      this.endingDDuelIndex += 1;
+      this.asepActor.x = 395;
+      this.raphaelActor.x = 515;
+      this.raphaelActor.pose = 'unmasked';
+      this.raphaelActor.darkAura = true;
+      this.phase = 'ending_d_duel';
+      this.endingDDuelTimer = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex].window;
+      this.endingDDuelArmDelay = 0.18;
+      this.presentEndingDDuelPrompt();
+    }
+  }
+
+  private startEndingDStandoffCg(): void {
+    this.setHudVisible(false);
+    this.els.duel.root.removeAttribute('data-phase');
+    this.callbacks.onDuelActiveChange(false);
+    this.vfx.speedlinesAlpha = 0.25;
+    this.phase = 'ending_d_standoff_cg';
+    this.phaseTimer = 0;
+    this.showActionCg('ending_d_standoff');
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    this.dialogue.start(getEndingDStandoffLines(this.flags), () => {
+      this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+      this.els.cg.overlay.classList.add('is-fading-out');
+      this.cgFadeOutTimer = 0.75;
+      this.cgShown = false;
+      this.startEndingDBetrayal();
+    });
   }
 
   private beginPhaseTwo(): void {
@@ -1972,7 +2381,7 @@ export class BattleController {
       this.camera.shake(2.5, 0.16);
     }
     this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
+      sheet: 'surni_wedding_idle',
       frame: Math.floor(this.elapsed * 4.5) % 4,
       frameWidth: 64,
       frameHeight: 64
@@ -2539,6 +2948,7 @@ export class BattleController {
       case 'ending_c_arrest':
         return this.phaseTimer >= 4.7 ? 0.5 : 0.75;
       case 'ending_d_qte_slash':
+      case 'ending_d_duel_action':
         return 0.7;
       case 'ending_d_betrayal':
         return this.phaseTimer >= 3.5 ? 0.44 : 0.75;
@@ -3101,22 +3511,6 @@ export class BattleController {
     cg.imgA.src = this.assets.getCgUrl(cgKey);
     cg.imgB.hidden = true;
     cg.imgB.removeAttribute('src');
-    cg.tag.textContent =
-      ending === 'ending_a'
-        ? 'AKHIR 1 / 4'
-        : ending === 'ending_b'
-          ? 'AKHIR 2 / 4'
-          : ending === 'ending_c'
-            ? 'AKHIR 3 / 4 · TRUE ENDING'
-            : 'AKHIR 4 / 4 · SAD ENDING';
-    cg.title.textContent =
-      ending === 'ending_a'
-        ? 'Pergi Tanpa Pamit'
-        : ending === 'ending_b'
-          ? 'Menang yang Percuma'
-          : ending === 'ending_c'
-            ? 'Fajar di Pelataran Istana'
-            : 'Pengawal yang Bodoh';
     cg.overlay.hidden = false;
     cg.overlay.removeAttribute('data-wipe');
     cg.overlay.removeAttribute('data-flashback');
@@ -3163,8 +3557,6 @@ export class BattleController {
     cg.imgA.src = this.assets.getCgUrl('surni_terluka');
     cg.imgB.hidden = true;
     cg.imgB.removeAttribute('src');
-    cg.tag.textContent = 'KLIMAKS TRAGEDI';
-    cg.title.textContent = 'Perisai Terakhir';
     cg.overlay.hidden = false;
     cg.overlay.removeAttribute('data-wipe');
     cg.overlay.removeAttribute('data-flashback');
@@ -3199,8 +3591,6 @@ export class BattleController {
 
   private showActionCg(
     cgId: CgId,
-    tag: string,
-    title: string,
     asBackdrop = false,
     resetPhaseTimer = true
   ): void {
@@ -3209,8 +3599,6 @@ export class BattleController {
     cg.imgA.src = this.assets.getCgUrl(cgId);
     cg.imgB.hidden = true;
     cg.imgB.removeAttribute('src');
-    cg.tag.textContent = tag;
-    cg.title.textContent = title;
     cg.overlay.hidden = false;
     cg.overlay.removeAttribute('data-wipe');
     cg.overlay.removeAttribute('data-flashback');
@@ -3627,17 +4015,27 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-    } else if (t < 3.35) {
-      const kneelP = (t - 2.05) / 1.3;
+    } else if (t < 2.65) {
+      const reachP = (t - 2.05) / 0.6;
       this.surniActor.hidden = false;
       this.surniActor.x = this.departSurniKneelX;
       this.surniActor.anim = {
         sheet: 'surni_kneel_cry',
-        frame: Math.min(4, Math.floor(kneelP * 5)),
+        frame: reachP < 0.6 ? 0 : 1,
         frameWidth: 64,
         frameHeight: 64
       };
-      if (!this.departSurniKneelDustDone && t >= 2.75) {
+    } else if (t < 3.55) {
+      const kneelP = (t - 2.65) / 0.9;
+      this.surniActor.hidden = false;
+      this.surniActor.x = this.departSurniKneelX;
+      this.surniActor.anim = {
+        sheet: 'surni_kneel_cry',
+        frame: 2 + Math.min(2, Math.floor(kneelP * 3)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      if (!this.departSurniKneelDustDone && t >= 3.0) {
         this.departSurniKneelDustDone = true;
         this.spawnDust(this.surniActor.x, 226, -1, 4, '#dfd6c8');
       }
@@ -4193,7 +4591,7 @@ export class BattleController {
         this.audio.playCutInDrop();
         this.camera.shake(7, 0.35);
         this.triggerRgbSplit(280);
-        this.showActionCg('raphael_berserk', 'FASE 3 · AMARAH DUKA', 'Amarah Tanpa Kembali');
+        this.showActionCg('raphael_berserk');
       });
     }
   }
@@ -4219,7 +4617,7 @@ export class BattleController {
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
 
     // Beat 1 — Tatapan Sunyi: CG clash_split with slow zoom, silence, and interactive "TEBAS TERAKHIR" prompt
-    this.showActionCg('clash_split', 'MOMEN PENENTU', 'Tatapan Terakhir', true, false);
+    this.showActionCg('clash_split', true, false);
     this.els.cg.overlay.classList.add('is-clash-silence');
     this.els.finalClashPrompt.hidden = false;
     this.els.finalClashButton.focus({ preventScroll: true });
@@ -4402,7 +4800,7 @@ export class BattleController {
         this.triggerRgbSplit(420);
         this.spawnSparks(midX - 18, 192, '#ff4d5a', 28);
         this.spawnSparks(midX + 18, 192, '#ff4d5a', 28);
-        this.showActionCg('mutual_impale', 'KLIMAKS TRAGEDI', 'Saling Menembus', false, false);
+        this.showActionCg('mutual_impale', false, false);
       }
       if (t >= 6.2 && !this.mutualKillCgFading) {
         this.mutualKillCgFading = true;
@@ -4591,6 +4989,10 @@ export class BattleController {
     this.arrestFromSurniX = this.surniActor.x;
     this.arrestFromRaphaelX = this.raphaelActor.x;
     this.surniActor.hidden = false;
+    this.guardLeftActor.hidden = false;
+    this.guardRightActor.hidden = false;
+    this.guardLeftActor.alpha = 1;
+    this.guardRightActor.alpha = 1;
     this.asepActor.alpha = 1;
     this.raphaelActor.darkAura = false;
     this.raphaelActor.pose = 'unmasked';
@@ -4725,7 +5127,7 @@ export class BattleController {
         this.camera.pulseZoom(1.12, 4.5);
       }
       const walkP = this.easeInOutSine((t - 2.2) / 2.0);
-      this.asepActor.x = this.arrestFromAsepX + (reunionX - 22 - this.arrestFromAsepX) * walkP;
+      this.asepActor.x = this.arrestFromAsepX + (reunionX - 12 - this.arrestFromAsepX) * walkP;
       this.asepActor.facing = 'right';
       this.asepActor.anim = {
         sheet: 'asep_unarmed_walk_resolve',
@@ -4734,7 +5136,7 @@ export class BattleController {
         frameHeight: 64
       };
 
-      this.surniActor.x = this.arrestFromSurniX + (reunionX + 20 - this.arrestFromSurniX) * walkP;
+      this.surniActor.x = this.arrestFromSurniX + (reunionX + 14 - this.arrestFromSurniX) * walkP;
       this.surniActor.facing = 'left';
       this.surniActor.anim = {
         sheet: 'surni_run',
@@ -4811,6 +5213,9 @@ export class BattleController {
       track.appendChild(div);
     }
 
+    const isTouch = document.documentElement.classList.contains('is-touch-device');
+    hint.textContent = isTouch ? 'Tahan »' : 'Tahan [Spasi] »';
+    continueHint.textContent = isTouch ? 'Ketuk ›' : '[Spasi] ›';
     overlay.hidden = false;
     hint.hidden = false;
     continueHint.hidden = true;
@@ -5039,7 +5444,7 @@ export class BattleController {
       frameHeight: 64
     };
     this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
+      sheet: 'surni_wedding_idle',
       frame: Math.floor(this.qteAnimClock * 7) % 8,
       frameWidth: 64,
       frameHeight: 64
@@ -5173,7 +5578,7 @@ export class BattleController {
       frameHeight: 64
     };
     this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
+      sheet: 'surni_wedding_idle',
       frame: Math.floor(this.elapsed * 7) % 8,
       frameWidth: 64,
       frameHeight: 64
@@ -5240,6 +5645,7 @@ export class BattleController {
     this.phaseTimer = 0;
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
+    this.endingDShockFlashDone = false;
     this.vfx.criticalPulse = 0;
     this.vfx.speedlinesAlpha = 0;
     this.setHudVisible(false);
@@ -5257,7 +5663,7 @@ export class BattleController {
     this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.facing = 'left';
-    this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+    this.surniActor.anim = { sheet: 'surni_wedding_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
     this.vfx.props = [];
     this.spawnProp('raphael_sword', FINAL_RAPHAEL_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
     this.vfx.actorOverrides = [
@@ -5293,7 +5699,7 @@ export class BattleController {
       this.surniActor.x = SURNI_CLIMAX_X;
       this.surniActor.facing = 'left';
       this.surniActor.anim = {
-        sheet: 'surni_idle_battle',
+        sheet: 'surni_wedding_idle',
         frame: Math.floor(this.elapsed * 6) % 8,
         frameWidth: 64,
         frameHeight: 64
@@ -5310,7 +5716,12 @@ export class BattleController {
 
       this.surniActor.x = SURNI_CLIMAX_X + (556 - SURNI_CLIMAX_X) * ease;
       this.surniActor.facing = 'left';
-      this.applyCutsceneRun(this.surniActor, dt, 11, 0.08, '#dfd6c8');
+      this.surniActor.anim = {
+        sheet: 'surni_wedding_run',
+        frame: Math.floor((t - 1.2) * 11) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
 
       this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
       this.raphaelActor.facing = 'right';
@@ -5342,13 +5753,26 @@ export class BattleController {
       this.asepActor.x = 532;
       this.asepActor.yOffset = 0;
       this.asepActor.facing = 'right';
-      this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+      if (!this.endingDShockFlashDone && t >= 3.06) {
+        this.endingDShockFlashDone = true;
+        this.vfx.sakugaInvertFrames = 2;
+        this.vfx.impactFlashFrames = 1;
+        this.vfx.impactFlashColor = '#fff7e0';
+        this.triggerRgbSplit(140);
+      }
+      const shockP = Math.min(1, (t - 3.0) / 0.45);
+      this.asepActor.anim = {
+        sheet: 'asep_turn_shock',
+        frame: Math.min(3, Math.floor(shockP * 4)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
 
       this.surniActor.x = 556;
       this.surniActor.yOffset = 0;
       this.surniActor.facing = 'left';
       this.surniActor.anim = {
-        sheet: 'surni_idle_battle',
+        sheet: 'surni_wedding_idle',
         frame: Math.floor(this.elapsed * 8) % 8,
         frameWidth: 64,
         frameHeight: 64
@@ -5417,7 +5841,7 @@ export class BattleController {
       this.surniActor.x = 556;
       this.surniActor.facing = 'left';
       this.surniActor.anim = {
-        sheet: 'surni_kneel_cry',
+        sheet: 'surni_wedding_kneel_cry',
         frame: Math.min(6, Math.floor(fallP * 7)),
         frameWidth: 64,
         frameHeight: 64
@@ -5449,7 +5873,7 @@ export class BattleController {
     this.phase = 'ending_d_stomp_cg';
     this.phaseTimer = 0;
     this.vfx.flashAlpha = 0;
-    this.showActionCg('ending_d_stomp', 'AKHIR 4 / 4 · SAD ENDING', 'Pengawal yang Bodoh');
+    this.showActionCg('ending_d_stomp');
   }
 
   private advanceFromEndingDStompCg(): void {
@@ -5466,14 +5890,11 @@ export class BattleController {
   }
 
   private startEndingDBlackout(): void {
-    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
-    this.els.cg.overlay.classList.add('is-fading-out');
-    this.cgFadeOutTimer = 0.9;
-    this.cgShown = false;
     this.phase = 'ending_d_blackout';
     this.phaseTimer = 0;
     this.heartbeatTimer = 0;
     this.endingDBlackoutSubStep = 0;
+    this.endingDBlackoutSpriteFaded = false;
     this.asepActor.x = FINAL_ASEP_X + 20;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_p3_death', frame: 7, frameWidth: 64, frameHeight: 64 };
@@ -5483,13 +5904,15 @@ export class BattleController {
     this.raphaelActor.anim = { sheet: 'raphael_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = FINAL_ASEP_X + 95;
     this.surniActor.facing = 'left';
-    this.surniActor.anim = { sheet: 'surni_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
+    this.surniActor.anim = { sheet: 'surni_wedding_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
       this.raphaelActor,
       this.asepActor
     ];
+    this.showActionCg('ending_d_surni_cry');
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
     this.showEndingDSubtitleMode();
   }
 
@@ -5498,8 +5921,27 @@ export class BattleController {
     const t = this.phaseTimer;
     const p = Math.min(1, t / ENDING_D_BLACKOUT_TIME);
 
+    this.animateGuests(true);
+    for (const guest of this.guestActors) {
+      guest.alpha = 0.72;
+    }
+    this.surniActor.anim = {
+      sheet: 'surni_wedding_kneel_cry',
+      frame: 5 + (Math.floor(this.elapsed * 3.2) % 3),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.endingDBlackoutSpriteFaded && t >= 4.25) {
+      this.endingDBlackoutSpriteFaded = true;
+      this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+      this.els.cg.overlay.classList.add('is-fading-out');
+      this.cgFadeOutTimer = 0.9;
+      this.cgShown = false;
+    }
+
     this.vfx.flashColor = '#000000';
-    this.vfx.flashAlpha = 0.15 + 0.85 * p;
+    this.vfx.flashAlpha = t < 4.3 ? 0.1 : 0.1 + 0.9 * Math.min(1, (t - 4.3) / (ENDING_D_BLACKOUT_TIME - 4.3));
     this.vfx.letterboxAlpha = Math.min(1, p * 1.6);
 
     this.heartbeatTimer -= dt;
@@ -5512,21 +5954,21 @@ export class BattleController {
       this.endingDBlackoutSubStep = 1;
       this.setEndingASubtitle('Putri Surni', 'Asep… Asep, bangun… tolong… ASEP!!');
       this.audio.playTextBlip('surni');
-    } else if (this.endingDBlackoutSubStep === 1 && t >= 2.15) {
+    } else if (this.endingDBlackoutSubStep === 1 && t >= 2.2) {
       this.endingDBlackoutSubStep = 2;
       this.setEndingASubtitle(null);
-    } else if (this.endingDBlackoutSubStep === 2 && t >= 2.4) {
+    } else if (this.endingDBlackoutSubStep === 2 && t >= 2.45) {
       this.endingDBlackoutSubStep = 3;
       this.setEndingASubtitle('Panglima Raphael', 'Ha… hahaha… HAHAHAHA!');
       this.audio.playTextBlip('raphael');
-    } else if (this.endingDBlackoutSubStep === 3 && t >= 4.05) {
+    } else if (this.endingDBlackoutSubStep === 3 && t >= 4.2) {
       this.endingDBlackoutSubStep = 4;
       this.setEndingASubtitle(null);
-    } else if (this.endingDBlackoutSubStep === 4 && t >= 4.3) {
+    } else if (this.endingDBlackoutSubStep === 4 && t >= 4.8) {
       this.endingDBlackoutSubStep = 5;
       this.setEndingASubtitle('Putri Surni', 'Tidak… jangan tinggalkan aku…');
       this.audio.playTextBlip('surni');
-    } else if (this.endingDBlackoutSubStep === 5 && t >= 5.65) {
+    } else if (this.endingDBlackoutSubStep === 5 && t >= 6.8) {
       this.endingDBlackoutSubStep = 6;
       this.setEndingASubtitle(null);
     }
@@ -5564,7 +6006,7 @@ export class BattleController {
   private updateEndingDDeathWait(dt: number): void {
     this.animateGuests(true);
     this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
+      sheet: 'surni_wedding_idle',
       frame: Math.floor(this.elapsed * 4.5) % 4,
       frameWidth: 64,
       frameHeight: 64
@@ -5695,6 +6137,16 @@ export class BattleController {
     this.qteStaggerTimer = 0;
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
+    this.endingDDuelIndex = 0;
+    this.endingDDuelTimer = 0;
+    this.endingDDuelArmDelay = 0;
+    this.endingDDuelMissCount = 0;
+    this.endingDDuelStaggerTimer = 0;
+    this.endingDDuelSlowMoTimer = 0;
+    this.endingDDuelAnimClock = 0;
+    this.endingDDuelSwordDropped = false;
+    this.endingDShockFlashDone = false;
+    this.endingDBlackoutSpriteFaded = false;
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
     this.endingDFailDustDone = false;
@@ -6135,7 +6587,7 @@ export class BattleController {
     }
 
     this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
+      sheet: this.flags?.endingDRoute ? 'surni_wedding_idle' : 'surni_idle_battle',
       frame: Math.floor(this.elapsed * 7.2) % 8,
       frameWidth: 64,
       frameHeight: 64
@@ -6220,6 +6672,9 @@ export class BattleController {
       this.phase === 'ending_d_qte_slash' ||
       this.phase === 'ending_d_qte_dialogue' ||
       this.phase === 'ending_d_duel_intro' ||
+      this.phase === 'ending_d_duel' ||
+      this.phase === 'ending_d_duel_action' ||
+      this.phase === 'ending_d_duel_helm_cutin' ||
       this.phase === 'ending_d_betrayal' ||
       this.phase === 'ending_d_stomp_flash' ||
       this.phase === 'ending_d_blackout' ||

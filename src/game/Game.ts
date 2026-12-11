@@ -468,8 +468,8 @@ export class Game {
     this.prologLastBlip = -1;
     this.hud.prologText.textContent = '';
     this.hud.prologNextHint.textContent = document.documentElement.classList.contains('is-touch-device')
-      ? 'TAP LAYAR UNTUK LANJUT ▾'
-      : 'TAP / [SPACE] LANJUT ▾';
+      ? 'Ketuk ›'
+      : '[Spasi] ›';
   }
 
   private advanceProlog(): void {

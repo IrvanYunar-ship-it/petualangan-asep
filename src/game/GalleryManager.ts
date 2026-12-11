@@ -222,107 +222,123 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
 export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
   {
     id: 'prolog_bayangan',
-    title: 'Cinta dalam Diam',
-    tag: 'PROLOG',
+    title: 'Menjaga dari Belakang',
+    tag: 'Prolog',
     caption:
-      'Tiga tahun menjaga dari balik pilar pendopo. Cukup dekat untuk mengenali cemas di wajah Putri Surni, namun tak pernah cukup dekat untuk bersuara.',
+      'Tiga tahun mengawal Putri Surni dari jauh. Cukup dekat untuk tahu kapan ia cemas, tapi tak pernah bisa ikut campur.',
     unlockHint: 'Mulai permainan dan saksikan Prolog'
   },
   {
     id: 'taman_senja',
-    title: 'Pengakuan di Taman Senja',
-    tag: 'ADEGAN TAMAN',
+    title: 'Pertemuan di Taman',
+    tag: 'Taman Istana',
     caption:
-      'Di tepi kolam teratai saat langit senja memudar, rahasia perjodohan dan perasaan yang lama dipendam akhirnya terucap.',
+      'Di dekat kolam teratai sore itu, Surni menceritakan soal surat ancaman yang memaksa pertunangannya dengan Raphael.',
     unlockHint: 'Temui Putri Surni di Taman Istana'
   },
   {
     id: 'cutin_tekad',
-    title: 'Tekad Pengawal Biasa',
-    tag: 'CUT-IN JURUS',
+    title: 'Jurus Balasan',
+    tag: 'Duel · Jurus',
     caption:
-      'Momen ketika Asep memusatkan seluruh tekadnya di tengah duel Balairung, melancarkan tebasan balasan yang melampaui batas dirinya.',
+      'Asep mengerahkan seluruh tenaga untuk membalikkan serangan Raphael di tengah duel Balairung.',
     unlockHint: 'Gunakan jurus spesial Asep saat duel melawan Raphael'
   },
   {
     id: 'cutin_helm_pecah',
-    title: 'Topeng yang Retak',
-    tag: 'CUT-IN FASE 2',
+    title: 'Helm Pecah',
+    tag: 'Duel · Fase 2',
     caption:
-      'Helm perang berlapis emas milik Panglima Raphael akhirnya retak dan hancur, menyingkap amarah sejati di balik wibawa sang panglima.',
+      'Helm emas Raphael retak dan terlepas, membuat pertarungan berubah makin brutal.',
     unlockHint: 'Pecahkan pertahanan helm Raphael saat duel di Balairung'
   },
   {
     id: 'surni_terluka',
-    title: 'Perisai Terakhir',
-    tag: 'KLIMAKS ENDING B',
+    title: 'Tebasan yang Meleset',
+    tag: 'Ending B',
     caption:
-      'Detik paling kelam di Balairung—Putri Surni berlari memotong tebasan terakhir Asep demi mencegahnya menjadi pembunuh.',
+      'Surni berlari memotong tebasan terakhir Asep agar tidak ada yang terbunuh di Balairung.',
     unlockHint: 'Pilih tebasan akhir menuju Ending B'
   },
   {
     id: 'raphael_berserk',
-    title: 'Amarah Tanpa Kembali',
-    tag: 'FASE 3 · BERSERK',
+    title: 'Serangan Kalap',
+    tag: 'Duel · Fase 3',
     caption:
-      'Raphael bangkit dengan mata menyala dan pedang gemetar oleh amarah—tak ada lagi panglima, hanya dendam yang tersisa.',
+      'Melihat Surni jatuh, Raphael bangkit dengan amarah penuh dan menyerang tanpa kendali.',
     unlockHint: 'Bangkitkan Fase 3 duel melawan Raphael di jalur Ending B'
   },
   {
     id: 'clash_split',
-    title: 'Tatapan Terakhir',
-    tag: 'FASE 3 · FINISHER',
+    title: 'Duel Terakhir',
+    tag: 'Ending B · Finisher',
     caption:
-      'Dua tatapan beradu di balik garis tebasan. Tak ada yang mundur, tak ada yang berniat bertahan hidup.',
+      'Asep dan Raphael saling berhadapan untuk satu tebasan penentu yang tak lagi memberi jalan mundur.',
     unlockHint: 'Capai momen Finisher di akhir Fase 3 duel Ending B'
   },
   {
     id: 'mutual_impale',
-    title: 'Saling Menembus',
-    tag: 'KLIMAKS ENDING B',
+    title: 'Sama-Sama Tumbang',
+    tag: 'Ending B',
     caption:
-      'Golok Asep menembus dada Raphael, pedang Raphael menembus dada Asep—di detik yang sama, tanpa ada yang menang.',
+      'Golok Asep dan pedang Raphael mengenai sasaran di detik yang sama.',
     unlockHint: 'Saksikan benturan maut terakhir di Ending B'
   },
   {
     id: 'ending_a',
     title: 'Pergi Tanpa Pamit',
-    tag: 'ENDING A · 1 / 4',
+    tag: 'Ending A · 1/4',
     caption:
-      'Asep memilih mundur demi menjaga martabat dan keselamatan Putri Surni—melangkah pergi meninggalkan istana menuju cakrawala senja yang sunyi.',
+      'Asep memilih mundur demi keselamatan ayah Surni, lalu meninggalkan istana sebelum malam selesai.',
     unlockHint: 'Selesaikan cerita melalui Ending A'
   },
   {
     id: 'ending_a_hug',
-    title: 'Dekapan di Balairung',
-    tag: 'ADEGAN ENDING A',
+    title: 'Di Balik Pintu Balairung',
+    tag: 'Ending A',
     caption:
-      'Saat Asep melangkah meninggalkan Balairung, Raphael memeluk Putri Surni yang terisak—memastikan cinta mereka berakhir di balik tembok istana.',
+      'Saat Asep berjalan keluar, Raphael merangkul Surni yang tak punya pilihan selain bertahan.',
     unlockHint: 'Saksikan adegan perpisahan Ending A'
   },
   {
     id: 'ending_b',
-    title: 'Menang yang Percuma',
-    tag: 'ENDING B · 2 / 4',
+    title: 'Malam Tanpa Pemenang',
+    tag: 'Ending B · 2/4',
     caption:
-      'Kemenangan yang dibayar terlalu mahal. Di atas lantai balairung yang dingin, mahkota dan cinta sama-sama runtuh tanpa pemenang sejati.',
+      'Tak ada yang selamat dari pertarungan di Balairung malam itu.',
     unlockHint: 'Selesaikan cerita melalui Ending B'
   },
   {
     id: 'ending_c',
     title: 'Fajar di Pelataran Istana',
-    tag: 'ENDING C · 3 / 4',
+    tag: 'Ending C · 3/4',
     caption:
-      'Kebohongan Raphael terbongkar tanpa pertumpahan darah sia-sia. Untuk pertama kalinya, Asep berdiri di samping Putri Surni menyambut pagi yang bebas.',
+      'Surat palsu Raphael terbongkar di depan para pengawal. Pertunangan batal, dan Asep akhirnya berdiri sejajar dengan Surni.',
     unlockHint: 'Jujur pada Surni di Taman Senja & periksa Surat Bersegel di Koridor, lalu bongkar di Balairung'
   },
   {
-    id: 'ending_d_stomp',
-    title: 'Pengawal yang Bodoh',
-    tag: 'ENDING D · 4 / 4',
+    id: 'ending_d_standoff',
+    title: 'Ujung Golok di Altar',
+    tag: 'Ending D · Duel',
     caption:
-      'Pengkhianatan di hadapan para tamu yang membeku ketakutan—mahkota tidak pernah memberi tempat bagi pengawal yang melangkah terlalu jauh.',
+      'Asep berhasil memaksa Raphael berlutut di depan para tamu, sebelum teriakan Surni mengalihkan perhatiannya sesaat.',
+    unlockHint: 'Menangkan duel sinematik di pesta pernikahan Ending D'
+  },
+  {
+    id: 'ending_d_stomp',
+    title: 'Serangan dari Belakang',
+    tag: 'Ending D · 4/4',
+    caption:
+      'Asep lengah saat menoleh ke Surni di tengah pesta pernikahan, lalu ditikam dan dijatuhkan Raphael di depan para tamu.',
     unlockHint: 'Pilih turun ke istana di bukit Ending A dan capai puncak Ending D'
+  },
+  {
+    id: 'ending_d_surni_cry',
+    title: 'Tangis di Balairung',
+    tag: 'Ending D · Penutup',
+    caption:
+      'Putri Surni bersimpuh dalam gaun pengantinnya sambil memeluk Asep yang terbaring tak berdaya di lantai marmer.',
+    unlockHint: 'Saksikan adegan penutup Ending D'
   }
 ];
 

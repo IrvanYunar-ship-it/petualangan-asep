@@ -90,7 +90,9 @@ export type CgId =
   | 'ending_a_hug'
   | 'ending_b'
   | 'ending_c'
-  | 'ending_d_stomp';
+  | 'ending_d_standoff'
+  | 'ending_d_stomp'
+  | 'ending_d_surni_cry';
 
 export type SpritePose = 'idle' | 'walk1' | 'walk2' | 'unmasked';
 
@@ -100,6 +102,7 @@ export type BattleSheetId =
   | 'asep_explore_walk'
   | 'asep_draw'
   | 'asep_unarmed_idle'
+  | 'asep_turn_shock'
   | 'asep_unarmed_walk'
   | 'asep_unarmed_pause'
   | 'asep_unarmed_walk_resolve'
@@ -145,6 +148,9 @@ export type BattleSheetId =
   | 'surni_intercept'
   | 'surni_dying'
   | 'surni_kneel_cry'
+  | 'surni_wedding_idle'
+  | 'surni_wedding_run'
+  | 'surni_wedding_kneel_cry'
   | 'warga_idle'
   | 'penjaga_idle'
   | 'pelayan_idle'

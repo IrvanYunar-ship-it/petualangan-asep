@@ -2149,9 +2149,9 @@ export class PixelRenderer {
     ctx.fill();
 
     // Asep walking/standing along the misty path gazing toward the distant palace
-    const hillFrame = Math.floor(time * 3.8) % 4;
+    const hillFrame = Math.floor(time * 3.6) % 4;
     this.drawSpriteFrame(
-      { sheet: 'asep_unarmed_idle', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
+      { sheet: 'asep_gaze_castle', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
       132,
       198,
       'right'
@@ -3199,6 +3199,13 @@ export class PixelRenderer {
       ctx.fillRect(lx - 4, 744, 8, 10);
     }
 
+    // Soft dawn halo behind Asep & Surni on the terrace
+    const reunionGlow = ctx.createRadialGradient(240, 840, 8, 240, 840, 62);
+    reunionGlow.addColorStop(0, 'rgba(255, 232, 166, 0.22)');
+    reunionGlow.addColorStop(1, 'rgba(255, 232, 166, 0)');
+    ctx.fillStyle = reunionGlow;
+    ctx.fillRect(178, 778, 124, 124);
+
     // Asep & Surni standing together in the morning breeze (frames 5..9 of asep_surni_reunion)
     const reunionFrame = 5 + (Math.floor(time * 3.4) % 5);
     const drawnReunion = this.drawSpriteFrame(
@@ -3215,6 +3222,15 @@ export class PixelRenderer {
     // Foreground lotus blossoms & golden dawn motes rising across all bands
     ctx.fillStyle = '#2d3b2d';
     ctx.fillRect(0, 932, VIEW_WIDTH, 28);
+    for (let lx = 24; lx < VIEW_WIDTH; lx += 54) {
+      const sway = Math.round(Math.sin(time * 1.4 + lx * 0.05));
+      ctx.fillStyle = '#f7c5d2';
+      ctx.fillRect(lx + sway, 930, 5, 3);
+      ctx.fillStyle = '#fff3f6';
+      ctx.fillRect(lx + 1 + sway, 929, 3, 2);
+      ctx.fillStyle = '#f5d076';
+      ctx.fillRect(lx + 2 + sway, 931, 1, 1);
+    }
     for (let i = 0; i < 30; i++) {
       const mx = (i * 43 + Math.floor(time * 10 + Math.sin(time * 0.8 + i) * 12)) % VIEW_WIDTH;
       const my = 960 - ((i * 37 + Math.floor(time * 14)) % 920);

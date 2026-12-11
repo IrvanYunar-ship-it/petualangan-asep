@@ -111,9 +111,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         cg: {
           overlay: getElement<HTMLElement>('cg-overlay'),
           imgA: getElement<HTMLImageElement>('cg-img-a'),
-          imgB: getElement<HTMLImageElement>('cg-img-b'),
-          tag: getElement<HTMLElement>('cg-tag'),
-          title: getElement<HTMLElement>('cg-title')
+          imgB: getElement<HTMLImageElement>('cg-img-b')
         },
         finalClashPrompt: getElement<HTMLElement>('final-clash-prompt'),
         finalClashButton: getElement<HTMLButtonElement>('btn-final-clash'),

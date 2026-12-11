@@ -104,6 +104,20 @@ SURNI_PAL = {
     "shadow": (14, 10, 20, 110),
 }
 
+SURNI_WEDDING_PAL = {
+    **SURNI_PAL,
+    "kebaya": (246, 244, 240, 255),
+    "kebaya_hi": (255, 255, 255, 255),
+    "kebaya_sh": (212, 208, 202, 255),
+    "shawl": (240, 202, 214, 255),
+    "shawl_hi": (254, 232, 240, 255),
+    "shawl_sh": (196, 152, 168, 255),
+    "batik": (236, 231, 220, 255),
+    "batik_hi": (252, 249, 242, 255),
+    "batik_sh": (190, 182, 168, 255),
+    "jasmine": (255, 252, 244, 255),
+}
+
 ELIT_PAL = {
     "outline": (22, 16, 26, 255),
     "armor_red": (116, 28, 42, 255),
@@ -501,8 +515,15 @@ def render_asep_frame(pose: dict) -> Image.Image:
         # Glasses facing back over shoulder
         bow = 1 if pose.get("head_bow", 0) >= 1 else 0
         d.rectangle([hx - 5, hy - 3 + bow, hx + 1, hy + 1 + bow], fill=P["glass_frame"])
-        d.rectangle([hx - 4, hy - 2 + bow, hx - 3, hy + bow], fill=P["glass_lens"])
-        d.rectangle([hx - 1, hy - 2 + bow, hx, hy + bow], fill=P["glass_lens"])
+        if pose.get("shocked", False):
+            d.rectangle([hx - 4, hy - 2 + bow, hx - 3, hy + bow], fill=P["blade_hi"])
+            d.rectangle([hx - 1, hy - 2 + bow, hx, hy + bow], fill=P["blade_hi"])
+            d.point((hx - 4, hy - 1 + bow), fill=P["outline"])
+            d.point((hx - 1, hy - 1 + bow), fill=P["outline"])
+            d.point((hx - 2, hy + 3 + bow), fill=P["outline"])
+        else:
+            d.rectangle([hx - 4, hy - 2 + bow, hx - 3, hy + bow], fill=P["glass_lens"])
+            d.rectangle([hx - 1, hy - 2 + bow, hx, hy + bow], fill=P["glass_lens"])
         d.line([(hx + 1, hy - 2 + bow), (hx + 4, hy - 2 + bow)], fill=P["glass_frame"], width=1)
     else:
         d.rectangle([hx - 4, hy - 2, hx - 2, hy + 4], fill=P["skin_sh"])
@@ -854,6 +875,28 @@ def build_asep_sheets():
         })
         unarmed_idle_frames.append(add_ground_shadow(frame, 21, 39, 61))
     save_sheet("asep_unarmed_idle", unarmed_idle_frames)
+
+    # 1a3b. asep_turn_shock (4 frames): Unarmed Asep whipping head/torso back in shock when Surni yells warning
+    turn_shock_specs = [
+        {"crouch": 1, "lean": 0, "head_ox": -1, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 70, "ba_ang": 112, "cloth_flow": 0},
+        {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 42, "ba_ang": 122, "cloth_flow": 2},
+        {"crouch": 2, "lean": -2, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 34, "ba_ang": 128, "cloth_flow": 2},
+        {"crouch": 3, "lean": -2, "head_ox": -3, "head_oy": 1, "fl_x": 4, "bl_x": -4, "fa_ang": 28, "ba_ang": 134, "cloth_flow": 3},
+    ]
+    turn_shock_frames = []
+    for p in turn_shock_specs:
+        frame = render_asep_frame({
+            **p,
+            "look_back": True,
+            "shocked": True,
+            "fa_len": 9,
+            "ba_len": 9,
+            "sword_visible": False,
+            "sword_sheathed": False,
+            "scabbard_empty": False,
+        })
+        turn_shock_frames.append(add_ground_shadow(frame, 20, 40, 61))
+    save_sheet("asep_turn_shock", turn_shock_frames)
 
     # 1a4. asep_unarmed_walk (6 frames): Melancholic sad walk (bowed head, slumped shoulders, heavy steps, low arm swing)
     sad_strides = [(-5, 5), (-3, 3), (1, -1), (5, -5), (3, -3), (-1, 1)]
@@ -1410,7 +1453,7 @@ def render_asep_p3_death_frame(frame_idx: int) -> Image.Image:
     return sh
 
 
-def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
+def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image.Image:
     """
     Renders 8-frame tragic kneel-and-weep sequence for Putri Surni facing RIGHT (64x64):
     f0 urgent pleading reach -> f1 braking -> f2 knees buckling halfway down ->
@@ -1418,22 +1461,27 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     """
     if frame_idx == 0:
         return render_surni_frame({
-            "ox": 0, "crouch": 1, "lean": 4,
+            "wedding": wedding,
+            "ox": 0, "crouch": 1, "lean": 5,
             "fl_x": 5, "bl_x": -4,
-            "fa_ang": -18, "fa_len": 9,
-            "flow": -5, "skirt_flare": 2, "skirt_lift": 1,
+            "fa_ang": -20, "fa_len": 9,
+            "ba_ang": -32, "reach_both": True,
+            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 1:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 0, "oy": 1, "crouch": 3, "lean": 4,
             "fl_x": 4, "bl_x": -4,
-            "fa_ang": -6, "fa_len": 9,
+            "fa_ang": -8, "fa_len": 9,
+            "ba_ang": -20, "reach_both": True,
             "flow": -4, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 2:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 1, "oy": 4, "crouch": 6, "lean": 3,
             "fl_x": 3, "bl_x": -4,
             "fa_ang": 34, "fa_len": 7,
@@ -1443,7 +1491,7 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = SURNI_PAL
+    P = SURNI_WEDDING_PAL if wedding else SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
 
@@ -1513,6 +1561,9 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
     d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
     d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
+    if wedding:
+        d.point((hx - 4, hy - 5), fill=P["jasmine"])
+        d.point((hx - 5, hy - 4), fill=P["jasmine"])
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 9 - flare, cx + 8 + flare, 61)
@@ -1638,7 +1689,7 @@ def add_ground_shadow(outlined: Image.Image, x0: int, x1: int, y: int = 61) -> I
     return sh
 
 
-def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
+def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image.Image:
     """
     Renders 8-frame tragic kneel-and-weep sequence for Putri Surni facing RIGHT (64x64):
     f0 urgent pleading reach -> f1 braking -> f2 knees buckling halfway down ->
@@ -1646,22 +1697,27 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     """
     if frame_idx == 0:
         return render_surni_frame({
-            "ox": 0, "crouch": 1, "lean": 4,
+            "wedding": wedding,
+            "ox": 0, "crouch": 1, "lean": 5,
             "fl_x": 5, "bl_x": -4,
-            "fa_ang": -18, "fa_len": 9,
-            "flow": -5, "skirt_flare": 2, "skirt_lift": 1,
+            "fa_ang": -20, "fa_len": 9,
+            "ba_ang": -32, "reach_both": True,
+            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 1:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 0, "oy": 1, "crouch": 3, "lean": 4,
             "fl_x": 4, "bl_x": -4,
-            "fa_ang": -6, "fa_len": 9,
+            "fa_ang": -8, "fa_len": 9,
+            "ba_ang": -20, "reach_both": True,
             "flow": -4, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 2:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 1, "oy": 4, "crouch": 6, "lean": 3,
             "fl_x": 3, "bl_x": -4,
             "fa_ang": 34, "fa_len": 7,
@@ -1671,7 +1727,7 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = SURNI_PAL
+    P = SURNI_WEDDING_PAL if wedding else SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
 
@@ -1741,6 +1797,9 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
     d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
     d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
+    if wedding:
+        d.point((hx - 4, hy - 5), fill=P["jasmine"])
+        d.point((hx - 5, hy - 4), fill=P["jasmine"])
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 9 - flare, cx + 8 + flare, 61)
@@ -2953,7 +3012,8 @@ def render_surni_frame(pose: dict) -> Image.Image:
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = SURNI_PAL
+    is_wedding = pose.get("wedding", False)
+    P = SURNI_WEDDING_PAL if is_wedding else SURNI_PAL
 
     cx = 31 + pose.get("ox", 0)
     cy = 62 + pose.get("oy", 0)
@@ -2992,6 +3052,13 @@ def render_surni_frame(pose: dict) -> Image.Image:
     d.polygon(shawl_tail, fill=P["shawl"])
     d.line([(round(hip_x - 4 + flow * 0.9), round(hip_y + 9 + shawl_wave)), (round(hip_x - 11 + flow * 1.4), round(hip_y + 6 - shawl_wave))], fill=P["shawl_sh"], width=1)
     d.line([(round(sh_x - 2), round(sh_y + 2)), (round(hip_x - 9 + flow * 1.25), round(hip_y + 5 - shawl_wave))], fill=P["shawl_hi"], width=1)
+
+    if pose.get("reach_both", False):
+        ba_ang = math.radians(pose.get("ba_ang", pose.get("fa_ang", -18) - 10))
+        ba_len = pose.get("fa_len", 8)
+        far_hand = (sh_x + 3 + math.cos(ba_ang) * ba_len, sh_y + 1 + math.sin(ba_ang) * ba_len)
+        draw_poly_limb(d, (sh_x + 2, sh_y + 1), far_hand, 2.4, P["kebaya_sh"])
+        d.rectangle([round(far_hand[0] - 1), round(far_hand[1] - 1), round(far_hand[0] + 1), round(far_hand[1] + 1)], fill=P["skin_sh"])
 
     # Striding legs / feet (golden royal slippers from ref_surni.png)
     fl_x = cx + pose.get("fl_x", 3)
@@ -3090,6 +3157,9 @@ def render_surni_frame(pose: dict) -> Image.Image:
     d.point((hx - 4, hy - 8), fill=P["gold_hi"])
     d.point((hx - 6, hy - 5), fill=P["gold_hi"])
     d.point((hx - 6, hy - 4), fill=P["gold"])
+    if is_wedding:
+        d.point((hx - 4, hy - 5), fill=P["jasmine"])
+        d.point((hx - 5, hy - 4), fill=P["jasmine"])
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, round(cx - 8), round(cx + 8), 61)
@@ -3225,7 +3295,7 @@ def render_surni_down_frame(frame_idx: int) -> Image.Image:
     return sh
 
 
-def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
+def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image.Image:
     """
     Renders 8-frame tragic kneel-and-weep sequence for Putri Surni facing RIGHT (64x64):
     f0 urgent pleading reach -> f1 braking -> f2 knees buckling halfway down ->
@@ -3233,22 +3303,27 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     """
     if frame_idx == 0:
         return render_surni_frame({
-            "ox": 0, "crouch": 1, "lean": 4,
+            "wedding": wedding,
+            "ox": 0, "crouch": 1, "lean": 5,
             "fl_x": 5, "bl_x": -4,
-            "fa_ang": -18, "fa_len": 9,
-            "flow": -5, "skirt_flare": 2, "skirt_lift": 1,
+            "fa_ang": -20, "fa_len": 9,
+            "ba_ang": -32, "reach_both": True,
+            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 1:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 0, "oy": 1, "crouch": 3, "lean": 4,
             "fl_x": 4, "bl_x": -4,
-            "fa_ang": -6, "fa_len": 9,
+            "fa_ang": -8, "fa_len": 9,
+            "ba_ang": -20, "reach_both": True,
             "flow": -4, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 2:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 1, "oy": 4, "crouch": 6, "lean": 3,
             "fl_x": 3, "bl_x": -4,
             "fa_ang": 34, "fa_len": 7,
@@ -3258,7 +3333,7 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = SURNI_PAL
+    P = SURNI_WEDDING_PAL if wedding else SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
 
@@ -3328,6 +3403,9 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
     d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
     d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
+    if wedding:
+        d.point((hx - 4, hy - 5), fill=P["jasmine"])
+        d.point((hx - 5, hy - 4), fill=P["jasmine"])
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 9 - flare, cx + 8 + flare, 61)
@@ -3399,6 +3477,43 @@ def build_surni_sheets():
 
     # 24d. surni_kneel_cry (8 frames): Pleading reach -> braking -> buckling -> kneeling -> weeping loop
     save_sheet("surni_kneel_cry", [render_surni_kneel_cry_frame(i) for i in range(8)])
+
+    # 24e. Wedding gown variants for Ending D (white gold-embroidered kebaya & bridal skirt)
+    wedding_idle = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        b = 1 if math.sin(phase) > 0.35 else 0
+        wave = round(math.sin(phase) * 1.4)
+        wedding_idle.append(render_surni_frame({
+            "wedding": True,
+            "crouch": b,
+            "lean": 0,
+            "fl_x": 3, "bl_x": -3,
+            "fa_ang": 44 + math.sin(phase) * 3, "fa_len": 6,
+            "flow": -2 + round(math.sin(phase - 0.5) * 1.2),
+            "shawl_wave": wave,
+            "blink": i == 5,
+        }))
+    save_sheet("surni_wedding_idle", wedding_idle)
+
+    wedding_run = []
+    for i, (fl, bl) in enumerate(run_strides):
+        phase = (i / 8.0) * math.pi * 2
+        wedding_run.append(render_surni_frame({
+            "wedding": True,
+            "oy": run_bobs[i],
+            "crouch": 1 if run_bobs[i] == 0 else 0,
+            "lean": 3,
+            "fl_x": fl, "bl_x": bl,
+            "fa_ang": 48 + math.sin(phase) * 20, "fa_len": 7,
+            "flow": -6 - round(math.sin(phase * 2) * 1.8),
+            "shawl_wave": round(math.sin(phase) * 2.2),
+            "skirt_flare": 2 + (1 if abs(fl) >= 5 else 0),
+            "skirt_lift": 2,
+        }))
+    save_sheet("surni_wedding_run", wedding_run)
+
+    save_sheet("surni_wedding_kneel_cry", [render_surni_kneel_cry_frame(i, wedding=True) for i in range(8)])
 
 
 def render_surni_intercept_frame(pose: dict) -> Image.Image:
@@ -3551,7 +3666,7 @@ def render_surni_dying_frame(frame_idx: int) -> Image.Image:
     return sh
 
 
-def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
+def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image.Image:
     """
     Renders 8-frame tragic kneel-and-weep sequence for Putri Surni facing RIGHT (64x64):
     f0 urgent pleading reach -> f1 braking -> f2 knees buckling halfway down ->
@@ -3559,22 +3674,27 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     """
     if frame_idx == 0:
         return render_surni_frame({
-            "ox": 0, "crouch": 1, "lean": 4,
+            "wedding": wedding,
+            "ox": 0, "crouch": 1, "lean": 5,
             "fl_x": 5, "bl_x": -4,
-            "fa_ang": -18, "fa_len": 9,
-            "flow": -5, "skirt_flare": 2, "skirt_lift": 1,
+            "fa_ang": -20, "fa_len": 9,
+            "ba_ang": -32, "reach_both": True,
+            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 1:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 0, "oy": 1, "crouch": 3, "lean": 4,
             "fl_x": 4, "bl_x": -4,
-            "fa_ang": -6, "fa_len": 9,
+            "fa_ang": -8, "fa_len": 9,
+            "ba_ang": -20, "reach_both": True,
             "flow": -4, "skirt_flare": 2, "skirt_lift": 1,
         })
 
     if frame_idx == 2:
         return render_surni_frame({
+            "wedding": wedding,
             "ox": 1, "oy": 4, "crouch": 6, "lean": 3,
             "fl_x": 3, "bl_x": -4,
             "fa_ang": 34, "fa_len": 7,
@@ -3584,7 +3704,7 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = SURNI_PAL
+    P = SURNI_WEDDING_PAL if wedding else SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
 
@@ -3654,6 +3774,9 @@ def render_surni_kneel_cry_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
     d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
     d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
+    if wedding:
+        d.point((hx - 4, hy - 5), fill=P["jasmine"])
+        d.point((hx - 5, hy - 4), fill=P["jasmine"])
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 9 - flare, cx + 8 + flare, 61)
@@ -4225,10 +4348,13 @@ def render_asep_surni_reunion_frame(frame_idx: int) -> Image.Image:
     d.rectangle([a_hx + 1, a_hy - 11, a_hx + 4, a_hy - 8], fill=AP["hair"])
     d.point((a_hx - 2, a_hy - 9), fill=AP["hair_hi"])
     d.point((a_hx + 2, a_hy - 9), fill=AP["hair_hi"])
+    # Asep glasses + warm relieved gaze/smile
     d.rectangle([a_hx - 1, a_hy - 3, a_hx + 5, a_hy + 1], fill=AP["glass_frame"])
     d.rectangle([a_hx, a_hy - 2, a_hx + 1, a_hy], fill=AP["glass_lens"])
     d.rectangle([a_hx + 3, a_hy - 2, a_hx + 4, a_hy], fill=AP["glass_lens"])
     d.line([(a_hx - 4, a_hy - 2), (a_hx - 1, a_hy - 2)], fill=AP["glass_frame"], width=1)
+    if frame_idx >= 5:
+        d.point((a_hx + 3, a_hy + 2), fill=AP["skin_sh"])  # gentle relieved smile
 
     # --- Putri Surni on right (facing LEFT toward Asep)
     s_offsets = [62, 57, 52, 49, 47, 46, 46, 46, 46, 46]
@@ -4291,7 +4417,11 @@ def render_asep_surni_reunion_frame(frame_idx: int) -> Image.Image:
     d.rectangle([s_hx + 3, s_hy - 9, s_hx + 6, s_hy - 6], fill=SP["gold"])
     d.point((s_hx + 5, s_hy - 9), fill=SP["gold_hi"])
 
-    s_hand = (s_sh_x - 7, s_sh_y + 5) if frame_idx < 3 else (a_sh_x + 3, a_sh_y + 6 + breath)
+    if frame_idx >= 4:
+        # Asep's far arm wrapping warmly around Surni's far shoulder
+        draw_poly_limb(d, (a_sh_x + 4, a_sh_y + 2), (s_sh_x + 2, s_sh_y + 3 + breath), 2.8, AP["tunic_sh"])
+
+    s_hand = (s_sh_x - 7, s_sh_y + 5) if frame_idx < 3 else (a_sh_x + 2, a_sh_y + 6 + breath)
     draw_poly_limb(d, (s_sh_x - 1, s_sh_y + 2), s_hand, 2.8, SP["kebaya_hi"])
     d.rectangle([round(s_hand[0] - 1), round(s_hand[1] - 1), round(s_hand[0] + 1), round(s_hand[1] + 1)], fill=SP["skin"])
 
@@ -4303,6 +4433,11 @@ def render_asep_surni_reunion_frame(frame_idx: int) -> Image.Image:
         a_hand = (s_sh_x + 3, s_sh_y + 4 + breath)
     draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), a_hand, 3.4, AP["tunic_hi"])
     d.rectangle([round(a_hand[0] - 1), round(a_hand[1] - 1), round(a_hand[0] + 2), round(a_hand[1] + 2)], fill=AP["skin"])
+
+    if frame_idx >= 5:
+        # Subtle warm golden dawn rim-light on shoulders & hair
+        d.point((a_hx + 4, a_hy - 8), fill=SP["gold_hi"])
+        d.point((s_hx - 3, s_hy - 7), fill=SP["gold_hi"])
 
     outlined = add_outline(body, AP["outline"])
     return add_ground_shadow(outlined, 25, 66, 61)
