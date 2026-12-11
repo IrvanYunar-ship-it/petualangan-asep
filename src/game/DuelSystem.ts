@@ -149,6 +149,8 @@ export interface DuelResetOptions {
   raphaelX: number;
   raphaelHp: number;
   resolve: number;
+  /** Multiplier applied to Asep's direct damage. Defaults to 1 (no change to existing endings). */
+  asepDamageMult?: number;
 }
 
 export class DuelSystem {
@@ -162,6 +164,7 @@ export class DuelSystem {
   public pending: DuelFlowEvent | null = null;
 
   private locked = false;
+  private asepDamageMult = 1;
   private readonly emit: (fx: DuelFx) => void;
 
   constructor(emit: (fx: DuelFx) => void) {
@@ -222,6 +225,7 @@ export class DuelSystem {
     Object.assign(this.raphael, DuelSystem.makeRaphael(opts.raphaelX));
     this.asep.resolve = opts.resolve;
     this.raphael.hp = opts.raphaelHp;
+    this.asepDamageMult = opts.asepDamageMult ?? 1;
     this.phase = opts.phase;
     this.pending = null;
     this.locked = false;
@@ -590,7 +594,7 @@ export class DuelSystem {
 
     const bonus = r.state === 'stagger' ? 1.5 : 1;
     const buffMult = !fromSpecial && a.buffTimer > 0 ? 1.35 : 1;
-    const dmg = Math.round(amount * bonus * buffMult);
+    const dmg = Math.round(amount * bonus * buffMult * this.asepDamageMult);
     r.hp -= dmg;
     this.emit({ type: 'hit_raphael', x: r.x, damage: dmg, heavy, dir });
 

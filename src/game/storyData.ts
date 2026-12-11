@@ -639,6 +639,22 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
       side: 'right',
       voicePitch: 'raphael',
       text: 'Kalau begitu, matilah di karpet pestaku sendiri.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_helm',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Pesta ini sudah kau kotori... kalau begitu, tak perlu lagi aku menyembunyikan wajah di balik helm ini!'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Lepas helm itu kalau berani. Aku akan menghentikanmu—demi Surni!'
     }
   ];
 }
@@ -722,6 +738,15 @@ export function getEndingDFailLines(reason: 'qte' | 'duel', flags?: StoryFlags):
         reason === 'qte'
           ? 'Tebasan para pengawal elit mematahkan pertahanan Asep. Tubuhnya ambruk tak bernyawa di atas karpet merah Balairung sementara jeritan Surni memecah kesunyian aula.'
           : 'Golok Asep terlepas dari genggaman yang membeku. Tubuhnya rubuh tak bernyawa di atas marmer Balairung, disambut isak tangis Putri Surni dari tepi altar.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text:
+        reason === 'qte'
+          ? 'Namun sisa tekad di dadanya masih menyala—cukup untuk mengulang langkah ini dari awal, menghadapi para pengawal sekali lagi.'
+          : 'Namun sisa tekad di dadanya masih menyala—cukup untuk mengulang langkah ini dari awal duel, menghadapi Raphael sekali lagi.'
     }
   ];
 }
