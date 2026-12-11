@@ -2156,6 +2156,12 @@ img {
   animation: cg-fade-in 1.15s ease-out forwards;
 }
 
+#cg-overlay.is-active.is-flashback,
+#cg-overlay.is-active.is-clash-crosscut {
+  animation: none;
+  opacity: 1;
+}
+
 #cg-overlay.is-active[data-cg='a'] {
   animation: cg-mist-in 1.4s ease-out forwards;
 }

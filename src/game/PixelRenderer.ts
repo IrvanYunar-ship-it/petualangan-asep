@@ -2318,7 +2318,7 @@ export class PixelRenderer {
     const { ctx } = this;
     const rawP = Math.max(0, Math.min(1, vfx.endingBPanProgress ?? 0));
     const easedP = -(Math.cos(Math.PI * rawP) - 1) / 2;
-    const scrollY = (1 - easedP) * 690;
+    const scrollY = Math.round((1 - easedP) * 690);
 
     ctx.save();
     ctx.translate(0, -scrollY);

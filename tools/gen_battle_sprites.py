@@ -4636,11 +4636,17 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
         if is_asep:
             d.line([(sh_x - 3, sh_y + 1), (hip_x + 3, hip_y - 2)], fill=pal["leather"], width=2)
             d.rectangle([sh_x - 5, sh_y - 1, sh_x + 2, sh_y + 3], fill=pal["leather"])
+            d.rectangle([sh_x - 4, sh_y - 1, sh_x + 1, sh_y + 1], fill=pal["leather_hi"])
             d.rectangle([hip_x - 5, hip_y - 2, hip_x + 5, hip_y], fill=pal["sash"])
             d.polygon([(hip_x - 5, hip_y), (hip_x + 5, hip_y), (hip_x + 6, hip_y + 7), (hip_x - 6, hip_y + 7)],
                       fill=pal["batik"])
+            d.point((hip_x - 2, hip_y + 3), fill=pal["batik_hi"])
+            d.point((hip_x + 2, hip_y + 2), fill=pal["batik_hi"])
+            d.point((hip_x, hip_y + 5), fill=pal["batik_hi"])
+            draw_scabbard(d, (hip_x - 2, hip_y + 1), 155, 13.0, False, pal)
         else:
-            d.rectangle([sh_x - 6, sh_y - 1, sh_x + 6, sh_y + 3], fill=pal["armor_dark"])
+            d.rectangle([sh_x - 7, sh_y - 2, sh_x + 7, sh_y + 3], fill=pal["gold_sh"])
+            d.rectangle([sh_x - 6, sh_y - 2, sh_x + 6, sh_y + 2], fill=pal["gold"])
             d.rectangle([sh_x - 4, sh_y + 4, sh_x + 4, sh_y + 6], fill=pal["gold"])
             d.rectangle([hip_x - 5, hip_y - 2, hip_x + 5, hip_y], fill=pal["gold_sh"])
             # cape flows backward
@@ -4651,18 +4657,33 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
         hxx = hx + trem
         d.rectangle([sh_x - 1, sh_y - 3, sh_x + 2, sh_y], fill=pal["skin_sh"])
         d.rectangle([hxx - 4, hy - 5, hxx + 4, hy + 4], fill=pal["skin"])
-        d.rectangle([hxx - 5, hy - 9, hxx + 5, hy - 4], fill=pal["hair"])
         if is_asep:
-            d.rectangle([hxx - 5, hy - 7, hxx - 3, hy + 1], fill=pal["hair"])
-            gx0 = hxx - 1 if direction > 0 else hxx - 5
-            d.rectangle([gx0, hy - 3, gx0 + 5, hy + 1], fill=pal["glass_frame"])
-            d.rectangle([gx0 + 1, hy - 2, gx0 + 2, hy], fill=pal["glass_lens"])
-            d.rectangle([gx0 + 3, hy - 2, gx0 + 4, hy], fill=pal["glass_lens"])
+            # Messy black hair + top spikes matching render_asep_frame
+            d.rectangle([hxx - 4, hy - 2, hxx - 2, hy + 4], fill=pal["skin_sh"])
+            d.rectangle([hxx - 5, hy - 9, hxx + 5, hy - 4], fill=pal["hair"])
+            d.rectangle([hxx - 6, hy - 7, hxx - 3, hy + 1], fill=pal["hair"])
+            d.rectangle([hxx - 4, hy - 11, hxx - 1, hy - 8], fill=pal["hair"])
+            d.rectangle([hxx + 1, hy - 11, hxx + 4, hy - 8], fill=pal["hair"])
+            d.rectangle([hxx - 6, hy - 8, hxx - 4, hy - 6], fill=pal["hair"])
+            d.point((hxx - 2, hy - 9), fill=pal["hair_hi"])
+            d.point((hxx + 2, hy - 9), fill=pal["hair_hi"])
+            d.point((hxx + 1, hy - 10), fill=pal["hair_rim"])
+            # Iconic square black-framed glasses with 1px bridge
+            d.rectangle([hxx - 1, hy - 3, hxx + 5, hy + 1], fill=pal["glass_frame"])
+            d.rectangle([hxx, hy - 2, hxx + 1, hy], fill=pal["glass_lens"])
+            d.rectangle([hxx + 3, hy - 2, hxx + 4, hy], fill=pal["glass_lens"])
+            d.point((hxx + 1, hy - 2), fill=pal["blade_hi"])
+            d.point((hxx + 4, hy - 2), fill=pal["blade_hi"])
+            d.line([(hxx - 4, hy - 2), (hxx - 1, hy - 2)], fill=pal["glass_frame"], width=1)
         else:
-            d.line([(hxx - 4, hy - 8), (hxx + 3, hy - 9)], fill=pal["hair_hi"], width=1)
-            ex = hxx + direction * 2
-            d.rectangle([ex - 1, hy - 2, ex + 1, hy], fill=pal["eye_p2"])
-            d.point((ex, hy - 1), fill=pal["eye_p2_core"])
+            # Unmasked Raphael: slicked-back black hair + forehead curl + glowing crimson eye
+            d.rectangle([hxx - 5, hy - 8, hxx + 6, hy - 4], fill=pal["hair"])
+            d.rectangle([hxx + 3, hy - 6, hxx + 6, hy + 1], fill=pal["hair"])
+            d.rectangle([hxx - 5, hy - 5, hxx - 3, hy - 3], fill=pal["hair"])
+            d.line([(hxx - 3, hy - 7), (hxx + 3, hy - 7)], fill=pal["hair_hi"], width=1)
+            d.rectangle([hxx - 4, hy - 2, hxx - 1, hy - 1], fill=pal["eye_p2"])
+            d.point((hxx - 3, hy - 2), fill=pal["eye_p2_core"])
+            d.line([(hxx, hy - 2), (hxx + 2, hy - 2)], fill=pal["eye_p2"], width=1)
         # pain / grimace mouth when impaled
         if impaled:
             d.line([(hxx + direction, hy + 2), (hxx + direction * 3, hy + 2)], fill=pal["outline"], width=1)
