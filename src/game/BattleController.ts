@@ -1004,6 +1004,30 @@ export class BattleController {
         break;
       }
 
+      case 'skirmish_victory_dialogue': {
+        this.asepActor.yOffset = 0;
+        this.asepActor.lean = 0;
+        this.asepActor.scaleX = 1;
+        this.asepActor.scaleY = 1;
+        this.asepActor.anim = {
+          sheet: 'asep_idle_battle',
+          frame: Math.floor(this.elapsed * 7.2) % 8,
+          frameWidth: 64,
+          frameHeight: 64
+        };
+        this.raphaelActor.yOffset = 0;
+        this.raphaelActor.lean = 0;
+        this.raphaelActor.scaleX = 1;
+        this.raphaelActor.scaleY = 1;
+        this.raphaelActor.anim = {
+          sheet: 'pengawal_elit_down',
+          frame: 4,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        break;
+      }
+
       case 'cutin_special': {
         this.phaseTimer += dt;
         if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
@@ -1952,10 +1976,18 @@ export class BattleController {
     this.raphaelActor.glint = undefined;
     this.raphaelActor.flash = 0;
     if (this.duelMode === 'skirmish') {
+      const isStepping = stepP > 0 && stepP < 0.92;
       this.raphaelActor.visual = 'pengawal_elit';
-      this.raphaelActor.lean = stepP > 0 && stepP < 0.92 ? 0.05 : 0;
-      this.raphaelActor.yOffset = stepP > 0 && stepP < 0.92 ? -Math.abs(Math.sin(this.elapsed * 9)) * 2 : 0;
-      this.raphaelActor.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+      this.raphaelActor.lean = 0;
+      this.raphaelActor.yOffset = 0;
+      this.raphaelActor.scaleX = 1;
+      this.raphaelActor.scaleY = 1;
+      this.raphaelActor.anim = {
+        sheet: isStepping ? 'pengawal_elit_walk' : 'pengawal_elit_idle',
+        frame: Math.floor(this.elapsed * (isStepping ? 8.5 : 6.5)) % 8,
+        frameWidth: 80,
+        frameHeight: 64
+      };
     } else if (stepP > 0 && stepP < 0.92) {
       this.applyCutsceneRun(this.raphaelActor, dt, 9, 0.08, '#cfc3b0');
     } else {
@@ -2175,16 +2207,11 @@ export class BattleController {
       switch (r.state) {
         case 'idle':
           rc.anim = {
-            sheet: 'pengawal_elit_idle',
-            frame: Math.floor(t * (r.moving ? 10 : 7.5)) % 8,
+            sheet: r.moving ? 'pengawal_elit_walk' : 'pengawal_elit_idle',
+            frame: Math.floor(t * (r.moving ? 9.5 : 7.5)) % 8,
             frameWidth: 80,
             frameHeight: 64
           };
-          if (r.moving) {
-            const stride = Math.abs(Math.sin(t * 9.5));
-            rc.yOffset = -stride * 2.0;
-            rc.lean = 0.05;
-          }
           break;
         case 'windup': {
           const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelWindupTime()));
@@ -2192,7 +2219,7 @@ export class BattleController {
           rc.shiftX = -3 * p;
           rc.flash = 0.14 + 0.22 * Math.abs(Math.sin(t * 30));
           rc.flashColor = '#ffd875';
-          rc.glint = { color: '#ffe08a', intensity: 0.45 + 0.55 * p, offsetX: 20, offsetY: -36 };
+          rc.glint = { color: '#ffe08a', intensity: 0.45 + 0.55 * p, offsetX: 20, offsetY: -36 + 14 * p };
           break;
         }
         case 'strike': {
@@ -5983,9 +6010,10 @@ export class BattleController {
             : asepMode === 'sprint_swing'
               ? 'asep_sprint_swing'
               : 'asep_run';
+      const frameCount = asepMode === 'explore' ? 8 : 6;
       actor.anim = {
         sheet,
-        frame: Math.floor(this.elapsed * (cadence * 0.72)) % 6,
+        frame: Math.floor(this.elapsed * (cadence * 0.72)) % frameCount,
         frameWidth: 64,
         frameHeight: 64
       };

@@ -981,6 +981,17 @@ export class PixelRenderer {
       };
     }
     if (visual === 'penjaga') {
+      if (isMoving) {
+        return {
+          sheet: 'penjaga_walk',
+          frame:
+            walkCycle > 0
+              ? Math.floor((walkCycle / Math.PI) * 4) % 8
+              : Math.floor(time * 8.5 + phaseOffset) % 8,
+          frameWidth: 64,
+          frameHeight: 64
+        };
+      }
       return {
         sheet: 'penjaga_idle',
         frame: Math.floor(time * 6.5 + phaseOffset) % 8,
@@ -989,6 +1000,17 @@ export class PixelRenderer {
       };
     }
     if (visual === 'pengawal_elit') {
+      if (isMoving) {
+        return {
+          sheet: 'pengawal_elit_walk',
+          frame:
+            walkCycle > 0
+              ? Math.floor((walkCycle / Math.PI) * 4) % 8
+              : Math.floor(time * 9.0 + phaseOffset) % 8,
+          frameWidth: 80,
+          frameHeight: 64
+        };
+      }
       return {
         sheet: 'pengawal_elit_idle',
         frame: Math.floor(time * 7.2 + phaseOffset) % 8,
@@ -1036,8 +1058,7 @@ export class PixelRenderer {
       forcedPose,
       phaseOffset
     );
-    const walkLift = isMoving ? Math.round(Math.abs(Math.sin(walkCycle)) * -1) : 0;
-    if (this.drawSpriteFrame(unifiedAnim, x, groundY + 1 + walkLift, facing)) {
+    if (this.drawSpriteFrame(unifiedAnim, x, groundY + 1, facing)) {
       return;
     }
 
