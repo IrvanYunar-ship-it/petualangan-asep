@@ -233,7 +233,7 @@ const ENDING_D_BLACKOUT_TIME = 7.6;
 const ENDING_D_DEATH_WAIT_TIME = 1.4;
 const CG_TIME = 7.5;
 const SURNI_TRAGEDY_CG_TIME = 4.8;
-const INPUT_BUFFER_WINDOW = 0.15;
+const INPUT_BUFFER_WINDOW = 0.26;
 
 interface QtePrompt {
   kind: 'attack' | 'parry' | 'dash';
@@ -366,7 +366,6 @@ export class BattleController {
   private departSubtitleStep = 0;
   private cgFadeOutTimer = 0;
   private departRaphaelRiseDustDone = false;
-  private departSurniKneelDustDone = false;
   private departRaphaelSwordDropped = false;
   private departFootstepTimer = 0;
   private endingAFromDefeat = false;
@@ -586,8 +585,16 @@ export class BattleController {
     ) {
       return 'ending_a';
     }
-    if (this.phase === 'ending_b_cinematic_crawl' || this.phase === 'ending_d_cinematic_crawl') {
+    if (this.phase === 'ending_b_cinematic_crawl') {
       return 'ending_b_requiem';
+    }
+    if (
+      this.phase === 'ending_d_blackout' ||
+      this.phase === 'ending_d_death_wait' ||
+      this.phase === 'ending_d_gameover' ||
+      this.phase === 'ending_d_cinematic_crawl'
+    ) {
+      return 'ending_b';
     }
     if (
       this.phase === 'ending_d_intro_dialogue' ||
@@ -627,9 +634,6 @@ export class BattleController {
       this.phase === 'ending_d_stomp_flash' ||
       this.phase === 'ending_d_stomp_cg' ||
       this.phase === 'ending_d_humiliation' ||
-      this.phase === 'ending_d_blackout' ||
-      this.phase === 'ending_d_death_wait' ||
-      this.phase === 'ending_d_gameover' ||
       this.phase === 'defeat_wait' ||
       this.phase === 'defeat_panel' ||
       this.phase === 'defeat_dialogue'
@@ -702,6 +706,8 @@ export class BattleController {
     this.els.duel.phaseMark.hidden = false;
     this.els.duel.parryButton.classList.remove('is-telegraph-alert', 'is-telegraph-crimson');
     this.els.duel.banner.className = '';
+    this.els.duel.root.removeAttribute('data-phase');
+    this.syncQteTouchButtons(false);
     this.els.duel.banner.textContent = '';
     this.els.finalClashPrompt.hidden = true;
     this.els.endingCrawl.overlay.hidden = true;
@@ -711,11 +717,11 @@ export class BattleController {
     this.hideEndingAHugPanel();
     this.hideCutIn();
     this.hideCg();
-    if (this.surniActor) {
-      this.surniActor.hidden = false;
-    }
-    if (this.asepActor) {
-      this.asepActor.alpha = undefined;
+    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+      if (actor) {
+        actor.hidden = false;
+        actor.alpha = undefined;
+      }
     }
     this.vfx.active = false;
     this.vfx.flashAlpha = 0;
@@ -1079,6 +1085,8 @@ export class BattleController {
 
       case 'fight_banner': {
         this.phaseTimer += dt;
+        this.decayBuffers(dt);
+        this.bufferInput(input);
         this.syncActors();
         this.updateHud();
         if (this.phaseTimer >= 0.95) {
@@ -1156,6 +1164,8 @@ export class BattleController {
       case 'phase2_banner':
       case 'phase3_banner': {
         this.phaseTimer += dt;
+        this.decayBuffers(dt);
+        this.bufferInput(input);
         this.syncActors();
         this.updateHud();
         if (this.phaseTimer >= 1.1) {
@@ -1426,6 +1436,7 @@ export class BattleController {
 
   private neutralizeAnim(): void {
     for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+      actor.hidden = false;
       actor.anim = undefined;
       actor.lean = 0;
       actor.scaleX = 1;
@@ -1628,7 +1639,7 @@ export class BattleController {
     const raphWindupFrame =
       moment.raphaelSheet === 'raphael_p2_stagger'
         ? Math.floor(this.endingDDuelAnimClock * 5) % 4
-        : Math.min(3, Math.floor(progress * 4));
+        : Math.min(2, Math.floor(progress * 3));
     this.raphaelActor.anim = {
       sheet: moment.raphaelSheet,
       frame: raphWindupFrame,
@@ -1766,14 +1777,14 @@ export class BattleController {
       this.asepActor.x = this.endingDDuelFromAsepX + (440 - this.endingDDuelFromAsepX) * ease;
       this.asepActor.anim = {
         sheet: 'asep_dash',
-        frame: Math.min(5, Math.floor(p * 6)),
+        frame: Math.min(7, Math.floor(p * 8)),
         frameWidth: 64,
         frameHeight: 64
       };
       this.raphaelActor.x = this.endingDDuelFromRaphaelX - 24 * ease;
       this.raphaelActor.anim = {
         sheet: 'raphael_p2_lunge',
-        frame: Math.min(3, Math.floor(p * 4)),
+        frame: 3 + Math.min(4, Math.floor(p * 5)),
         frameWidth: 80,
         frameHeight: 64
       };
@@ -1781,7 +1792,7 @@ export class BattleController {
       this.asepActor.x = this.endingDDuelFromAsepX + (FINAL_ASEP_X - this.endingDDuelFromAsepX) * ease;
       this.asepActor.anim = {
         sheet: 'asep_atk3',
-        frame: Math.min(7, Math.floor(p * 8)),
+        frame: Math.min(9, Math.floor(p * 10)),
         frameWidth: 64,
         frameHeight: 64
       };
@@ -1802,14 +1813,14 @@ export class BattleController {
       this.asepActor.x = this.endingDDuelFromAsepX + (430 - this.endingDDuelFromAsepX) * Math.sin(ease * Math.PI * 0.5);
       this.asepActor.anim = {
         sheet: moment.asepSheet,
-        frame: Math.min(5, Math.floor(p * 6)),
+        frame: Math.min(7, Math.floor(p * 8)),
         frameWidth: 64,
         frameHeight: 64
       };
       this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
       this.raphaelActor.anim = {
         sheet: this.endingDDuelIndex === 3 ? 'raphael_p2_stagger' : moment.raphaelSheet,
-        frame: Math.min(4, Math.floor(p * 5)),
+        frame: this.endingDDuelIndex === 3 ? Math.min(5, Math.floor(p * 6)) : 3 + Math.min(4, Math.floor(p * 5)),
         frameWidth: 80,
         frameHeight: 64
       };
@@ -2459,7 +2470,7 @@ export class BattleController {
     if (!this.defeatGolokDropped && this.phaseTimer >= 0.14) {
       this.defeatGolokDropped = true;
       this.audio.playHelmetClang();
-      this.spawnProp('asep_golok', this.asepActor.x + 4, 204, -36, -110, -10);
+      this.spawnProp('asep_golok', this.asepActor.x + 4, 204 + this.floorYOffset, -36, -110, -10);
     }
 
     // Asep is thrown back and collapses flat supine onto the marble floor
@@ -2476,12 +2487,12 @@ export class BattleController {
     };
     if (!this.defeatLandingDustDone && fallEase >= 0.55) {
       this.defeatLandingDustDone = true;
-      this.spawnDust(this.asepActor.x, 224, -1, 7, '#d4c9b8');
+      this.spawnDust(this.asepActor.x, 224 + this.floorYOffset, -1, 7, '#d4c9b8');
       this.camera.shake(2.5, 0.16);
     }
     this.surniActor.anim = {
-      sheet: 'surni_wedding_idle',
-      frame: Math.floor(this.elapsed * 4.5) % 4,
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -2582,6 +2593,7 @@ export class BattleController {
 
     // --- Asep
     const ac = this.asepActor;
+    ac.hidden = false;
     ac.x = a.x;
     ac.facing = a.facing >= 0 ? 'right' : 'left';
     ac.pose = 'idle';
@@ -3079,28 +3091,29 @@ export class BattleController {
     }
 
     // Projectile & hazard canvas VFX sync (rendered via existing PixelRenderer VFX arrays)
+    const dy = this.floorYOffset;
     this.skillVfxAccum += dt;
     if (this.skillVfxAccum >= 0.045) {
       this.skillVfxAccum = 0;
       for (const proj of this.duel.projectiles) {
         if (proj.kind === 'asep_wave') {
-          this.spawnArcSlash(proj.x, proj.y, 16, 22, -1.25, 1.25, '#52d6ff', '#fff7d6', 6, proj.dir, 0.09);
-          this.spawnSparks(proj.x - proj.dir * 8, proj.y, '#ffd875', 2);
+          this.spawnArcSlash(proj.x, proj.y + dy, 16, 22, -1.25, 1.25, '#52d6ff', '#fff7d6', 6, proj.dir, 0.09);
+          this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ffd875', 2);
         } else {
-          this.spawnArcSlash(proj.x, proj.y, 16, 20, -1.25, 1.25, '#b81024', '#ffd6db', 6.5, proj.dir, 0.09);
-          this.spawnSparks(proj.x - proj.dir * 8, proj.y, '#ff4d5a', 2);
+          this.spawnArcSlash(proj.x, proj.y + dy, 16, 20, -1.25, 1.25, '#b81024', '#ffd6db', 6.5, proj.dir, 0.09);
+          this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ff4d5a', 2);
         }
       }
       for (const haz of this.duel.hazards) {
         if (haz.kind === 'dark_pillar') {
           if (haz.telegraph > 0) {
-            this.spawnRing(haz.x, 220, 4, haz.radius, '#ff4d5a', 1.6, 0.1);
-            this.spawnSparks(haz.x, 218, '#ff4d5a', 2);
+            this.spawnRing(haz.x, 220 + dy, 4, haz.radius, '#ff4d5a', 1.6, 0.1);
+            this.spawnSparks(haz.x, 218 + dy, '#ff4d5a', 2);
           } else {
-            this.spawnSlash(haz.x - 5, 220, haz.x - 5, 128, '#260912', 7);
-            this.spawnSlash(haz.x, 220, haz.x, 122, '#c9182b', 5);
-            this.spawnSlash(haz.x + 5, 220, haz.x + 5, 134, '#ff9aa2', 2);
-            this.spawnSparks(haz.x, 180, '#ff4d5a', 3);
+            this.spawnSlash(haz.x - 5, 220 + dy, haz.x - 5, 128 + dy, '#260912', 7);
+            this.spawnSlash(haz.x, 220 + dy, haz.x, 122 + dy, '#c9182b', 5);
+            this.spawnSlash(haz.x + 5, 220 + dy, haz.x + 5, 134 + dy, '#ff9aa2', 2);
+            this.spawnSparks(haz.x, 180 + dy, '#ff4d5a', 3);
           }
         }
       }
@@ -3111,13 +3124,13 @@ export class BattleController {
     if (this.skidDustAccum >= 0.045) {
       if (Math.abs(a.kbVx) > 55) {
         this.skidDustAccum = 0;
-        this.spawnDust(a.x, 220, -Math.sign(a.kbVx), 2, '#d4c9b8');
+        this.spawnDust(a.x, 220 + dy, -Math.sign(a.kbVx), 2, '#d4c9b8');
       } else if (Math.abs(r.kbVx) > 55) {
         this.skidDustAccum = 0;
-        this.spawnDust(r.x, 220, -Math.sign(r.kbVx), 2, '#d4c9b8');
+        this.spawnDust(r.x, 220 + dy, -Math.sign(r.kbVx), 2, '#d4c9b8');
       } else if (a.state === 'dash' && a.t > DASH_TIME * 0.65) {
         this.skidDustAccum = 0;
-        this.spawnDust(a.x, 220, -a.dashDir, 2, '#cfd8ff');
+        this.spawnDust(a.x, 220 + dy, -a.dashDir, 2, '#cfd8ff');
       }
     }
   }
@@ -3334,6 +3347,7 @@ export class BattleController {
   // ------------------------------------------------------------------ duel FX
 
   private handleFx(fx: DuelFx): void {
+    const dy = this.floorYOffset;
     switch (fx.type) {
       case 'swing': {
         this.audio.playSlash(fx.step);
@@ -3341,17 +3355,17 @@ export class BattleController {
         const d = fx.dir;
         if (fx.step === 1) {
           // Horizontal waist slash crescent
-          this.spawnArcSlash(x + d * 12, 196, 30, 14, -0.95, 0.75, '#fff7d6', '#ffffff', 4, d, 0.19);
-          this.spawnDust(x - d * 6, 220, -d, 3, '#cfc3b0');
+          this.spawnArcSlash(x + d * 12, 196 + dy, 30, 14, -0.95, 0.75, '#fff7d6', '#ffffff', 4, d, 0.19);
+          this.spawnDust(x - d * 6, 220 + dy, -d, 3, '#cfc3b0');
         } else if (fx.step === 2) {
           // Upward backhand crescent
-          this.spawnArcSlash(x + d * 12, 194, 30, 22, 0.85, -1.15, '#fff7d6', '#ffffff', 4.5, d, 0.2);
-          this.spawnDust(x + d * 6, 220, -d, 3, '#cfc3b0');
+          this.spawnArcSlash(x + d * 12, 194 + dy, 30, 22, 0.85, -1.15, '#fff7d6', '#ffffff', 4.5, d, 0.2);
+          this.spawnDust(x + d * 6, 220 + dy, -d, 3, '#cfc3b0');
         } else {
           // Combo 3: Heavy overhead cleave
-          this.spawnArcSlash(x + d * 16, 194, 38, 30, -1.6, 0.75, '#ffd875', '#ffffff', 7.5, d, 0.26);
-          this.spawnDust(x + d * 24, 220, d, 7, '#e2d7c5');
-          this.spawnGroundCrack(x + d * 28, 221, 30, '#ffd875', 1.4);
+          this.spawnArcSlash(x + d * 16, 194 + dy, 38, 30, -1.6, 0.75, '#ffd875', '#ffffff', 7.5, d, 0.26);
+          this.spawnDust(x + d * 24, 220 + dy, d, 7, '#e2d7c5');
+          this.spawnGroundCrack(x + d * 28, 221 + dy, 30, '#ffd875', 1.4);
           this.camera.kick(d * 4, 2);
         }
         break;
@@ -3363,26 +3377,26 @@ export class BattleController {
         const d = fx.dir;
         this.audio.playSlash();
         this.audio.playHeavyImpact();
-        this.spawnArcSlash(x + d * 16, 192, 42, 26, -1.25, 0.95, '#ffd875', '#ffffff', 8, d, 0.28);
-        this.spawnDirectionalSparks(x + d * 22, 194, d, '#ffe89c', 22);
-        this.spawnDust(x + d * 8, 220, -d, 6, '#e8dcc8');
-        this.spawnRing(x + d * 22, 194, 6, 38, '#fff3c4', 2.5, 0.26);
+        this.spawnArcSlash(x + d * 16, 192 + dy, 42, 26, -1.25, 0.95, '#ffd875', '#ffffff', 8, d, 0.28);
+        this.spawnDirectionalSparks(x + d * 22, 194 + dy, d, '#ffe89c', 22);
+        this.spawnDust(x + d * 8, 220 + dy, -d, 6, '#e8dcc8');
+        this.spawnRing(x + d * 22, 194 + dy, 6, 38, '#fff3c4', 2.5, 0.26);
         this.camera.kick(d * 7, -1);
         this.camera.shake(6, 0.28);
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.12);
-        this.pushText(x + d * 18, 152, 'BALAS!', '#ffe08a', 11);
+        this.pushText(x + d * 18, 152 + dy, 'BALAS!', '#ffe08a', 11);
         break;
       }
 
       case 'special_dash': {
         this.audio.playPortalStep();
         this.audio.playSlash();
-        this.spawnDust(fx.fromX, 220, -fx.dir, 8, '#cfd8ff');
-        this.spawnSlash(fx.fromX, 196, fx.toX, 194, '#9ec8ff', 3);
+        this.spawnDust(fx.fromX, 220 + dy, -fx.dir, 8, '#cfd8ff');
+        this.spawnSlash(fx.fromX, 196 + dy, fx.toX, 194 + dy, '#9ec8ff', 3);
         if (fx.armorBreak) {
           this.audio.playHelmetClang();
-          this.spawnRing(fx.toX + fx.dir * 20, 192, 6, 44, '#ffd875', 3, 0.28);
-          this.pushText(fx.toX + fx.dir * 16, 148, 'ARMOR BREAK!', '#ffd875', 11);
+          this.spawnRing(fx.toX + fx.dir * 20, 192 + dy, 6, 44, '#ffd875', 3, 0.28);
+          this.pushText(fx.toX + fx.dir * 16, 148 + dy, 'ARMOR BREAK!', '#ffd875', 11);
         }
         break;
       }
@@ -3401,10 +3415,10 @@ export class BattleController {
           [-0.4, 0.4]
         ];
         const [a0, a1] = angles[(hitNum - 1) % angles.length];
-        this.spawnArcSlash(x - dir * 8, 192, 36 + hitNum * 2, 20 + (hitNum % 2) * 8, a0, a1, arcColor, '#ffffff', 6.5, dir, 0.22);
-        this.spawnDirectionalSparks(x, 192, dir, arcColor, 14);
-        this.pushText(x + (hitNum % 2 === 0 ? 10 : -10), 162 - hitNum * 4, `-${damage}`, arcColor, 10);
-        this.pushText(x - dir * 18, 146, `${hitNum} HIT!`, '#ffffff', 9);
+        this.spawnArcSlash(x - dir * 8, 192 + dy, 36 + hitNum * 2, 20 + (hitNum % 2) * 8, a0, a1, arcColor, '#ffffff', 6.5, dir, 0.22);
+        this.spawnDirectionalSparks(x, 192 + dy, dir, arcColor, 14);
+        this.pushText(x + (hitNum % 2 === 0 ? 10 : -10), 162 + dy - hitNum * 4, `-${damage}`, arcColor, 10);
+        this.pushText(x - dir * 18, 146 + dy, `${hitNum} HIT!`, '#ffffff', 9);
         this.hitStopTimer = 0.038;
         this.camera.kick(dir * 3.5, hitNum % 2 === 0 ? -1.5 : 1.5);
         this.camera.shake(3.5, 0.14);
@@ -3416,14 +3430,14 @@ export class BattleController {
         this.audio.playSlash();
         this.audio.playHeavyImpact();
         this.audio.playSwordClash();
-        this.spawnArcSlash(hitX - dir * 6, 190, 52, 34, -1.55, 0.95, '#ffd875', '#ffffff', 11, dir, 0.36);
-        this.spawnArcSlash(hitX - dir * 4, 192, 42, 26, -1.3, 0.8, '#7ec4ff', '#ffffff', 6, dir, 0.3);
-        this.spawnDirectionalSparks(hitX, 192, dir, '#ffd875', 46);
-        this.spawnDust(hitX, 220, dir, 12, '#f0e4d0');
-        this.spawnDust(x, 220, -dir, 6, '#cfd8ff');
-        this.spawnRing(hitX, 192, 8, 60, '#fff3c4', 4, 0.36);
-        this.spawnGroundCrack(hitX, 221, 56, '#ffd875', 2.4);
-        this.pushText(hitX, 150, `-${damage}!!`, '#ffe08a', 13);
+        this.spawnArcSlash(hitX - dir * 6, 190 + dy, 52, 34, -1.55, 0.95, '#ffd875', '#ffffff', 11, dir, 0.36);
+        this.spawnArcSlash(hitX - dir * 4, 192 + dy, 42, 26, -1.3, 0.8, '#7ec4ff', '#ffffff', 6, dir, 0.3);
+        this.spawnDirectionalSparks(hitX, 192 + dy, dir, '#ffd875', 46);
+        this.spawnDust(hitX, 220 + dy, dir, 12, '#f0e4d0');
+        this.spawnDust(x, 220 + dy, -dir, 6, '#cfd8ff');
+        this.spawnRing(hitX, 192 + dy, 8, 60, '#fff3c4', 4, 0.36);
+        this.spawnGroundCrack(hitX, 221 + dy, 56, '#ffd875', 2.4);
+        this.pushText(hitX, 150 + dy, `-${damage}!!`, '#ffe08a', 13);
 
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#fff7e0';
@@ -3438,7 +3452,7 @@ export class BattleController {
 
       case 'tekad_buff_start': {
         this.audio.playQteSuccess();
-        this.spawnRing(fx.x, 196, 6, 42, '#7ec4ff', 2.5, 0.32);
+        this.spawnRing(fx.x, 196 + dy, 6, 42, '#7ec4ff', 2.5, 0.32);
         this.popBanner('TEKAD MEMBARA! (6 DETIK)', 'gold');
         break;
       }
@@ -3449,15 +3463,15 @@ export class BattleController {
         } else {
           this.audio.playSwordClash();
         }
-        this.spawnDirectionalSparks(fx.x, 196, fx.dir, '#ffd875', fx.heavy ? 20 : 10);
-        this.pushText(fx.x, 168, `-${fx.damage}`, fx.heavy ? '#ffe08a' : '#ffffff', fx.heavy ? 11 : 9);
+        this.spawnDirectionalSparks(fx.x, 196 + dy, fx.dir, '#ffd875', fx.heavy ? 20 : 10);
+        this.pushText(fx.x, 168 + dy, `-${fx.damage}`, fx.heavy ? '#ffe08a' : '#ffffff', fx.heavy ? 11 : 9);
         this.hitStopTimer = Math.max(this.hitStopTimer, fx.heavy ? 0.1 : 0.05);
         this.camera.kick(fx.dir * (fx.heavy ? 5 : 2), 0);
         this.camera.shake(fx.heavy ? 5 : 2, 0.18);
         if (fx.heavy) {
           this.vfx.impactFlashFrames = Math.max(this.vfx.impactFlashFrames, 1);
           this.vfx.impactFlashColor = '#fff7e0';
-          this.spawnRing(fx.x, 196, 4, 28, '#ffd875', 2, 0.22);
+          this.spawnRing(fx.x, 196 + dy, 4, 28, '#ffd875', 2, 0.22);
         }
         this.vfx.flashAlpha = Math.max(this.vfx.flashAlpha, fx.heavy ? 0.28 : 0.1);
         this.vfx.flashColor = '#fff7d6';
@@ -3466,9 +3480,9 @@ export class BattleController {
 
       case 'hit_asep': {
         this.audio.playHeavyImpact();
-        this.spawnDirectionalSparks(fx.x, 196, fx.dir, '#ff595e', 16);
-        this.spawnDust(fx.x, 220, fx.dir, 5, '#d4c9b8');
-        this.pushText(fx.x, 168, `-${fx.damage}`, '#ff8a7a', 10);
+        this.spawnDirectionalSparks(fx.x, 196 + dy, fx.dir, '#ff595e', 16);
+        this.spawnDust(fx.x, 220 + dy, fx.dir, 5, '#d4c9b8');
+        this.pushText(fx.x, 168 + dy, `-${fx.damage}`, '#ff8a7a', 10);
         this.vfx.flashAlpha = 0.48;
         this.vfx.flashColor = '#ff7373';
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.09);
@@ -3481,17 +3495,17 @@ export class BattleController {
         this.audio.playHeartbeat();
         this.heartbeatTimer = 0.85;
         this.vfx.criticalPulse = 1;
-        this.pushText(fx.x, 152, 'BERTAHAN!', '#ff6b78', 11);
+        this.pushText(fx.x, 152 + dy, 'BERTAHAN!', '#ff6b78', 11);
         break;
       }
 
       case 'parry': {
         this.audio.playParryDeflect();
-        this.spawnSparks(fx.x, 192, '#ffe9a8', 30);
-        this.spawnRing(fx.x, 192, 5, 44, '#fff7d6', 3, 0.28);
-        this.spawnSlash(fx.x - 20, 176, fx.x + 20, 208, '#ffffff', 3);
-        this.spawnSlash(fx.x + 20, 176, fx.x - 20, 208, '#ffe89c', 2);
-        this.pushText(fx.x, 160, 'PARRY!', '#ffe08a', 12);
+        this.spawnSparks(fx.x, 192 + dy, '#ffe9a8', 30);
+        this.spawnRing(fx.x, 192 + dy, 5, 44, '#fff7d6', 3, 0.28);
+        this.spawnSlash(fx.x - 20, 176 + dy, fx.x + 20, 208 + dy, '#ffffff', 3);
+        this.spawnSlash(fx.x + 20, 176 + dy, fx.x - 20, 208 + dy, '#ffe89c', 2);
+        this.pushText(fx.x, 160 + dy, 'PARRY!', '#ffe08a', 12);
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#ffffff';
         this.vfx.flashAlpha = 0.65;
@@ -3504,20 +3518,20 @@ export class BattleController {
       }
 
       case 'evade':
-        this.pushText(fx.x, 168, 'LUPUT', '#9ec8ff', 9);
-        this.spawnRing(fx.x, 198, 4, 24, '#9ec8ff', 1.5, 0.2);
+        this.pushText(fx.x, 168 + dy, 'LUPUT', '#9ec8ff', 9);
+        this.spawnRing(fx.x, 198 + dy, 4, 24, '#9ec8ff', 1.5, 0.2);
         break;
 
       case 'dash':
         this.audio.playDashWhoosh();
-        this.spawnDust(fx.x, 220, -fx.dir, 5, '#cfd8ff');
+        this.spawnDust(fx.x, 220 + dy, -fx.dir, 5, '#cfd8ff');
         this.spawnAfterimage(this.asepActor, '#5e7fd4', 0.55, 0.18);
         break;
 
       case 'windup':
         this.audio.playTelegraphGlint(this.duel.phase >= 2);
         if (fx.lunge) {
-          this.spawnDust(this.duel.raphael.x, 220, -this.duel.raphael.facing, 4, '#a61c2c');
+          this.spawnDust(this.duel.raphael.x, 220 + dy, -this.duel.raphael.facing, 4, '#a61c2c');
         }
         break;
 
@@ -3584,9 +3598,9 @@ export class BattleController {
       case 'skill1_dash': {
         this.audio.playDashWhoosh();
         this.audio.playSlash(2);
-        this.spawnDust(fx.fromX, 220, -fx.dir, 8, '#9ec8ff');
-        this.spawnSlash(fx.fromX, 196, fx.toX, 194, '#52d6ff', 4);
-        this.spawnSlash(fx.fromX, 198, fx.toX, 196, '#ffd875', 2);
+        this.spawnDust(fx.fromX, 220 + dy, -fx.dir, 8, '#9ec8ff');
+        this.spawnSlash(fx.fromX, 196 + dy, fx.toX, 194 + dy, '#52d6ff', 4);
+        this.spawnSlash(fx.fromX, 198 + dy, fx.toX, 196 + dy, '#ffd875', 2);
         this.camera.kick(fx.dir * 4, 0);
         break;
       }
@@ -3598,18 +3612,18 @@ export class BattleController {
           this.vfx.impactFlashFrames = Math.max(this.vfx.impactFlashFrames, 1);
           this.vfx.impactFlashColor = '#fff7e0';
         }
-        this.spawnSlash(fx.x - 24, 174, fx.x + 24, 212, '#52d6ff', 4);
-        this.spawnSlash(fx.x + 22, 176, fx.x - 22, 210, '#ffd875', 3);
-        this.spawnDirectionalSparks(fx.x, 194, fx.dir, '#ffd875', fx.hit ? 22 : 10);
-        this.spawnRing(fx.x, 194, 4, 34, '#7ec4ff', 2.5, 0.22);
+        this.spawnSlash(fx.x - 24, 174 + dy, fx.x + 24, 212 + dy, '#52d6ff', 4);
+        this.spawnSlash(fx.x + 22, 176 + dy, fx.x - 22, 210 + dy, '#ffd875', 3);
+        this.spawnDirectionalSparks(fx.x, 194 + dy, fx.dir, '#ffd875', fx.hit ? 22 : 10);
+        this.spawnRing(fx.x, 194 + dy, 4, 34, '#7ec4ff', 2.5, 0.22);
         this.camera.shake(fx.hit ? 5 : 2.5, 0.2);
         break;
       }
 
       case 'skill2_wave': {
         this.audio.playSlash(3);
-        this.spawnArcSlash(fx.x, 194, 34, 26, -1.2, 1.0, '#52d6ff', '#fff7d6', 7, fx.dir, 0.22);
-        this.spawnDust(fx.x - fx.dir * 12, 220, -fx.dir, 6, '#cfd8ff');
+        this.spawnArcSlash(fx.x, 194 + dy, 34, 26, -1.2, 1.0, '#52d6ff', '#fff7d6', 7, fx.dir, 0.22);
+        this.spawnDust(fx.x - fx.dir * 12, 220 + dy, -fx.dir, 6, '#cfd8ff');
         this.camera.kick(fx.dir * 3, 0);
         break;
       }
@@ -3617,11 +3631,11 @@ export class BattleController {
       case 'ult_start': {
         this.audio.playDashWhoosh();
         this.audio.playSlash(3);
-        this.spawnDust(fx.fromX, 220, -fx.dir, 10, '#ffd875');
-        this.spawnSlash(fx.fromX, 194, fx.toX, 194, '#ffd875', 4);
+        this.spawnDust(fx.fromX, 220 + dy, -fx.dir, 10, '#ffd875');
+        this.spawnSlash(fx.fromX, 194 + dy, fx.toX, 194 + dy, '#ffd875', 4);
         if (fx.armorBreak) {
           this.audio.playHelmetClang();
-          this.pushText(fx.toX, 148, 'ARMOR BREAK!', '#ffd875', 11);
+          this.pushText(fx.toX, 148 + dy, 'ARMOR BREAK!', '#ffd875', 11);
         }
         break;
       }
@@ -3633,11 +3647,11 @@ export class BattleController {
         const isGold = hitNum % 2 === 1;
         const color = isGold ? '#ffd875' : '#52d6ff';
         const ox = ((hitNum * 17) % 32) - 16;
-        const oy = 178 + ((hitNum * 11) % 24);
+        const oy = 178 + dy + ((hitNum * 11) % 24);
         this.spawnSlash(x - 28 + ox, oy - 18, x + 28 + ox, oy + 18, color, 4);
         this.spawnSlash(x + 24 + ox, oy - 16, x - 24 + ox, oy + 16, '#ffffff', 2);
-        this.spawnDirectionalSparks(x, 192, dir, color, 14);
-        this.pushText(x + ox, 158 - hitNum * 3, `-${damage}`, color, 10);
+        this.spawnDirectionalSparks(x, 192 + dy, dir, color, 14);
+        this.pushText(x + ox, 158 + dy - hitNum * 3, `-${damage}`, color, 10);
         this.hitStopTimer = 0.032;
         this.camera.kick(dir * 3, hitNum % 2 === 0 ? -1.5 : 1.5);
         this.camera.shake(4, 0.14);
@@ -3651,14 +3665,14 @@ export class BattleController {
         const { x, hitX, dir, damage } = fx;
         this.audio.playMutualKillImpact();
         this.audio.playHeavyImpact();
-        this.spawnArcSlash(hitX - dir * 4, 190, 56, 36, -1.6, 0.95, '#ffd875', '#ffffff', 12, dir, 0.38);
-        this.spawnArcSlash(hitX, 190, 46, 28, -1.4, 0.85, '#52d6ff', '#ffffff', 7, dir, 0.32);
-        this.spawnDirectionalSparks(hitX, 192, dir, '#ffd875', 52);
-        this.spawnDust(hitX, 220, dir, 14, '#f0e4d0');
-        this.spawnDust(x, 220, -dir, 6, '#cfd8ff');
-        this.spawnRing(hitX, 192, 8, 68, '#fff3c4', 4.5, 0.38);
-        this.spawnGroundCrack(hitX, 221, 64, '#ffd875', 2.8);
-        this.pushText(hitX, 148, `-${damage}!!`, '#ffe08a', 14);
+        this.spawnArcSlash(hitX - dir * 4, 190 + dy, 56, 36, -1.6, 0.95, '#ffd875', '#ffffff', 12, dir, 0.38);
+        this.spawnArcSlash(hitX, 190 + dy, 46, 28, -1.4, 0.85, '#52d6ff', '#ffffff', 7, dir, 0.32);
+        this.spawnDirectionalSparks(hitX, 192 + dy, dir, '#ffd875', 52);
+        this.spawnDust(hitX, 220 + dy, dir, 14, '#f0e4d0');
+        this.spawnDust(x, 220 + dy, -dir, 6, '#cfd8ff');
+        this.spawnRing(hitX, 192 + dy, 8, 68, '#fff3c4', 4.5, 0.38);
+        this.spawnGroundCrack(hitX, 221 + dy, 64, '#ffd875', 2.8);
+        this.pushText(hitX, 148 + dy, `-${damage}!!`, '#ffe08a', 14);
         this.vfx.sakugaInvertFrames = 3;
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#fff7e0';
@@ -3673,9 +3687,9 @@ export class BattleController {
 
       case 'projectile_parry': {
         this.audio.playParryDeflect();
-        this.spawnSparks(fx.x, 192, '#ffe9a8', 22);
-        this.spawnRing(fx.x, 192, 4, 34, '#fff7d6', 2.5, 0.24);
-        this.pushText(fx.x, 158, 'TANGKIS!', '#ffe08a', 11);
+        this.spawnSparks(fx.x, 192 + dy, '#ffe9a8', 22);
+        this.spawnRing(fx.x, 192 + dy, 4, 34, '#fff7d6', 2.5, 0.24);
+        this.pushText(fx.x, 158 + dy, 'TANGKIS!', '#ffe08a', 11);
         this.vfx.impactFlashFrames = 1;
         this.vfx.impactFlashColor = '#fff7e0';
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.08);
@@ -3737,6 +3751,14 @@ export class BattleController {
 
   private setHudVisible(visible: boolean): void {
     this.els.duel.root.hidden = !visible;
+    this.syncQteTouchButtons(visible && this.els.duel.root.dataset.phase === 'qte');
+  }
+
+  private syncQteTouchButtons(qteOnly: boolean): void {
+    this.els.duel.specialButton.hidden = qteOnly;
+    this.els.duel.skill1Button.hidden = qteOnly;
+    this.els.duel.skill2Button.hidden = qteOnly;
+    this.els.duel.ultButton.hidden = qteOnly;
   }
 
   private invalidateHudCache(): void {
@@ -4253,7 +4275,6 @@ export class BattleController {
       this.departTransitionStarted = false;
       this.departSubtitleStep = 0;
       this.departRaphaelRiseDustDone = false;
-      this.departSurniKneelDustDone = false;
       this.departRaphaelSwordDropped = false;
       this.departFootstepTimer = 0;
 
@@ -4411,7 +4432,7 @@ export class BattleController {
       this.surniActor.x = this.departFromSurniX + (this.departSurniKneelX - this.departFromSurniX) * runEase;
       this.surniActor.anim = {
         sheet: 'surni_run',
-        frame: Math.floor((t - 0.95) * 8.5) % 6,
+        frame: Math.floor((t - 0.95) * 10.5) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -4420,36 +4441,32 @@ export class BattleController {
       this.surniActor.hidden = false;
       this.surniActor.x = this.departSurniKneelX;
       this.surniActor.anim = {
-        sheet: 'surni_kneel_cry',
+        sheet: 'surni_stand_cry',
         frame: reachP < 0.6 ? 0 : 1,
         frameWidth: 64,
         frameHeight: 64
       };
     } else if (t < 3.55) {
-      const kneelP = (t - 2.65) / 0.9;
+      const standP = (t - 2.65) / 0.9;
       this.surniActor.hidden = false;
       this.surniActor.x = this.departSurniKneelX;
       this.surniActor.anim = {
-        sheet: 'surni_kneel_cry',
-        frame: 2 + Math.min(2, Math.floor(kneelP * 3)),
+        sheet: 'surni_stand_cry',
+        frame: 2 + Math.min(2, Math.floor(standP * 3)),
         frameWidth: 64,
         frameHeight: 64
       };
-      if (!this.departSurniKneelDustDone && t >= 3.0) {
-        this.departSurniKneelDustDone = true;
-        this.spawnDust(this.surniActor.x, 226, -1, 4, '#dfd6c8');
-      }
     } else if (t < 4.45) {
       this.surniActor.hidden = false;
       this.surniActor.x = this.departSurniKneelX;
       this.surniActor.anim = {
-        sheet: 'surni_kneel_cry',
+        sheet: 'surni_stand_cry',
         frame: 5 + (Math.floor((t - 3.35) * 3.0) % 3),
         frameWidth: 64,
         frameHeight: 64
       };
     } else {
-      // Zero-pixel handoff into dual-character raphael_surni_hug sheet
+      // Zero-pixel handoff into dual-character standing raphael_surni_hug sheet
       this.surniActor.hidden = true;
     }
 
@@ -5988,9 +6005,10 @@ export class BattleController {
     this.asepActor.x = this.qteSlashFromX + (this.qteSlashTargetX - this.qteSlashFromX) * moveEase;
     const atkStep = (this.qteIndex % 3) + 1;
     const atkSheet = atkStep === 1 ? 'asep_atk1' : atkStep === 2 ? 'asep_atk2' : 'asep_atk3';
+    const atkFrames = atkStep === 3 ? 10 : 8;
     this.asepActor.anim = {
       sheet: atkSheet,
-      frame: Math.min(7, Math.floor(p * 8)),
+      frame: Math.min(atkFrames - 1, Math.floor(p * atkFrames)),
       frameWidth: 64,
       frameHeight: 64
     };
@@ -6314,6 +6332,12 @@ export class BattleController {
     this.showActionCg('ending_d_surni_cry');
     this.els.cg.overlay.classList.add('is-dialogue-backdrop');
     this.showEndingDSubtitleMode();
+    this.audio.playBgm('ending_b', {
+      playbackRate: 0.86,
+      preservesPitch: false,
+      fadeInMs: 1800,
+      volumeScale: 0.9
+    });
   }
 
   private updateEndingDBlackout(dt: number): void {
@@ -6406,8 +6430,8 @@ export class BattleController {
   private updateEndingDDeathWait(dt: number): void {
     this.animateGuests(true);
     this.surniActor.anim = {
-      sheet: 'surni_wedding_idle',
-      frame: Math.floor(this.elapsed * 4.5) % 4,
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -6575,7 +6599,12 @@ export class BattleController {
     this.vfx.flashAlpha = 1;
     this.els.endingCrawl.overlay.dataset.ending = 'd';
     this.beginCrawlOverlay(ENDING_D_CREATOR_CRAWL);
-    this.audio.playBgm('ending_b_requiem');
+    this.audio.playBgm('ending_b', {
+      playbackRate: 0.86,
+      preservesPitch: false,
+      fadeInMs: 1200,
+      volumeScale: 0.9
+    });
     this.audio.playWeddingBell();
     this.callbacks.onCgShown?.('ending_d_stomp');
   }
@@ -7108,7 +7137,7 @@ export class BattleController {
       rotation: 0,
       vRot,
       bounced: false,
-      groundY: BALAIRUNG_FLOOR_Y
+      groundY: BALAIRUNG_FLOOR_Y + this.floorYOffset
     });
   }
 

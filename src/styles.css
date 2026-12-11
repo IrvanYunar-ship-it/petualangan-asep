@@ -4503,7 +4503,7 @@ img {
   }
 }
 
-@media (max-height: 380px) {
+@media (max-height: 440px) {
   #touch-controls {
     padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
@@ -4545,7 +4545,7 @@ img {
   }
 
   #btn-duel-skill1 {
-    right: 136px;
+    right: 142px;
     bottom: 6px;
   }
 

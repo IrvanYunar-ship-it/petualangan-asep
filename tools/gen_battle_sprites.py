@@ -1003,6 +1003,11 @@ def build_asep_sheets():
         gaze_frames.append(add_ground_shadow(frame, 21, 39, 61))
     save_sheet("asep_gaze_castle", gaze_frames)
 
+    # 1a4e. asep_hill_walk (6 frames, 64x64): 3/4 back-view walking away up the misty hill path (cg_ending_a.png)
+    # Blue tunic, diagonal leather strap, brown waist satchel, brown boots, NO golok/scabbard.
+    hill_walk_frames = [render_asep_hill_walk_frame(i) for i in range(6)]
+    save_sheet("asep_hill_walk", hill_walk_frames)
+
     # 1a5. asep_sprint_swing (6 frames): Full swinging-arm sprint for Ending B charge (sword arm swings back & forth like normal running)
     sprint_strides = [(-8, 8), (-4, 4), (2, -2), (8, -8), (4, -4), (-2, 2)]
     sprint_fa = [28, 68, 118, 148, 105, 52]
@@ -1324,6 +1329,91 @@ def build_asep_sheets():
         {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 26, "fa_len": 10, "ba_ang": 136, "ba_len": 8, "sword_ang": -22, "cloth_flow": -2},
     ]
     save_sheet("asep_ult_surya", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in ult_surya])
+
+
+def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
+    """
+    Renders a 6-frame 64x64 3/4 back-view walking-away sprite for Asep on the misty hill (cg_ending_a.png):
+    indigo-blue tunic, diagonal brown leather strap, brown waist satchel on right hip,
+    dark pants, brown boots, messy black hair turned slightly 3/4 right, NO golok/scabbard.
+    """
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = ASEP_PAL
+
+    # 6-frame alternating stride cycle (back view: left leg & right leg alternate forward/away)
+    step_l = [0, 1, 2, 0, -1, -2][frame_idx % 6]
+    step_r = [0, -1, -2, 0, 1, 2][frame_idx % 6]
+    bob = -1 if frame_idx in (1, 4) else 0
+    sway = 1 if frame_idx in (1, 2) else (-1 if frame_idx in (4, 5) else 0)
+
+    cx = 31
+    cy = 62
+    hip_y = cy - 17 + bob
+    sh_y = hip_y - 13
+    hx, hy = cx + 1, sh_y - 7
+
+    # Legs & boots (3/4 back view)
+    l_foot_y = cy - (2 if step_l > 0 else 0)
+    r_foot_y = cy - (2 if step_r > 0 else 0)
+    draw_poly_limb(d, (cx - 3, hip_y), (cx - 4, l_foot_y - 2), 3.6, P["pants"])
+    draw_poly_limb(d, (cx + 3, hip_y), (cx + 3, r_foot_y - 2), 3.6, P["pants_hi"])
+    d.rectangle([cx - 6, l_foot_y - 3, cx - 2, l_foot_y], fill=P["boots"])
+    d.rectangle([cx - 5, l_foot_y - 3, cx - 3, l_foot_y - 2], fill=P["boots_hi"])
+    d.rectangle([cx + 1, r_foot_y - 3, cx + 5, r_foot_y], fill=P["boots"])
+    d.rectangle([cx + 2, r_foot_y - 3, cx + 4, r_foot_y - 2], fill=P["boots_hi"])
+
+    # Left & right arms swinging gently while walking away
+    la_y = hip_y + 2 + step_r
+    ra_y = hip_y + 2 + step_l
+    draw_poly_limb(d, (cx - 5, sh_y + 2), (cx - 7, la_y), 3.0, P["tunic_sh"])
+    d.rectangle([cx - 8, la_y - 1, cx - 6, la_y + 1], fill=P["skin_sh"])
+    draw_poly_limb(d, (cx + 5, sh_y + 2), (cx + 7, ra_y), 3.0, P["tunic_hi"])
+    d.rectangle([cx + 6, ra_y - 1, cx + 8, ra_y + 1], fill=P["skin"])
+
+    # Indigo-blue tunic back + tunic lower hem & batik sash tail
+    d.polygon([
+        (cx - 5, sh_y), (cx + 5, sh_y),
+        (cx + 6, hip_y + 6), (cx - 6 + sway, hip_y + 6),
+    ], fill=P["tunic"])
+    d.line([(cx + 3, sh_y + 1), (cx + 4, hip_y + 5)], fill=P["tunic_hi"], width=2)
+    d.line([(cx - 4, sh_y + 1), (cx - 5, hip_y + 5)], fill=P["tunic_sh"], width=2)
+    d.line([(cx - 5 + sway, hip_y + 5), (cx + 5, hip_y + 5)], fill=P["tunic_rim"], width=1)
+
+    # Diagonal brown leather strap across back (top-left shoulder to bottom-right hip)
+    d.line([(cx - 4, sh_y + 1), (cx + 4, hip_y - 1)], fill=P["leather_sh"], width=3)
+    d.line([(cx - 4, sh_y + 1), (cx + 4, hip_y - 1)], fill=P["leather"], width=2)
+    d.point((cx, sh_y + 6), fill=P["buckle"])
+
+    # Waist belt & brown leather satchel on right hip (matching cg_ending_a.png)
+    d.rectangle([cx - 5, hip_y - 2, cx + 5, hip_y], fill=P["leather_sh"])
+    d.rectangle([cx + 2, hip_y - 1, cx + 8, hip_y + 5], fill=P["leather"])
+    d.rectangle([cx + 3, hip_y - 1, cx + 7, hip_y + 2], fill=P["leather_hi"])
+    d.point((cx + 5, hip_y + 2), fill=P["buckle"])
+
+    # Trailing batik cloth accent on left hip (no scabbard / no golok)
+    d.polygon([
+        (cx - 5, hip_y), (cx - 2, hip_y + 1),
+        (cx - 5 + sway, hip_y + 8), (cx - 7 + sway, hip_y + 6),
+    ], fill=P["batik"])
+    d.point((cx - 5 + sway, hip_y + 5), fill=P["batik_dot"])
+
+    # Neck & 3/4 back-view head (turned slightly right toward distant palace)
+    d.rectangle([cx - 1, sh_y - 2, cx + 2, sh_y], fill=P["skin_sh"])
+    d.rectangle([hx - 4, hy - 4, hx + 4, hy + 4], fill=P["skin"])
+    d.rectangle([hx - 4, hy - 4, hx + 2, hy + 4], fill=P["skin_sh"])
+    # Messy black hair covering back of head + tousled top spikes
+    d.rectangle([hx - 5, hy - 8, hx + 4, hy + 1], fill=P["hair"])
+    d.rectangle([hx - 4, hy - 10, hx - 1, hy - 7], fill=P["hair"])
+    d.rectangle([hx + 1, hy - 10, hx + 3, hy - 7], fill=P["hair"])
+    d.line([(hx - 3, hy - 7), (hx + 2, hy - 7)], fill=P["hair_hi"], width=1)
+    d.point((hx + 1, hy - 9), fill=P["hair_rim"])
+    # Slight sliver of glasses frame on right edge (3/4 turn)
+    d.rectangle([hx + 3, hy - 2, hx + 4, hy], fill=P["glass_frame"])
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, 23, 39, 61)
 
 
 def render_asep_p3_clash_frame(pose: dict) -> Image.Image:
@@ -2951,10 +3041,12 @@ def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
 
 def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 12-frame 96x64 dual-character scene drawn facing RIGHT (mirrored left in Balairung):
-    Injured, UNARMED Raphael seamlessly transitions from standing limp behind Surni (f0),
-    sinking onto one knee (f1), kneeling on both knees (f2), leaning in & wrapping both arms
-    tenderly around weeping Surni (f3-f5), then a 6-frame smooth breathing & sobbing loop (f6-f11).
+    Renders 12-frame 96x64 dual-character STANDING embrace matching cg_ending_a_hug.png
+    (drawn facing RIGHT, mirrored left in Balairung):
+    f0 injured unarmed Raphael stands behind weeping Surni -> f1-f2 Raphael steps in & Surni
+    turns/catches her breath -> f3-f5 Raphael wraps both arms around Surni from behind (upper arm
+    across chest/shoulders, lower arm around waist) while Surni surrenders & lifts her hand to
+    touch his forearm -> f6-f11 6-frame breathing & sobbing loop.
     Alignment invariant: Surni stays centered at s_cx = 55 (+7px from center 48) and
     standing Raphael in f0 has r_hip_x = 33 (-15px from center 48), matching limpTargetX = kneelX + 18.
     """
@@ -2965,91 +3057,84 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     SP = SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
-    blood = (168, 24, 40, 255)
+    blood = (176, 22, 38, 255)
+    blood_dark = (118, 12, 26, 255)
 
-    # Frame choreography curves across 12 frames
-    # f0: standing -> f1: one knee -> f2: both knees -> f3..f5: closing embrace -> f6..f11: loop
+    # Frame choreography curves across 12 frames (both standing!)
+    # f0: standing behind -> f1-f2: stepping in -> f3-f5: wrapping arms -> f6-f11: breathing/sobbing loop
     if frame_idx == 0:
-        r_hip = (33, 47)
-        r_sh = (37, 31)
-        r_head = (39, 23)
+        r_hip = (33, 44)
+        r_sh = (37, 28)
+        r_head = (39, 20)
         approach = 0.0
         sob = 0
         breath = 0
     elif frame_idx == 1:
-        r_hip = (34, 50)
-        r_sh = (37, 34)
-        r_head = (39, 26)
-        approach = 0.15
-        sob = 1
+        r_hip = (37, 44)
+        r_sh = (41, 28)
+        r_head = (43, 20)
+        approach = 0.25
+        sob = 0
         breath = 0
     elif frame_idx == 2:
-        r_hip = (35, 52)
-        r_sh = (38, 35)
-        r_head = (40, 27)
-        approach = 0.35
+        r_hip = (41, 44)
+        r_sh = (45, 28)
+        r_head = (47, 20)
+        approach = 0.55
         sob = 0
         breath = 0
     else:
-        approach_map = {3: 0.62, 4: 0.88, 5: 1.0}
+        approach_map = {3: 0.78, 4: 0.94, 5: 1.0}
         approach = approach_map.get(frame_idx, 1.0)
-        sob = 1 if frame_idx in (6, 7, 10) else 0
+        sob = 1 if frame_idx in (7, 8, 10) else 0
         breath = 1 if frame_idx in (7, 8, 9) else 0
-        r_hip = (round(35 + approach * 3), 52 + breath)
-        r_sh = (round(38 + approach * 4), 35 + breath)
-        r_head = (round(40 + approach * 4), 27 + breath)
+        r_hip = (round(42 + approach * 4), 44 + breath)
+        r_sh = (round(46 + approach * 4), 28 + breath)
+        r_head = (round(48 + approach * 4), 20 + breath)
 
-    # ---- 1. Injured Unarmed Raphael (behind/left of Surni when facing right) ----
-    # Tattered cape pooling behind standing/kneeling Raphael
+    # ---- 1. Injured Unarmed Raphael (standing behind Surni) ----
+    # Dark tattered cloak draping behind standing Raphael
     cape_top_x = r_sh[0] - 6
     cape_top_y = r_sh[1]
-    cape_tail_x = 17 if frame_idx == 0 else 16
     d.polygon([
         (cape_top_x, cape_top_y),
         (r_sh[0] + 2, r_sh[1] + 4),
-        (r_hip[0] - 4, 62),
-        (cape_tail_x, 62),
-        (19, 49 if frame_idx == 0 else 51),
+        (r_hip[0] - 4, 60),
+        (r_hip[0] - 15, 59),
+        (r_hip[0] - 11, 42),
     ], fill=RP["cape"])
-    d.line([(r_sh[0] - 4, r_sh[1] + 3), (20, 58)], fill=RP["cape_inner"], width=2)
+    d.line([(r_sh[0] - 4, r_sh[1] + 3), (r_hip[0] - 11, 56)], fill=RP["cape_inner"], width=2)
 
-    # Raphael legs: standing boots (f0) -> one knee (f1) -> kneeling greaves (f2..f11)
+    # Raphael standing legs & dark armored boots
     if frame_idx == 0:
-        # Standing slightly hunched matching raphael_injured_walk
-        draw_poly_limb(d, (r_hip[0] - 2, r_hip[1]), (29, 54), 4.6, RP["armor_dark"])
-        draw_poly_limb(d, (29, 54), (28, 60), 4.4, RP["armor_dark"])
-        d.rectangle([25, 58, 32, 62], fill=RP["armor_dark_hi"])
-        draw_poly_limb(d, (r_hip[0] + 2, r_hip[1]), (39, 54), 4.8, RP["armor_dark_hi"])
-        draw_poly_limb(d, (39, 54), (39, 60), 4.5, RP["armor_dark"])
-        d.rectangle([36, 58, 43, 62], fill=RP["armor_dark_hi"])
+        b_foot, f_foot = (29, 60), (39, 60)
     elif frame_idx == 1:
-        # Sinking onto one knee (back knee touching down, front knee bent)
-        draw_poly_limb(d, (r_hip[0] - 2, r_hip[1]), (28, 59), 4.5, RP["armor_dark"])
-        d.rectangle([22, 57, 30, 62], fill=RP["armor_dark_hi"])
-        draw_poly_limb(d, (r_hip[0] + 2, r_hip[1]), (42, 54), 4.6, RP["armor_dark_hi"])
-        draw_poly_limb(d, (42, 54), (41, 61), 4.4, RP["armor_dark"])
-        d.rectangle([38, 58, 45, 62], fill=RP["armor_dark_hi"])
+        b_foot, f_foot = (33, 60), (43, 60)
     else:
-        # Both knees on marble floor
-        d.rectangle([24, 57, 42, 62], fill=RP["armor_dark"])
-        d.rectangle([21, 56, 25, 62], fill=RP["armor_dark_hi"])
-        draw_poly_limb(d, r_hip, (r_hip[0] + 6, 56), 4.5, RP["armor_dark_hi"])
-        draw_poly_limb(d, (r_hip[0] + 6, 56), (r_hip[0] + 5, 62), 4.2, RP["armor_dark"])
+        b_foot, f_foot = (r_hip[0] - 4, 60), (r_hip[0] + 4, 60)
+    draw_poly_limb(d, (r_hip[0] - 2, r_hip[1]), (b_foot[0] + 1, 52), 4.6, RP["armor_dark"])
+    draw_poly_limb(d, (b_foot[0] + 1, 52), b_foot, 4.4, RP["armor_dark"])
+    d.rectangle([b_foot[0] - 3, 58, b_foot[0] + 3, 62], fill=RP["armor_dark_hi"])
+    draw_poly_limb(d, (r_hip[0] + 2, r_hip[1]), (f_foot[0], 52), 4.8, RP["armor_dark_hi"])
+    draw_poly_limb(d, (f_foot[0], 52), f_foot, 4.5, RP["armor_dark"])
+    d.rectangle([f_foot[0] - 3, 58, f_foot[0] + 3, 62], fill=RP["armor_dark_hi"])
 
-    # Raphael far arm reaching behind Surni's shoulder (visible from f3 onward)
-    if frame_idx >= 3:
-        far_arm_x = round(50 + approach * 8)
-        draw_poly_limb(d, (r_sh[0] + 4, r_sh[1] + 2), (far_arm_x, 38 + sob), 3.6, RP["armor_red_sh"])
+    # Raphael far arm reaching behind Surni's far shoulder (visible from f2 onward)
+    if frame_idx >= 2:
+        far_arm_x = round(52 + approach * 6)
+        draw_poly_limb(d, (r_sh[0] + 4, r_sh[1] + 2), (far_arm_x, 36 + sob), 3.6, RP["armor_red_sh"])
 
-    # Raphael broad maroon-gold armored torso
+    # Raphael broad red-gold armored torso & pauldrons (matching cg_ending_a_hug.png)
     draw_poly_limb(d, r_sh, r_hip, 11.5, RP["armor_red"])
     draw_poly_limb(d, (r_sh[0] + 2, r_sh[1] + 2), (r_hip[0] + 2, r_hip[1] - 2), 4.5, RP["armor_dark"])
     d.rectangle([r_hip[0] - 5, r_hip[1] - 2, r_hip[0] + 5, r_hip[1] + 1], fill=RP["gold"])
     d.rectangle([r_sh[0] - 6, r_sh[1] - 2, r_sh[0] + 6, r_sh[1] + 3], fill=RP["gold_hi"])
     d.point((r_sh[0] + 2, r_sh[1] + 6), fill=blood)
+    d.point((r_sh[0] + 1, r_sh[1] + 8), fill=blood_dark)
 
-    # Raphael unmasked bruised head leaning near Surni's shoulder
+    # Raphael unmasked wounded/bloodied head leaning over Surni's shoulder
     rhx, rhy = r_head
+    d.rectangle([r_sh[0] - 1, r_sh[1] - 2, r_sh[0] + 2, r_sh[1]], fill=RP["skin_sh"])
     d.rectangle([rhx - 4, rhy - 5, rhx + 5, rhy + 4], fill=RP["skin"])
     d.rectangle([rhx - 4, rhy - 2, rhx - 1, rhy + 4], fill=RP["skin_sh"])
     d.rectangle([rhx - 6, rhy - 8, rhx + 5, rhy - 4], fill=RP["hair"])
@@ -3057,16 +3142,24 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.line([(rhx - 3, rhy - 7), (rhx + 3, rhy - 7)], fill=RP["hair_hi"], width=1)
     d.rectangle([rhx + 3, rhy - 5, rhx + 5, rhy - 3], fill=RP["hair"])
     d.rectangle([rhx + 1, rhy - 2, rhx + 3, rhy - 1], fill=RP["outline"])
-    d.point((rhx + 2, rhy + 1), fill=blood)
-    d.point((rhx + 1, rhy + 2), fill=blood)
+    # Blood streaks on forehead, cheek & lip matching cg_ending_a_hug.png
+    d.point((rhx + 2, rhy - 4), fill=blood)
+    d.point((rhx + 2, rhy - 3), fill=blood_dark)
+    d.point((rhx + 1, rhy + 1), fill=blood)
+    d.point((rhx + 2, rhy + 2), fill=blood_dark)
+    d.point((rhx + 3, rhy + 3), fill=blood)
 
-    # ---- 2. Kneeling Weeping Putri Surni (in front/right, center s_cx = 55) ----
+    # ---- 2. Standing Weeping Putri Surni (center s_cx = 55) ----
+    # Dramatic reaction: f1-f2 tenses/turns slightly -> f3-f4 holds breath -> f5-f11 surrenders into embrace
     s_cx = 55
-    s_hip = (s_cx, 51 + sob)
-    s_sh = (s_cx + 1, 40 + sob)
-    s_head = (s_cx + 2, 33 + sob)
+    s_tense = -1 if frame_idx in (1, 2, 3) else 0
+    s_hip = (s_cx, 46 + sob)
+    s_sh = (s_cx + (1 if frame_idx >= 5 else 0), 35 + s_tense + sob)
+    s_head_ox = -1 if frame_idx in (1, 2) else 1
+    s_head_oy = 1 if frame_idx >= 5 else 0
+    s_head = (s_sh[0] + s_head_ox, s_sh[1] - 7 + s_head_oy)
 
-    # Ponytail & shawl behind Surni's neck
+    # Ponytail & pastel pink-lilac shawl behind Surni
     d.polygon([
         (s_head[0] - 3, s_head[1] - 3),
         (s_head[0] - 1, s_head[1] + 1),
@@ -3074,34 +3167,38 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
         (s_head[0] - 9, s_head[1] + 4),
     ], fill=SP["hair"])
 
-    # Batik skirt pooled cleanly on knees/marble floor
+    # Standing feet & full-length batik/songket skirt (matching surni_idle_battle height)
+    d.rectangle([s_cx - 4, 59, s_cx, 62], fill=SP["gold"])
+    d.rectangle([s_cx + 1, 59, s_cx + 5, 62], fill=SP["gold_hi"])
     d.polygon([
-        (s_hip[0] - 5, s_hip[1]),
-        (s_hip[0] + 5, s_hip[1]),
-        (s_cx + 7, 62),
-        (s_cx - 9, 62),
+        (s_hip[0] - 4, s_hip[1]),
+        (s_hip[0] + 4, s_hip[1]),
+        (s_cx + 6, 59),
+        (s_cx - 6, 59),
     ], fill=SP["batik"])
-    d.line([(s_cx - 8, 61), (s_cx + 6, 61)], fill=SP["gold"], width=1)
-    d.point((s_cx - 2, 56), fill=SP["gold_hi"])
-    d.point((s_cx + 3, 58), fill=SP["gold_hi"])
+    d.line([(s_cx - 5, 59), (s_cx + 5, 59)], fill=SP["gold"], width=1)
+    d.point((s_cx - 2, s_hip[1] + 4), fill=SP["gold_hi"])
+    d.point((s_cx + 2, s_hip[1] + 7), fill=SP["gold_hi"])
+    d.point((s_cx - 1, s_hip[1] + 10), fill=SP["gold_hi"])
 
-    # Ivory kebaya & pastel lavender shawl
-    d.rectangle([s_sh[0] - 4, s_sh[1], s_sh[0] + 4, s_hip[1]], fill=SP["kebaya"])
+    # Ivory kebaya & pastel pink shawl
+    d.rectangle([s_sh[0] - 4, s_sh[1], s_sh[0] + 4, s_hip[1] + 1], fill=SP["kebaya"])
     d.rectangle([s_sh[0] - 4, s_sh[1], s_sh[0] + 4, s_sh[1] + 3], fill=SP["shawl"])
-    d.point((s_sh[0] + 2, s_sh[1] + 4), fill=SP["gold"])
+    d.point((s_sh[0] + 2, s_sh[1] + 4), fill=SP["gold_hi"])
 
-    # Surni's petite head & face gazing forward (toward Asep) with glistening tears
+    # Surni's head & face with glistening tears
     shx, shy = s_head
     d.rectangle([shx - 1, s_sh[1] - 2, shx + 1, s_sh[1]], fill=SP["skin_sh"])
     d.rectangle([shx - 4, shy - 4, shx + 4, shy + 4], fill=SP["skin"])
     d.rectangle([shx - 4, shy - 1, shx - 2, shy + 4], fill=SP["skin_sh"])
-    d.rectangle([shx + 1, shy - 1, shx + 2, shy], fill=SP["outline"])
+    eye_x = shx - 1 if frame_idx in (1, 2) else shx + 1
+    d.rectangle([eye_x, shy - 1, eye_x + 1, shy], fill=SP["outline"])
     d.point((shx + 1, shy + 2), fill=SP["blush"])
-    # Rolling glistening tears down cheek
     tear_drop = (frame_idx % 3) if frame_idx >= 6 else (frame_idx % 2)
     d.point((shx + 2, shy + 1), fill=tear_hi)
     d.point((shx + 2, shy + 2 + min(2, tear_drop)), fill=tear)
-    # Hair bun, 2 side locks & ornate gold hairpin
+
+    # Hair cap, 2 front side locks & ornate gold hairpin
     d.rectangle([shx - 5, shy - 8, shx + 4, shy - 4], fill=SP["hair"])
     d.rectangle([shx - 5, shy - 6, shx - 3, shy + 1], fill=SP["hair"])
     d.line([(shx - 3, shy - 7), (shx + 2, shy - 7)], fill=SP["hair_hi"], width=1)
@@ -3109,44 +3206,50 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.rectangle([shx + 3, shy - 4, shx + 4, shy + 3], fill=SP["hair"])
     d.rectangle([shx - 5, shy - 7, shx - 3, shy - 6], fill=SP["gold_hi"])
 
-    # Surni's delicate arm pressed weakly near her chest (lifting slightly once embraced)
-    s_hand = (s_sh[0] + 5, s_sh[1] + (4 if frame_idx >= 4 else 5) - sob)
-    draw_poly_limb(d, (s_sh[0] + 2, s_sh[1] + 3), s_hand, 2.5, SP["kebaya_sh"])
-    d.rectangle([s_hand[0] - 1, s_hand[1] - 1, s_hand[0] + 1, s_hand[1] + 1], fill=SP["skin"])
+    # ---- 3. Raphael's Two Embracing Arms & Surni's Raised Hand (matching cg_ending_a_hug.png) ----
+    # Lower arm (left arm) wrapping around Surni's waist/ribs (visible from f3 onward)
+    if frame_idx >= 3:
+        waist_x = s_hip[0] + (1 if frame_idx == 3 else 3)
+        waist_hand = (waist_x, s_hip[1] - 2 + sob)
+        draw_poly_limb(d, (r_sh[0] + 1, r_sh[1] + 9), waist_hand, 3.4, RP["armor_red_sh"])
+        d.rectangle([waist_hand[0] - 1, waist_hand[1] - 1, waist_hand[0] + 2, waist_hand[1] + 1], fill=RP["skin_sh"])
+        d.point((waist_hand[0] - 2, waist_hand[1]), fill=RP["gold"])
 
-    # ---- 3. Raphael's Front Armored Arm (cradling ribs in f0-f1, reaching & closing embrace f2-f11) ----
+    # Upper arm (right arm) cradling ribs (f0-f1), reaching (f2), wrapping across Surni's upper chest (f3-f11)
     if frame_idx == 0:
         r_elbow = (r_sh[0] + 1, r_sh[1] + 7)
         r_hand = (r_sh[0] + 2, r_sh[1] + 11)
     elif frame_idx == 1:
         r_elbow = (r_sh[0] + 3, r_sh[1] + 7)
-        r_hand = (r_sh[0] + 5, r_sh[1] + 9)
+        r_hand = (r_sh[0] + 6, r_sh[1] + 8)
     elif frame_idx == 2:
-        r_elbow = (r_sh[0] + 5, r_sh[1] + 8)
-        r_hand = (r_sh[0] + 9, r_sh[1] + 6)
+        r_elbow = (r_sh[0] + 5, r_sh[1] + 6)
+        r_hand = (s_sh[0] - 2, s_sh[1] + 4)
     elif frame_idx == 3:
-        r_elbow = (r_sh[0] + 7, r_sh[1] + 7)
-        r_hand = (s_sh[0] - 1, s_sh[1] + 5)
+        r_elbow = (r_sh[0] + 7, r_sh[1] + 5)
+        r_hand = (s_sh[0] + 1, s_sh[1] + 3)
     elif frame_idx == 4:
-        r_elbow = (r_sh[0] + 8, r_sh[1] + 7)
-        r_hand = (s_sh[0] + 2, s_sh[1] + 5)
+        r_elbow = (r_sh[0] + 8, r_sh[1] + 5)
+        r_hand = (s_sh[0] + 3, s_sh[1] + 3)
     else:
-        r_elbow = (r_sh[0] + 8, r_sh[1] + 7 + breath)
-        r_hand = (s_sh[0] + 3, s_sh[1] + 5 + sob)
+        r_elbow = (r_sh[0] + 8, r_sh[1] + 5 + breath)
+        r_hand = (s_sh[0] + 4, s_sh[1] + 3 + sob)
 
-    draw_poly_limb(d, (r_sh[0] + 2, r_sh[1] + 3), r_elbow, 4.0, RP["armor_red_hi"])
+    draw_poly_limb(d, (r_sh[0] + 2, r_sh[1] + 2), r_elbow, 4.0, RP["armor_red_hi"])
     draw_poly_limb(d, r_elbow, r_hand, 3.6, RP["armor_red"])
-    d.rectangle([round(r_hand[0] - 1), round(r_hand[1] - 1), round(r_hand[0] + 2), round(r_hand[1] + 2)], fill=RP["skin"])
+    d.point((round((r_elbow[0] + r_hand[0]) * 0.5), round((r_elbow[1] + r_hand[1]) * 0.5) - 1), fill=RP["gold_hi"])
+    d.rectangle([round(r_hand[0] - 1), round(r_hand[1] - 1), round(r_hand[0] + 2), round(r_hand[1] + 1)], fill=RP["skin"])
 
-    # Second lower arm steadying Surni's waist when locked in embrace
-    if frame_idx >= 4:
-        waist_x = s_hip[0] + (1 if frame_idx == 4 else 2)
-        waist_hand = (waist_x, s_hip[1] - 1 + sob)
-        draw_poly_limb(d, (r_sh[0] + 2, r_sh[1] + 10), waist_hand, 3.3, RP["armor_red_sh"])
-        d.rectangle([waist_hand[0] - 1, waist_hand[1] - 1, waist_hand[0] + 1, waist_hand[1] + 1], fill=RP["skin_sh"])
+    # Surni's right hand: at chest (f0-f3), then lifted to touch/rest on Raphael's upper forearm (f4-f11) as in cg_ending_a_hug.png
+    if frame_idx < 4:
+        s_hand = (s_sh[0] + 4, s_sh[1] + 5 + sob)
+    else:
+        s_hand = (s_sh[0] + 2, s_sh[1] + 2 + sob)
+    draw_poly_limb(d, (s_sh[0] + 2, s_sh[1] + 5), s_hand, 2.5, SP["kebaya_hi"])
+    d.rectangle([s_hand[0] - 1, s_hand[1] - 1, s_hand[0] + 1, s_hand[1] + 1], fill=SP["skin"])
 
     outlined = add_outline(body, RP["outline"])
-    return add_ground_shadow(outlined, 17, 65, 61)
+    return add_ground_shadow(outlined, 21, 64, 61)
 
 
 # ------------------------------------------------------------------ Surni Rig & Sheets (64x64)
@@ -3625,6 +3728,9 @@ def build_surni_sheets():
     # 24d. surni_kneel_cry (8 frames): Pleading reach -> braking -> buckling -> kneeling -> weeping loop
     save_sheet("surni_kneel_cry", [render_surni_kneel_cry_frame(i) for i in range(8)])
 
+    # 24d2. surni_stand_cry (8 frames): Standing reach -> pulling hands to chest -> weeping loop (Ending A)
+    save_sheet("surni_stand_cry", [render_surni_stand_cry_frame(i) for i in range(8)])
+
     # 24e. Wedding gown variants for Ending D (white gold-embroidered kebaya & bridal skirt)
     wedding_idle = []
     for i in range(8):
@@ -3927,6 +4033,110 @@ def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 9 - flare, cx + 8 + flare, 61)
+
+
+def render_surni_stand_cry_frame(frame_idx: int) -> Image.Image:
+    """
+    Renders 8-frame standing reach-and-weep sequence for Putri Surni facing RIGHT (64x64)
+    for Ending A Balairung (matching standing pose in cg_ending_a_hug.png):
+    f0 urgent pleading reach -> f1 braking -> f2-f3 pulling hands back to chest ->
+    f4-f7 standing sobbing loop with glistening tears rolling down cheek.
+    """
+    if frame_idx == 0:
+        return render_surni_frame({
+            "ox": 0, "crouch": 1, "lean": 5,
+            "fl_x": 5, "bl_x": -4,
+            "fa_ang": -20, "fa_len": 9,
+            "ba_ang": -32, "reach_both": True,
+            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
+        })
+
+    if frame_idx == 1:
+        return render_surni_frame({
+            "ox": 0, "oy": 0, "crouch": 2, "lean": 3,
+            "fl_x": 4, "bl_x": -4,
+            "fa_ang": -4, "fa_len": 8,
+            "ba_ang": -15, "reach_both": True,
+            "flow": -4, "skirt_flare": 1, "skirt_lift": 0,
+        })
+
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = SURNI_PAL
+    tear = (208, 236, 255, 255)
+    tear_hi = (242, 250, 255, 255)
+
+    sob = 1 if frame_idx in (5, 6) else 0
+    head_dip = 1 if frame_idx in (4, 6) else 0
+
+    cx = 31
+    hip_y = 46 + sob
+    sh_x = cx + (1 if frame_idx == 2 else 0)
+    sh_y = hip_y - 11
+    head_x = sh_x + 1
+    head_y = sh_y - 7 + head_dip
+
+    # Flowing ponytail & shawl behind
+    d.polygon([
+        (head_x - 3, head_y - 3),
+        (head_x - 1, head_y + 1),
+        (head_x - 7, head_y + 8),
+        (head_x - 9, head_y + 4),
+    ], fill=P["hair"])
+    d.polygon([
+        (sh_x - 3, sh_y + 1),
+        (sh_x + 1, sh_y + 3),
+        (cx - 7, hip_y + 8),
+        (cx - 10, hip_y + 4),
+    ], fill=P["shawl_sh"])
+
+    # Standing feet & full-length batik skirt (same standing height as surni_idle_battle & raphael_surni_hug)
+    d.rectangle([cx - 4, 59, cx, 62], fill=P["gold"])
+    d.rectangle([cx + 1, 59, cx + 5, 62], fill=P["gold_hi"])
+    d.polygon([
+        (cx - 4, hip_y),
+        (cx + 4, hip_y),
+        (cx + 6, 59),
+        (cx - 6, 59),
+    ], fill=P["batik"])
+    d.line([(cx - 5, 59), (cx + 5, 59)], fill=P["gold"], width=1)
+    d.point((cx - 2, hip_y + 4), fill=P["gold_hi"])
+    d.point((cx + 2, hip_y + 7), fill=P["gold_hi"])
+    d.point((cx - 1, hip_y + 10), fill=P["gold_hi"])
+
+    # Ivory kebaya & pastel pink shawl
+    d.rectangle([sh_x - 4, sh_y, sh_x + 4, hip_y + 1], fill=P["kebaya"])
+    d.rectangle([sh_x - 4, sh_y, sh_x + 4, sh_y + 3], fill=P["shawl"])
+    d.point((sh_x + 2, sh_y + 4), fill=P["gold_hi"])
+
+    # Hand pulling back (f2) -> pressed to chest while sobbing (f3-f7)
+    hand = (sh_x + 6, sh_y + 6) if frame_idx == 2 else (sh_x + 4, sh_y + 4 + sob)
+    draw_poly_limb(d, (sh_x + 1, sh_y + 2), hand, 2.6, P["kebaya_hi"])
+    d.rectangle([hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1], fill=P["skin"])
+
+    # Head & glistening tears
+    d.rectangle([sh_x - 1, sh_y - 2, sh_x + 1, sh_y], fill=P["skin_sh"])
+    hx, hy = head_x, head_y
+    d.rectangle([hx - 4, hy - 4, hx + 4, hy + 4], fill=P["skin"])
+    d.rectangle([hx - 4, hy - 1, hx - 2, hy + 4], fill=P["skin_sh"])
+    d.rectangle([hx + 1, hy - 1, hx + 2, hy], fill=P["outline"])
+    d.point((hx + 1, hy + 2), fill=P["blush"])
+    if frame_idx >= 3:
+        tear_step = 0 if frame_idx == 3 else (frame_idx - 4) % 3
+        d.point((hx + 2, hy + 1), fill=tear_hi)
+        d.point((hx + 2, hy + 2 + tear_step), fill=tear)
+
+    # Hair, 2 front side locks, gold hairpin
+    d.rectangle([hx - 5, hy - 8, hx + 4, hy - 4], fill=P["hair"])
+    d.rectangle([hx - 5, hy - 6, hx - 3, hy + 1], fill=P["hair"])
+    d.line([(hx - 3, hy - 7), (hx + 2, hy - 7)], fill=P["hair_hi"], width=1)
+    d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
+    d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
+    d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, cx - 7, cx + 7, 61)
 
 
 # ------------------------------------------------------------------ NPC Rigs & Sheets (64x64)

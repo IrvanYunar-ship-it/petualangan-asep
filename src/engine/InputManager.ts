@@ -193,6 +193,7 @@ export class InputManager {
     button.addEventListener('pointerup', release);
     button.addEventListener('pointercancel', release);
     button.addEventListener('pointerleave', release);
+    button.addEventListener('lostpointercapture', release);
   }
 
   private registerDuelKey(code: string): void {

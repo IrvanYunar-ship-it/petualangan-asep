@@ -557,7 +557,14 @@ export class Game {
 
     const locked = this.transition.isActive || this.dialogue.isActive;
     const minX = 18;
-    const maxX = this.currentLocation.worldWidth - 18;
+    let maxX = this.currentLocation.worldWidth - 18;
+    if (this.currentLocation.id === 'alun_alun' && !this.flags.spokeToPenjaga) {
+      maxX = Math.min(maxX, 764);
+    } else if (this.currentLocation.id === 'taman_istana' && !this.flags.talkedToSurni) {
+      maxX = Math.min(maxX, 858);
+    } else if (this.currentLocation.id === 'koridor_istana' && !this.flags.passedKoridorGuard) {
+      maxX = Math.min(maxX, 710);
+    }
 
     this.player.update(this.input.state, dt, minX, maxX, locked);
 
@@ -600,6 +607,23 @@ export class Game {
       if (this.currentLocation.id === 'balairung' && !this.duelTriggered && this.player.x >= 325) {
         this.triggerBalairungDuel();
         return;
+      }
+
+      if (this.dialogueCooldown <= 0 && this.input.state.right) {
+        if (this.currentLocation.id === 'alun_alun' && !this.flags.spokeToPenjaga && this.player.x >= maxX - 1) {
+          const guard = this.currentLocation.npcs.find((n) => n.id === 'penjaga_gerbang');
+          if (guard) {
+            this.startNpcDialogue(guard);
+            return;
+          }
+        }
+        if (this.currentLocation.id === 'koridor_istana' && !this.flags.passedKoridorGuard && this.player.x >= maxX - 1) {
+          const guard = this.currentLocation.npcs.find((n) => n.id === 'pengawal_malam');
+          if (guard) {
+            this.startNpcDialogue(guard);
+            return;
+          }
+        }
       }
 
       this.handlePortals(nearestPortal);
@@ -652,9 +676,7 @@ export class Game {
   }
 
   private attemptPortal(portal: PortalDef): void {
-    // Soft narrative gates so key emotional beats aren't accidentally skipped
     if (portal.id === 'to_taman' && !this.flags.spokeToPenjaga) {
-      this.player.place(portal.xStart - 16, this.currentLocation.groundY, 'right');
       const guard = this.currentLocation.npcs.find((n) => n.id === 'penjaga_gerbang');
       if (guard) {
         this.startNpcDialogue(guard);
@@ -663,7 +685,6 @@ export class Game {
     }
 
     if (portal.id === 'to_koridor' && !this.flags.talkedToSurni) {
-      this.player.place(portal.xStart - 16, this.currentLocation.groundY, 'left');
       this.setMode('dialogue');
       this.dialogue.start(
         [
@@ -684,7 +705,6 @@ export class Game {
     }
 
     if (portal.id === 'to_balairung' && !this.flags.passedKoridorGuard) {
-      this.player.place(portal.xStart - 16, this.currentLocation.groundY, 'right');
       const guard = this.currentLocation.npcs.find((n) => n.id === 'pengawal_malam');
       if (guard) {
         this.startNpcDialogue(guard);
@@ -760,8 +780,8 @@ export class Game {
     this.dialogueFocusX = (this.player.x + npc.x) * 0.5;
     this.setMode('dialogue');
     this.dialogue.start(lines, () => {
-      this.dialogueFocusX = null;
       if (shouldTriggerKoridorSkirmish && !this.flags.passedKoridorGuard) {
+        this.dialogueFocusX = null;
         this.battle.startKoridorSkirmish(this.flags, this.player.x, (finalPlayerX) => {
           this.player.place(finalPlayerX, this.currentLocation.groundY, 'right');
           this.camera.snap(finalPlayerX, this.currentLocation.worldWidth);
@@ -774,12 +794,14 @@ export class Game {
       if (npc.id === 'putri_surni_taman' && this.flags.talkedToSurni && !npc.hidden) {
         this.audio.playPortalStep();
         this.transition.start(() => {
+          this.dialogueFocusX = null;
           npc.hidden = true;
           this.dialogueCooldown = 0.25;
           this.setMode('explore');
         });
         return;
       }
+      this.dialogueFocusX = null;
       this.dialogueCooldown = 0.22;
       this.setMode('explore');
     });

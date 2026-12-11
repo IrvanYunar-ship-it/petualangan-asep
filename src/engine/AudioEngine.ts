@@ -25,6 +25,13 @@ export interface BgmPlaybackInfo {
   isSynthFallback: boolean;
 }
 
+export interface BgmPlayOptions {
+  playbackRate?: number;
+  preservesPitch?: boolean;
+  fadeInMs?: number;
+  volumeScale?: number;
+}
+
 const BGM_URLS: Record<Exclude<BgmTrack, 'none'>, string> = {
   title: bgmTitle,
   alun_alun: bgmAlunAlun,
@@ -348,6 +355,8 @@ export class AudioEngine {
   private activeBgmEl: HTMLAudioElement | null = null;
   private activeBgmTargetVol = 0.36;
   private activeFadeInMs = 450;
+  private activeBgmOptions: BgmPlayOptions = {};
+  private pendingBgmOptions: BgmPlayOptions = {};
   private activeAmbientEl: HTMLAudioElement | null = null;
   private currentAmbient: AmbientTrack = 'none';
   private activeAmbientTargetVol = 0.22;
@@ -414,7 +423,8 @@ export class AudioEngine {
     }
 
     if (this.currentTrack !== 'none') {
-      this.activeBgmTargetVol = BGM_VOLUMES[this.currentTrack] * this.bgmVolumeScale;
+      const customScale = this.activeBgmOptions.volumeScale ?? 1;
+      this.activeBgmTargetVol = BGM_VOLUMES[this.currentTrack] * this.bgmVolumeScale * customScale;
     }
     if (this.activeBgmEl) {
       this.activeBgmEl.volume = this.muted ? 0 : this.activeBgmTargetVol;
@@ -544,8 +554,10 @@ export class AudioEngine {
 
     if (this.pendingBgmTrack && !this.manuallyPaused) {
       const next = this.pendingBgmTrack;
+      const nextOpts = this.pendingBgmOptions;
       this.pendingBgmTrack = null;
-      this.startBgmTrackNow(next, this.playToken);
+      this.pendingBgmOptions = {};
+      this.startBgmTrackNow(next, this.playToken, nextOpts);
     }
   }
 
@@ -586,21 +598,30 @@ export class AudioEngine {
     return this.muted;
   }
 
-  public playBgm(track: BgmTrack): void {
+  public playBgm(track: BgmTrack, options?: BgmPlayOptions): void {
     if (track === 'none') {
       this.stopBgm();
       return;
     }
 
     this.manuallyPaused = false;
+    const resolvedOptions: BgmPlayOptions = options ?? {};
 
     if (this.currentTrack === track) {
       if (this.pendingBgmTrack === track) {
+        if (options) {
+          this.pendingBgmOptions = resolvedOptions;
+        }
         return;
       }
       if (this.activeBgmEl) {
+        if (options) {
+          this.activeBgmOptions = resolvedOptions;
+          this.applyBgmPlaybackOptions(this.activeBgmEl, resolvedOptions);
+        }
+        const customScale = this.activeBgmOptions.volumeScale ?? 1;
         this.activeBgmEl.loop = this.bgmLoop;
-        this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
+        this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale * customScale;
         if (!this.muted && this.activeBgmEl.paused) {
           this.tryPlayElement(this.activeBgmEl, track, this.playToken);
           this.ensureFadeLoop();
@@ -636,21 +657,37 @@ export class AudioEngine {
       this.fadingOut.clear();
       this.fadingOut.set(oldEl, 180);
       this.pendingBgmTrack = track;
+      this.pendingBgmOptions = resolvedOptions;
       this.ensureFadeLoop();
       return;
     }
 
     this.pendingBgmTrack = null;
+    this.pendingBgmOptions = {};
     this.activeBgmEl = null;
     this.fadingOut.clear();
     this.pauseAllOtherBgmElements();
-    this.startBgmTrackNow(track, token);
+    this.startBgmTrackNow(track, token, resolvedOptions);
   }
 
-  private startBgmTrackNow(track: Exclude<BgmTrack, 'none'>, token: number): void {
+  private applyBgmPlaybackOptions(el: HTMLAudioElement, options: BgmPlayOptions): void {
+    const rate = options.playbackRate ?? 1;
+    el.playbackRate = Math.max(0.5, Math.min(2, rate));
+    if ('preservesPitch' in el) {
+      el.preservesPitch = options.preservesPitch ?? true;
+    }
+  }
+
+  private startBgmTrackNow(
+    track: Exclude<BgmTrack, 'none'>,
+    token: number,
+    options: BgmPlayOptions = {}
+  ): void {
     if (token !== this.playToken || this.currentTrack !== track) {
       return;
     }
+
+    this.activeBgmOptions = options;
 
     if (this.failedTracks.has(track)) {
       this.pauseAllOtherBgmElements();
@@ -662,6 +699,7 @@ export class AudioEngine {
     this.pauseAllOtherBgmElements(el);
     this.fadingOut.delete(el);
     el.loop = this.bgmLoop;
+    this.applyBgmPlaybackOptions(el, options);
     try {
       el.currentTime = 0;
     } catch {
@@ -670,15 +708,17 @@ export class AudioEngine {
     el.volume = 0;
     el.muted = this.muted;
 
+    const customScale = options.volumeScale ?? 1;
     this.activeBgmEl = el;
-    this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale;
+    this.activeBgmTargetVol = BGM_VOLUMES[track] * this.bgmVolumeScale * customScale;
     this.activeFadeInMs =
-      track === 'battle' ||
+      options.fadeInMs ??
+      (track === 'battle' ||
       track === 'battle_intense' ||
       track === 'battle_phase3' ||
       track === 'koridor_skirmish'
         ? 120
-        : 320;
+        : 320);
 
     this.ensureFadeLoop();
     this.tryPlayElement(el, track, token);
@@ -984,9 +1024,11 @@ export class AudioEngine {
 
       if (this.fadingOut.size === 0 && this.pendingBgmTrack !== null) {
         const next = this.pendingBgmTrack;
+        const nextOpts = this.pendingBgmOptions;
         this.pendingBgmTrack = null;
+        this.pendingBgmOptions = {};
         if (!this.backgroundPaused && !this.manuallyPaused) {
-          this.startBgmTrackNow(next, this.playToken);
+          this.startBgmTrackNow(next, this.playToken, nextOpts);
         }
       }
 

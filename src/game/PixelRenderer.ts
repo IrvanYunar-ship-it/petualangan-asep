@@ -51,6 +51,8 @@ export class PixelRenderer {
   constructor(ctx: CanvasRenderingContext2D, spriteRegistry?: SpriteRegistry) {
     this.ctx = ctx;
     this.spriteRegistry = spriteRegistry;
+    this.tintCanvas.width = 112;
+    this.tintCanvas.height = 112;
     this.ctx.imageSmoothingEnabled = false;
   }
 
@@ -1058,7 +1060,7 @@ export class PixelRenderer {
       forcedPose,
       phaseOffset
     );
-    if (this.drawSpriteFrame(unifiedAnim, x, groundY + 1, facing)) {
+    if (this.drawSpriteFrame(unifiedAnim, x, groundY, facing)) {
       return;
     }
 
@@ -1686,7 +1688,7 @@ export class PixelRenderer {
     const screenX = Math.floor(ghost.x - camX);
     const feetY = Math.floor(groundY + ghost.yOffset);
     const real = this.ctx;
-    const size = 96;
+    const size = 112;
     const off = this.tintCanvas;
     if (off.width !== size) {
       off.width = size;
@@ -2148,12 +2150,12 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Asep walking/standing along the misty path gazing toward the distant palace
-    const hillFrame = Math.floor(time * 3.6) % 4;
+    // Asep walking away (3/4 back view) along the misty path matching cg_ending_a
+    const hillFrame = Math.floor(time * 4.5) % 6;
     this.drawSpriteFrame(
-      { sheet: 'asep_gaze_castle', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
-      132,
-      198,
+      { sheet: 'asep_hill_walk', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
+      136,
+      194,
       'right'
     );
 
@@ -2959,17 +2961,15 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Unarmed Asep: stands gazing toward the distant palace during dialogue (rawP === 0),
-    // then takes a few slow steps up the path as the crawl begins before stopping to gaze.
-    const walkEndP = 0.065;
-    const isHillWalking = rawP > 0 && rawP < walkEndP;
+    // Unarmed Asep (3/4 back view matching cg_ending_a): walks away up the misty dirt path
+    // without golok/scabbard, brown waist satchel visible as the camera pans up.
+    const walkEndP = 0.14;
     const walkT = rawP <= 0 ? 0 : Math.min(1, rawP / walkEndP);
-    const hillAsepX = Math.round(132 + (148 - 132) * walkT);
-    const hillAsepY = Math.round(852 + (838 - 852) * walkT);
-    const hillSheet = isHillWalking ? 'asep_unarmed_walk_resolve' : 'asep_gaze_castle';
-    const hillFrame = isHillWalking ? Math.floor(time * 4.2) % 6 : Math.floor(time * 3.6) % 4;
+    const hillAsepX = Math.round(126 + (164 - 126) * walkT);
+    const hillAsepY = Math.round(858 + (814 - 858) * walkT);
+    const hillFrame = Math.floor(time * 4.5) % 6;
     this.drawSpriteFrame(
-      { sheet: hillSheet, frame: hillFrame, frameWidth: 64, frameHeight: 64 },
+      { sheet: 'asep_hill_walk', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
       hillAsepX,
       hillAsepY,
       'right'

@@ -595,6 +595,20 @@ export class DuelSystem {
       }
 
       case 'parry': {
+        if (a.t >= PARRY_ACTIVE) {
+          if (input.skill1 && a.skill1Cd <= 0) {
+            this.startSkill1();
+            break;
+          }
+          if (input.skill2 && a.skill2Cd <= 0) {
+            this.startSkill2();
+            break;
+          }
+          if (input.dash && a.dashCd <= 0) {
+            this.startDash(input.move);
+            break;
+          }
+        }
         if (a.t >= PARRY_TOTAL) {
           a.state = 'idle';
           a.t = 0;
@@ -623,6 +637,16 @@ export class DuelSystem {
 
       case 'dash': {
         a.x = this.clampArenaX(a.x + a.dashDir * DASH_SPEED * dt);
+        if (a.t >= DASH_TIME * 0.5) {
+          if (input.skill1 && a.skill1Cd <= 0) {
+            this.startSkill1();
+            break;
+          }
+          if (input.skill2 && a.skill2Cd <= 0) {
+            this.startSkill2();
+            break;
+          }
+        }
         if (a.t >= DASH_TIME) {
           a.state = 'idle';
           a.t = 0;
