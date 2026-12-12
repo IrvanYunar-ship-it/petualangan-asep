@@ -10,16 +10,14 @@ export interface InputElements {
   duelAttackButton?: HTMLButtonElement;
   duelParryButton?: HTMLButtonElement;
   duelDashButton?: HTMLButtonElement;
-  duelSpecialButton?: HTMLButtonElement;
-  duelSkill1Button?: HTMLButtonElement;
-  duelSkill2Button?: HTMLButtonElement;
-  duelUltButton?: HTMLButtonElement;
+  duelUltimateButton?: HTMLButtonElement;
 }
 
 export class InputManager {
   private readonly keysDown = new Set<string>();
   private readonly pointerRoles = new Map<number, 'left' | 'right' | 'action'>();
   private readonly dpadPointerIds = new Set<number>();
+  private readonly attackPointerIds = new Set<number>();
   private readonly elements: InputElements;
   private touchOverride: 'auto' | 'show' | 'hide' = 'auto';
 
@@ -29,11 +27,10 @@ export class InputManager {
     interactPressed: false,
     interactHeld: false,
     attackPressed: false,
+    attackHeld: false,
+    attackReleased: false,
     parryPressed: false,
     dashPressed: false,
-    specialPressed: false,
-    skill1Pressed: false,
-    skill2Pressed: false,
     ultPressed: false
   };
 
@@ -52,11 +49,9 @@ export class InputManager {
   public endFrame(): void {
     this._state.interactPressed = false;
     this._state.attackPressed = false;
+    this._state.attackReleased = false;
     this._state.parryPressed = false;
     this._state.dashPressed = false;
-    this._state.specialPressed = false;
-    this._state.skill1Pressed = false;
-    this._state.skill2Pressed = false;
     this._state.ultPressed = false;
   }
 
@@ -79,12 +74,25 @@ export class InputManager {
       if (!wasDown) {
         this.registerDuelKey(event.code);
       }
+      if (this.isAttackKey(event.code)) {
+        this._state.attackHeld = true;
+      }
 
       this.syncState();
     });
 
     window.addEventListener('keyup', (event: KeyboardEvent) => {
       this.keysDown.delete(event.code);
+      if (this.isAttackKey(event.code)) {
+        const stillHeld =
+          this.keysDown.has('KeyJ') ||
+          this.keysDown.has('Space') ||
+          this.attackPointerIds.size > 0;
+        this._state.attackHeld = stillHeld;
+        if (!stillHeld) {
+          this._state.attackReleased = true;
+        }
+      }
       this.syncState();
     });
   }
@@ -103,13 +111,10 @@ export class InputManager {
     }
 
     this.bindButton(this.elements.actionButton, 'action');
-    this.bindDuelButton(this.elements.duelAttackButton, 'attackPressed');
+    this.bindAttackButton(this.elements.duelAttackButton);
     this.bindDuelButton(this.elements.duelParryButton, 'parryPressed');
     this.bindDuelButton(this.elements.duelDashButton, 'dashPressed');
-    this.bindDuelButton(this.elements.duelSpecialButton, 'specialPressed');
-    this.bindDuelButton(this.elements.duelSkill1Button, 'skill1Pressed');
-    this.bindDuelButton(this.elements.duelSkill2Button, 'skill2Pressed');
-    this.bindDuelButton(this.elements.duelUltButton, 'ultPressed');
+    this.bindDuelButton(this.elements.duelUltimateButton, 'ultPressed');
   }
 
   private bindDpad(container: HTMLElement): void {
@@ -165,16 +170,41 @@ export class InputManager {
     container.addEventListener('lostpointercapture', release);
   }
 
+  private bindAttackButton(button: HTMLButtonElement | undefined): void {
+    if (!button) {
+      return;
+    }
+    button.addEventListener('pointerdown', (event: PointerEvent) => {
+      event.preventDefault();
+      this.attackPointerIds.add(event.pointerId);
+      this._state.attackPressed = true;
+      this._state.attackHeld = true;
+      button.classList.add('is-pressed');
+      if (event.pointerType === 'touch') {
+        this.vibrate(8);
+      }
+    });
+    const release = (event: PointerEvent): void => {
+      this.attackPointerIds.delete(event.pointerId);
+      button.classList.remove('is-pressed');
+      const stillHeld =
+        this.attackPointerIds.size > 0 ||
+        this.keysDown.has('KeyJ') ||
+        this.keysDown.has('Space');
+      this._state.attackHeld = stillHeld;
+      if (!stillHeld) {
+        this._state.attackReleased = true;
+      }
+    };
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('pointerleave', release);
+    button.addEventListener('lostpointercapture', release);
+  }
+
   private bindDuelButton(
     button: HTMLButtonElement | undefined,
-    flag:
-      | 'attackPressed'
-      | 'parryPressed'
-      | 'dashPressed'
-      | 'specialPressed'
-      | 'skill1Pressed'
-      | 'skill2Pressed'
-      | 'ultPressed'
+    flag: 'parryPressed' | 'dashPressed' | 'ultPressed'
   ): void {
     if (!button) {
       return;
@@ -184,7 +214,7 @@ export class InputManager {
       this._state[flag] = true;
       button.classList.add('is-pressed');
       if (event.pointerType === 'touch') {
-        this.vibrate(flag === 'specialPressed' ? 16 : 8);
+        this.vibrate(8);
       }
     });
     const release = (): void => {
@@ -204,12 +234,6 @@ export class InputManager {
     } else if (code === 'KeyL' || code === 'KeyC') {
       this._state.dashPressed = true;
     } else if (code === 'KeyU' || code === 'KeyE') {
-      this._state.specialPressed = true;
-    } else if (code === 'KeyQ') {
-      this._state.skill1Pressed = true;
-    } else if (code === 'KeyR') {
-      this._state.skill2Pressed = true;
-    } else if (code === 'KeyF') {
       this._state.ultPressed = true;
     }
   }
@@ -288,16 +312,16 @@ export class InputManager {
       this.keysDown.clear();
       this.pointerRoles.clear();
       this.dpadPointerIds.clear();
+      this.attackPointerIds.clear();
+      this._state.attackHeld = false;
+      this._state.attackReleased = false;
       this.elements.leftButton.classList.remove('is-pressed');
       this.elements.rightButton.classList.remove('is-pressed');
       this.elements.actionButton.classList.remove('is-pressed');
       this.elements.duelAttackButton?.classList.remove('is-pressed');
       this.elements.duelParryButton?.classList.remove('is-pressed');
       this.elements.duelDashButton?.classList.remove('is-pressed');
-      this.elements.duelSpecialButton?.classList.remove('is-pressed');
-      this.elements.duelSkill1Button?.classList.remove('is-pressed');
-      this.elements.duelSkill2Button?.classList.remove('is-pressed');
-      this.elements.duelUltButton?.classList.remove('is-pressed');
+      this.elements.duelUltimateButton?.classList.remove('is-pressed');
       this.syncState();
     };
 
@@ -352,6 +376,10 @@ export class InputManager {
     return code === 'KeyE' || code === 'Space' || code === 'Enter';
   }
 
+  private isAttackKey(code: string): boolean {
+    return code === 'KeyJ' || code === 'Space';
+  }
+
   private isMovementOrActionKey(code: string): boolean {
     return (
       code === 'ArrowLeft' ||
@@ -362,9 +390,6 @@ export class InputManager {
       code === 'KeyK' ||
       code === 'KeyL' ||
       code === 'KeyU' ||
-      code === 'KeyQ' ||
-      code === 'KeyR' ||
-      code === 'KeyF' ||
       code === 'KeyC' ||
       this.isInteractKey(code)
     );

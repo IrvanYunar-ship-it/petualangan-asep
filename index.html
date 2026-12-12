@@ -169,7 +169,7 @@
               <div class="duel-bar duel-bar-hp"><div id="duel-asep-hp" class="duel-bar-fill"></div></div>
               <div class="duel-bar duel-bar-resolve">
                 <div id="duel-resolve-fill" class="duel-bar-fill"></div>
-                <span id="duel-resolve-label">JURUS 0%</span>
+                <span id="duel-resolve-label">TEKAD 0%</span>
               </div>
             </div>
             <div id="duel-phase">FASE 1</div>
@@ -183,7 +183,7 @@
           </div>
           <div id="duel-banner" aria-live="polite"></div>
           <div id="duel-keyhint" aria-hidden="true">
-            A/D Gerak · J/Spasi Tebas · K/Shift Tangkis · L/C Dash · Q Kilat · R Gelombang · F Surya · U/E Jurus (100%)
+            A/D Gerak · J/Spasi Tebas (tahan: Gelombang) · K/Shift Tangkis · L/C Dash · Dash lalu Tebas: Kilat · U/E Ultimate (Tekad 100%)
           </div>
         </div>
 
@@ -351,39 +351,14 @@
         </div>
         <div class="duel-actions">
           <button
-            id="btn-duel-ult"
-            class="touch-btn duel-btn duel-btn-ult is-ready"
+            id="btn-duel-ultimate"
+            class="touch-btn duel-btn duel-btn-ultimate"
             type="button"
-            aria-label="Ultimate Tebasan Surya Pungkasan"
+            aria-label="Ultimate Tekad Penuh"
+            hidden
           >
             <span class="duel-btn-icon" aria-hidden="true">☀</span>
-            <span class="duel-btn-label">SURYA [F]</span>
-          </button>
-          <button
-            id="btn-duel-skill2"
-            class="touch-btn duel-btn duel-btn-skill2 is-ready"
-            type="button"
-            aria-label="Skill 2 Gelombang Tekad"
-          >
-            <span class="duel-btn-icon" aria-hidden="true">〰</span>
-            <span class="duel-btn-label">GELOMBANG [R]</span>
-          </button>
-          <button
-            id="btn-duel-skill1"
-            class="touch-btn duel-btn duel-btn-skill1 is-ready"
-            type="button"
-            aria-label="Skill 1 Kilat Golok"
-          >
-            <span class="duel-btn-icon" aria-hidden="true">⚡</span>
-            <span class="duel-btn-label">KILAT [Q]</span>
-          </button>
-          <button
-            id="btn-duel-special"
-            class="touch-btn duel-btn duel-btn-special is-charging"
-            type="button"
-            aria-label="Jurus Spesial"
-          >
-            JURUS 0%
+            <span class="duel-btn-label">ULTIMATE</span>
           </button>
           <button id="btn-duel-dash" class="touch-btn duel-btn duel-btn-dash" type="button" aria-label="Dash">
             <span class="duel-btn-icon" aria-hidden="true">»</span>

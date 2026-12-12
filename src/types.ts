@@ -192,11 +192,12 @@ export interface InputState {
   interactPressed: boolean;
   interactHeld: boolean;
   attackPressed: boolean;
+  /** True while the TEBAS input is physically held (keyboard or touch). */
+  attackHeld: boolean;
+  /** One-frame edge fired the moment the TEBAS input is released. */
+  attackReleased: boolean;
   parryPressed: boolean;
   dashPressed: boolean;
-  specialPressed: boolean;
-  skill1Pressed: boolean;
-  skill2Pressed: boolean;
   ultPressed: boolean;
 }
 

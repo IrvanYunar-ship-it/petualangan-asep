@@ -6,13 +6,18 @@
 export const ARENA_MIN_X = 110;
 export const ARENA_MAX_X = 590;
 
-export const ASEP_MAX_HP = 100;
-export const RAPHAEL_MAX_HP = 100;
-export const RAPHAEL_P3_MAX_HP = 75;
-export const ELITE_GUARD_MAX_HP = 55;
+export const ASEP_MAX_HP = 220;
+/** Total Raphael pool shared by Phase 1 and Phase 2. */
+export const RAPHAEL_MAX_HP = 420;
+export const RAPHAEL_P3_MAX_HP = 250;
+export const ELITE_GUARD_MAX_HP = 140;
 export const RESOLVE_MAX = 100;
-export const RAPHAEL_PHASE_BREAK_HP = 50;
-export const RAPHAEL_CRITICAL_HP = 12;
+/** Phase 1 ends when the shared pool reaches this value (420 -> 240 = 180 effective). */
+export const RAPHAEL_PHASE_BREAK_HP = 240;
+/** Phase 2 ends here (240 -> 20 = 220 effective). */
+export const RAPHAEL_CRITICAL_HP = 20;
+/** Raphael's own ultimate (Eclipse) unlocks from mid Phase 2 onwards. */
+export const RAPHAEL_ULT_UNLOCK_HP = 130;
 
 export const PARRY_ACTIVE = 0.24;
 const PARRY_TOTAL = 0.5;
@@ -28,12 +33,17 @@ const SPECIAL_DASH_END = 0.2;
 const SPECIAL_HIT_TIMES = [0.22, 0.34, 0.46, 0.58, 0.7] as const;
 const SPECIAL_FINISHER_AT = 1.02;
 
-export const SKILL1_CD = 6.0;
+/** Natural input: Dash -> immediately Tebas triggers Kilat Golok within this window. */
+const DASH_ATTACK_WINDOW = 0.35;
+/** Natural input: holding Tebas this long charges the Gelombang Tekanan Angin release. */
+const TEBAS_CHARGE_TIME = 0.38;
+
+export const SKILL1_CD = 4.0;
 export const SKILL1_TIME = 0.56;
 const SKILL1_DASH_END = 0.24;
 const SKILL1_DELAYED_AT = 0.36;
 
-export const SKILL2_CD = 8.0;
+export const SKILL2_CD = 5.0;
 export const SKILL2_TIME = 0.44;
 const SKILL2_FIRE_AT = 0.16;
 
@@ -62,11 +72,10 @@ export const COMBO: readonly ComboStep[] = [
 export interface DuelInput {
   move: number;
   attack: boolean;
+  attackHeld: boolean;
+  attackReleased: boolean;
   parry: boolean;
   dash: boolean;
-  special: boolean;
-  skill1: boolean;
-  skill2: boolean;
   ult: boolean;
 }
 
@@ -80,6 +89,7 @@ export type AsepState =
   | 'special'
   | 'skill1'
   | 'skill2'
+  | 'charge'
   | 'ult'
   | 'down';
 export type RaphaelState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
@@ -184,6 +194,10 @@ export interface AsepFighter {
   skill1Cd: number;
   skill2Cd: number;
   ultCd: number;
+  /** Seconds the TEBAS input has been held (natural Charge-Release). */
+  attackHold: number;
+  /** Remaining window (seconds) to chain a Dash into Kilat Golok. */
+  dashAttackWindow: number;
   skillStartX: number;
   skillTargetX: number;
   skillHitsDone: number;
@@ -273,6 +287,8 @@ export class DuelSystem {
       skill1Cd: 0,
       skill2Cd: 0,
       ultCd: 0,
+      attackHold: 0,
+      dashAttackWindow: 0,
       skillStartX: x,
       skillTargetX: x,
       skillHitsDone: 0,
@@ -345,6 +361,11 @@ export class DuelSystem {
     this.raphael.eclipseCd = 7.0;
     this.asep.state = 'idle';
     this.asep.invuln = 0.8;
+    // Second Wind: recover a light chunk of HP between phases.
+    this.asep.hp = Math.min(
+      ASEP_MAX_HP,
+      this.asep.hp + Math.round(ASEP_MAX_HP * 0.3)
+    );
     this.asep.resolve = Math.max(this.asep.resolve, 35);
     this.resumeAfterEvent();
   }
@@ -354,7 +375,11 @@ export class DuelSystem {
     this.projectiles = [];
     this.hazards = [];
     this.asep.x = this.clampArenaX(asepX);
-    this.asep.hp = Math.max(65, this.asep.hp);
+    // Second Wind: entering Phase 3 restores at least 65% of Asep's max HP.
+    this.asep.hp = Math.min(
+      ASEP_MAX_HP,
+      Math.max(this.asep.hp, Math.round(ASEP_MAX_HP * 0.65))
+    );
     this.asep.resolve = 45;
     this.asep.buffTimer = 0;
     this.asep.state = 'idle';
@@ -416,7 +441,7 @@ export class DuelSystem {
     const s = this.asep.state;
     return (
       !this.locked &&
-      this.asep.ultCd <= 0 &&
+      this.resolveReady &&
       (s === 'idle' || s === 'attack' || s === 'dash' || s === 'parry')
     );
   }
@@ -429,6 +454,8 @@ export class DuelSystem {
     const targetX = this.clampArenaX(r.x - dir * 28);
     const armorBreak = r.state === 'windup' || r.state === 'strike';
 
+    // The merged ULTIMATE is powered by the Tekad meter: spend it to unleash the rage art.
+    a.resolve = 0;
     a.ultCd = ULT_CD;
     a.state = 'ult';
     a.t = 0;
@@ -510,6 +537,8 @@ export class DuelSystem {
     a.ultCd = Math.max(0, a.ultCd - dt);
     a.invuln = Math.max(0, a.invuln - dt);
     a.buffTimer = Math.max(0, a.buffTimer - dt);
+    a.dashAttackWindow = Math.max(0, a.dashAttackWindow - dt);
+    a.attackHold = input.attackHeld ? a.attackHold + dt : 0;
     a.moving = false;
 
     if (
@@ -532,10 +561,10 @@ export class DuelSystem {
           const speed = ASEP_SPEED * (buffed ? 1.28 : 1) * (p3Rage ? 1.14 : 1);
           a.x = this.clampArenaX(a.x + input.move * speed * dt);
         }
-        if (input.skill1 && a.skill1Cd <= 0) {
+        if (input.attackHeld && a.attackHold >= TEBAS_CHARGE_TIME && a.skill2Cd <= 0) {
+          this.startCharge();
+        } else if (input.attack && a.dashAttackWindow > 0 && a.skill1Cd <= 0) {
           this.startSkill1();
-        } else if (input.skill2 && a.skill2Cd <= 0) {
-          this.startSkill2();
         } else if (input.dash && a.dashCd <= 0) {
           this.startDash(input.move);
         } else if (input.parry) {
@@ -551,7 +580,8 @@ export class DuelSystem {
         const activeStart = s.windup;
         const activeEnd = s.windup + s.active;
 
-        if (input.attack && a.t >= s.windup) {
+        // Holding TEBAS charges the Gelombang release instead of auto-chaining combos.
+        if (input.attack && !input.attackHeld && a.t >= s.windup) {
           a.buffered = true;
         }
 
@@ -564,12 +594,12 @@ export class DuelSystem {
         }
 
         if (a.t >= activeEnd) {
-          if (input.skill1 && a.skill1Cd <= 0) {
-            this.startSkill1();
+          if (input.attackHeld && a.attackHold >= TEBAS_CHARGE_TIME && a.skill2Cd <= 0) {
+            this.startCharge();
             break;
           }
-          if (input.skill2 && a.skill2Cd <= 0) {
-            this.startSkill2();
+          if (input.attack && a.dashAttackWindow > 0 && a.skill1Cd <= 0) {
+            this.startSkill1();
             break;
           }
           if (input.dash && a.dashCd <= 0) {
@@ -596,14 +626,6 @@ export class DuelSystem {
 
       case 'parry': {
         if (a.t >= PARRY_ACTIVE) {
-          if (input.skill1 && a.skill1Cd <= 0) {
-            this.startSkill1();
-            break;
-          }
-          if (input.skill2 && a.skill2Cd <= 0) {
-            this.startSkill2();
-            break;
-          }
           if (input.dash && a.dashCd <= 0) {
             this.startDash(input.move);
             break;
@@ -637,15 +659,9 @@ export class DuelSystem {
 
       case 'dash': {
         a.x = this.clampArenaX(a.x + a.dashDir * DASH_SPEED * dt);
-        if (a.t >= DASH_TIME * 0.5) {
-          if (input.skill1 && a.skill1Cd <= 0) {
-            this.startSkill1();
-            break;
-          }
-          if (input.skill2 && a.skill2Cd <= 0) {
-            this.startSkill2();
-            break;
-          }
+        if (input.attack && a.dashAttackWindow > 0 && a.skill1Cd <= 0) {
+          this.startSkill1();
+          break;
         }
         if (a.t >= DASH_TIME) {
           a.state = 'idle';
@@ -778,6 +794,23 @@ export class DuelSystem {
         break;
       }
 
+      case 'charge': {
+        // Charge-Release: the moment the player lets go of TEBAS, fire the wind wave.
+        if (input.attackReleased) {
+          if (a.skill2Cd <= 0) {
+            this.startSkill2();
+          } else {
+            a.state = 'idle';
+            a.t = 0;
+          }
+        } else if (!input.attackHeld) {
+          // Input lost (e.g. window blur) cancels the charge without firing.
+          a.state = 'idle';
+          a.t = 0;
+        }
+        break;
+      }
+
       case 'ult': {
         // Tebasan Surya Pungkasan: vanish blink -> 5-hit multi-angle omnislash -> Surya finisher
         if (a.t <= ULT_BLINK_END) {
@@ -824,6 +857,8 @@ export class DuelSystem {
           });
           this.damageRaphael(finisherDmg, 230, true, true, a.facing);
           this.addResolve(18);
+          a.buffTimer = TEKAD_BUFF_DURATION;
+          this.emit({ type: 'tekad_buff_start', x: a.x });
           if (!this.locked) {
             r.state = 'stagger';
             r.t = 0;
@@ -868,10 +903,21 @@ export class DuelSystem {
     a.state = 'dash';
     a.t = 0;
     a.step = 0;
+    a.dashAttackWindow = DASH_ATTACK_WINDOW;
     a.dashCd = a.buffTimer > 0 ? DASH_COOLDOWN * 0.7 : DASH_COOLDOWN;
     a.invuln = Math.max(a.invuln, DASH_TIME + 0.06);
     a.evadeCounted = false;
     this.emit({ type: 'dash', x: a.x, dir: a.dashDir });
+  }
+
+  private startCharge(): void {
+    const a = this.asep;
+    a.state = 'charge';
+    a.t = 0;
+    a.step = 0;
+    a.buffered = false;
+    a.hitDone = false;
+    a.facing = this.raphael.x >= a.x ? 1 : -1;
   }
 
   private startSkill1(): void {
@@ -1043,7 +1089,7 @@ export class DuelSystem {
         if (r.thinkTimer <= 0 && a.state !== 'down') {
           const canEclipse =
             this.mode === 'boss' &&
-            (phase3 || (phase2 && r.hp <= 28)) &&
+            (phase3 || (phase2 && r.hp <= RAPHAEL_ULT_UNLOCK_HP)) &&
             r.eclipseCd <= 0;
           if (canEclipse && Math.random() < 0.36) {
             this.startRaphaelSkill('p3_eclipse');

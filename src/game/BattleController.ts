@@ -24,6 +24,7 @@ import {
   DuelSystem,
   ELITE_GUARD_MAX_HP,
   PARRY_ACTIVE,
+  RAPHAEL_CRITICAL_HP,
   RAPHAEL_MAX_HP,
   RAPHAEL_P3_MAX_HP,
   RAPHAEL_PHASE_BREAK_HP,
@@ -73,10 +74,7 @@ export interface DuelHudElements {
   defeatPanel: HTMLElement;
   retryButton: HTMLButtonElement;
   acceptButton: HTMLButtonElement;
-  specialButton: HTMLButtonElement;
   parryButton: HTMLButtonElement;
-  skill1Button: HTMLButtonElement;
-  skill2Button: HTMLButtonElement;
   ultButton: HTMLButtonElement;
 }
 
@@ -125,7 +123,6 @@ type BattlePhase =
   | 'intro_dialogue'
   | 'fight_banner'
   | 'fight'
-  | 'cutin_special'
   | 'cutin_ult'
   | 'cutin_helm'
   | 'unmask_act'
@@ -397,7 +394,7 @@ export class BattleController {
   private crawlSpeedUpPointer = false;
 
   // Presses that arrive during hit-stop or mid-animation are kept for 150ms so inputs never feel dropped.
-  private readonly buffered = { attack: 0, parry: 0, dash: 0, special: 0, skill1: 0, skill2: 0, ult: 0 };
+  private readonly buffered = { attack: 0, parry: 0, dash: 0, ult: 0 };
 
   private lastAsepHp = -1;
   private lastRaphaelHp = -1;
@@ -405,9 +402,8 @@ export class BattleController {
   private lastResolveReady = false;
   private lastPhaseLabel = '';
   private lastParryAlert = false;
-  private lastSkill1Sec = -1;
-  private lastSkill2Sec = -1;
-  private lastUltSec = -1;
+  private qteTouchOnly = false;
+  private chargeSparkAccum = 0;
   private skillVfxAccum = 0;
 
   private asepActor!: CutsceneActor;
@@ -1129,15 +1125,6 @@ export class BattleController {
         break;
       }
 
-      case 'cutin_special': {
-        this.phaseTimer += dt;
-        if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
-          this.hideCutIn();
-          this.executeSpecial();
-        }
-        break;
-      }
-
       case 'cutin_ult': {
         this.phaseTimer += dt;
         if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
@@ -1462,15 +1449,6 @@ export class BattleController {
     if (input.dashPressed) {
       this.buffered.dash = INPUT_BUFFER_WINDOW;
     }
-    if (input.specialPressed) {
-      this.buffered.special = INPUT_BUFFER_WINDOW;
-    }
-    if (input.skill1Pressed) {
-      this.buffered.skill1 = INPUT_BUFFER_WINDOW;
-    }
-    if (input.skill2Pressed) {
-      this.buffered.skill2 = INPUT_BUFFER_WINDOW;
-    }
     if (input.ultPressed) {
       this.buffered.ult = INPUT_BUFFER_WINDOW;
     }
@@ -1480,9 +1458,6 @@ export class BattleController {
     this.buffered.attack = Math.max(0, this.buffered.attack - dt);
     this.buffered.parry = Math.max(0, this.buffered.parry - dt);
     this.buffered.dash = Math.max(0, this.buffered.dash - dt);
-    this.buffered.special = Math.max(0, this.buffered.special - dt);
-    this.buffered.skill1 = Math.max(0, this.buffered.skill1 - dt);
-    this.buffered.skill2 = Math.max(0, this.buffered.skill2 - dt);
     this.buffered.ult = Math.max(0, this.buffered.ult - dt);
   }
 
@@ -1490,10 +1465,8 @@ export class BattleController {
     this.buffered.attack = 0;
     this.buffered.parry = 0;
     this.buffered.dash = 0;
-    this.buffered.special = 0;
-    this.buffered.skill1 = 0;
-    this.buffered.skill2 = 0;
     this.buffered.ult = 0;
+    this.chargeSparkAccum = 0;
   }
 
   // ------------------------------------------------------------------ duel flow
@@ -1880,6 +1853,7 @@ export class BattleController {
   private beginPhaseTwo(): void {
     this.checkpointPhase = 2;
     this.duel.beginPhase2();
+    this.pushText(this.duel.asep.x, 150, 'SECOND WIND!', '#7be0a0', 10);
     this.raphaelActor.pose = 'unmasked';
     this.neutralizeAnim();
     this.clearBuffered();
@@ -1897,6 +1871,7 @@ export class BattleController {
 
   private beginPhaseThree(): void {
     this.duel.beginPhase3(this.asepActor.x, this.raphaelActor.x);
+    this.pushText(this.duel.asep.x, 150, 'SECOND WIND!', '#7be0a0', 10);
     this.raphaelActor.pose = 'unmasked';
     this.neutralizeAnim();
     this.clearBuffered();
@@ -1924,11 +1899,10 @@ export class BattleController {
     const duelInput: DuelInput = {
       move: (input.right ? 1 : 0) - (input.left ? 1 : 0),
       attack: this.buffered.attack > 0,
+      attackHeld: input.attackHeld,
+      attackReleased: input.attackReleased,
       parry: this.buffered.parry > 0,
       dash: this.buffered.dash > 0,
-      special: this.buffered.special > 0,
-      skill1: this.buffered.skill1 > 0,
-      skill2: this.buffered.skill2 > 0,
       ult: this.buffered.ult > 0
     };
 
@@ -1938,35 +1912,11 @@ export class BattleController {
         this.startUltCutIn();
         return;
       }
-      if (this.duel.asep.ultCd > 0 && input.ultPressed) {
+      if (input.ultPressed) {
         this.buffered.ult = 0;
         this.audio.playUiClick();
-        this.pushText(this.duel.asep.x, 158, `SURYA ${Math.ceil(this.duel.asep.ultCd)}s`, '#ffd875', 8);
-      }
-    }
-
-    if (input.skill1Pressed && this.duel.asep.skill1Cd > 0) {
-      this.buffered.skill1 = 0;
-      this.audio.playUiClick();
-      this.pushText(this.duel.asep.x, 158, `KILAT ${Math.ceil(this.duel.asep.skill1Cd)}s`, '#7ec4ff', 8);
-    }
-    if (input.skill2Pressed && this.duel.asep.skill2Cd > 0) {
-      this.buffered.skill2 = 0;
-      this.audio.playUiClick();
-      this.pushText(this.duel.asep.x, 158, `GELOMBANG ${Math.ceil(this.duel.asep.skill2Cd)}s`, '#7ec4ff', 8);
-    }
-
-    if (duelInput.special) {
-      if (this.duel.canSpecial()) {
-        this.buffered.special = 0;
-        this.startSpecialCutIn();
-        return;
-      }
-      if (!this.duel.resolveReady && input.specialPressed) {
-        this.buffered.special = 0;
-        this.audio.playUiClick();
         const pct = Math.round((this.duel.asep.resolve / RESOLVE_MAX) * 100);
-        this.pushText(this.duel.asep.x, 158, `JURUS ${pct}%`, '#ffd875', 8);
+        this.pushText(this.duel.asep.x, 158, `TEKAD ${pct}%`, '#ffd875', 8);
       }
     }
 
@@ -1986,12 +1936,6 @@ export class BattleController {
     }
     if (this.duel.asep.state === 'dash' && prevState !== 'dash') {
       this.buffered.dash = 0;
-    }
-    if (this.duel.asep.state === 'skill1' && prevState !== 'skill1') {
-      this.buffered.skill1 = 0;
-    }
-    if (this.duel.asep.state === 'skill2' && prevState !== 'skill2') {
-      this.buffered.skill2 = 0;
     }
 
     // Phase 3 semi-scripted 1 HP survival heartbeat & crimson vignette
@@ -2100,43 +2044,6 @@ export class BattleController {
         );
       });
     }
-  }
-
-  private startSpecialCutIn(): void {
-    this.phase = 'cutin_special';
-    this.phaseTimer = 0;
-    this.setHudVisible(false);
-    const isPhase3 = this.duel.phase === 3;
-    const isSkirmish = this.duelMode === 'skirmish';
-    this.vfx.speedlinesAlpha = 0.8;
-    this.vfx.flashAlpha = 0.7;
-    this.vfx.flashColor = isPhase3 ? '#ff8a94' : '#fff3c4';
-    this.audio.playCutInDrop();
-    this.audio.playQteSuccess();
-    this.audio.playSwordClash();
-    this.showCutIn({
-      cg: 'cutin_tekad',
-      title: isPhase3 ? 'DENDAM DUKA' : 'AMARAH PENGAWAL',
-      shout: isSkirmish
-        ? 'MINGGIR DARI JALANKU!!'
-        : isPhase3
-          ? 'INI UNTUK SURNI, RAPHAEL!!'
-          : 'LEPASKAN SURNI, RAPHAEL!!',
-      side: 'left',
-      theme: isPhase3 ? 'crimson' : 'azure'
-    });
-  }
-
-  private executeSpecial(): void {
-    this.duel.performSpecial();
-    this.phase = 'fight';
-    this.setHudVisible(true);
-    this.vfx.speedlinesAlpha = 0.45;
-    this.vfx.spotlightAlpha = 0.52;
-    this.vfx.spotlightX = this.duel.raphael.x;
-    this.camera.pulseZoom(1.1, 1.15);
-    this.syncActors();
-    this.updateHud();
   }
 
   private startUltCutIn(): void {
@@ -2745,7 +2652,19 @@ export class BattleController {
         ac.anim = { sheet: 'asep_skill_wave', frame, frameWidth: 64, frameHeight: 64 };
         ac.shiftX = frame >= 2 && frame <= 4 ? 4 : 0;
         ac.flash = frame === 2 || frame === 3 ? 0.28 : 0;
-        ac.flashColor = '#7ec4ff';
+        ac.flashColor = '#ffe9a8';
+        break;
+      }
+      case 'charge': {
+        ac.anim = { sheet: 'asep_skill_wave', frame: 0, frameWidth: 64, frameHeight: 64 };
+        ac.glint = {
+          color: '#ffe9a8',
+          intensity: 0.55 + 0.35 * Math.abs(Math.sin(t * 18)),
+          offsetX: 16,
+          offsetY: -28
+        };
+        ac.flash = 0.1 + 0.08 * Math.abs(Math.sin(t * 24));
+        ac.flashColor = '#ffe9a8';
         break;
       }
       case 'ult': {
@@ -3097,7 +3016,7 @@ export class BattleController {
       this.skillVfxAccum = 0;
       for (const proj of this.duel.projectiles) {
         if (proj.kind === 'asep_wave') {
-          this.spawnArcSlash(proj.x, proj.y + dy, 16, 22, -1.25, 1.25, '#52d6ff', '#fff7d6', 6, proj.dir, 0.09);
+          this.spawnArcSlash(proj.x, proj.y + dy, 16, 22, -1.25, 1.25, '#fff3c4', '#ffd875', 6, proj.dir, 0.09);
           this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ffd875', 2);
         } else {
           this.spawnArcSlash(proj.x, proj.y + dy, 16, 20, -1.25, 1.25, '#b81024', '#ffd6db', 6.5, proj.dir, 0.09);
@@ -3117,6 +3036,19 @@ export class BattleController {
           }
         }
       }
+    }
+
+    // Charge-Release glint: grind the golok against the marble floor, kicking up sparks.
+    if (a.state === 'charge') {
+      this.chargeSparkAccum += dt;
+      if (this.chargeSparkAccum >= 0.06) {
+        this.chargeSparkAccum = 0;
+        const d = a.facing >= 0 ? 1 : -1;
+        this.spawnSparks(a.x + d * 10, 220 + dy, '#ffe9a8', 2);
+        this.spawnDust(a.x + d * 6, 222 + dy, -d, 1, '#efe6c8');
+      }
+    } else {
+      this.chargeSparkAccum = 0;
     }
 
     // Ground skid dust when fighters slide from heavy knockback or braking dash
@@ -3331,7 +3263,6 @@ export class BattleController {
       this.phase === 'fight_banner' ||
       this.phase === 'phase2_banner' ||
       this.phase === 'phase3_banner' ||
-      this.phase === 'cutin_special' ||
       this.phase === 'cutin_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'defeat_panel' ||
@@ -3592,7 +3523,7 @@ export class BattleController {
 
       case 'resolve_ready':
         this.audio.playQteSuccess();
-        this.popBanner('JURUS SIAP! [U]', 'gold');
+        this.popBanner('ULTIMATE SIAP! [U/E]', 'gold');
         break;
 
       case 'skill1_dash': {
@@ -3622,8 +3553,8 @@ export class BattleController {
 
       case 'skill2_wave': {
         this.audio.playSlash(3);
-        this.spawnArcSlash(fx.x, 194 + dy, 34, 26, -1.2, 1.0, '#52d6ff', '#fff7d6', 7, fx.dir, 0.22);
-        this.spawnDust(fx.x - fx.dir * 12, 220 + dy, -fx.dir, 6, '#cfd8ff');
+        this.spawnArcSlash(fx.x, 194 + dy, 34, 26, -1.2, 1.0, '#fff3c4', '#ffd875', 7, fx.dir, 0.22);
+        this.spawnDust(fx.x - fx.dir * 12, 220 + dy, -fx.dir, 6, '#efe6c8');
         this.camera.kick(fx.dir * 3, 0);
         break;
       }
@@ -3755,10 +3686,8 @@ export class BattleController {
   }
 
   private syncQteTouchButtons(qteOnly: boolean): void {
-    this.els.duel.specialButton.hidden = qteOnly;
-    this.els.duel.skill1Button.hidden = qteOnly;
-    this.els.duel.skill2Button.hidden = qteOnly;
-    this.els.duel.ultButton.hidden = qteOnly;
+    this.qteTouchOnly = qteOnly;
+    this.els.duel.ultButton.hidden = qteOnly || !this.duel.resolveReady;
   }
 
   private invalidateHudCache(): void {
@@ -3768,9 +3697,6 @@ export class BattleController {
     this.lastResolveReady = false;
     this.lastPhaseLabel = '';
     this.lastParryAlert = false;
-    this.lastSkill1Sec = -1;
-    this.lastSkill2Sec = -1;
-    this.lastUltSec = -1;
   }
 
   private updateHud(): void {
@@ -3785,13 +3711,19 @@ export class BattleController {
       hud.asepHpFill.classList.toggle('is-low', asepHp <= 30);
     }
 
-    const raphMax =
-      this.duelMode === 'skirmish'
-        ? ELITE_GUARD_MAX_HP
-        : this.duel.phase === 3
-          ? RAPHAEL_P3_MAX_HP
-          : RAPHAEL_MAX_HP;
-    const raphaelHp = Math.round((r.hp / raphMax) * 100);
+    let raphaelHp: number;
+    if (this.duelMode === 'skirmish') {
+      raphaelHp = (r.hp / ELITE_GUARD_MAX_HP) * 100;
+    } else if (this.duel.phase === 1) {
+      raphaelHp =
+        ((r.hp - RAPHAEL_PHASE_BREAK_HP) / (RAPHAEL_MAX_HP - RAPHAEL_PHASE_BREAK_HP)) * 100;
+    } else if (this.duel.phase === 2) {
+      raphaelHp =
+        ((r.hp - RAPHAEL_CRITICAL_HP) / (RAPHAEL_PHASE_BREAK_HP - RAPHAEL_CRITICAL_HP)) * 100;
+    } else {
+      raphaelHp = (r.hp / RAPHAEL_P3_MAX_HP) * 100;
+    }
+    raphaelHp = Math.max(0, Math.min(100, Math.round(raphaelHp)));
     if (raphaelHp !== this.lastRaphaelHp) {
       this.lastRaphaelHp = raphaelHp;
       hud.raphaelHpFill.style.width = `${raphaelHp}%`;
@@ -3803,13 +3735,12 @@ export class BattleController {
       this.lastResolve = resolve;
       this.lastResolveReady = ready;
       hud.resolveFill.style.width = `${resolve}%`;
-      hud.resolveLabel.textContent = ready ? 'JURUS SIAP! [U/E]' : `JURUS ${resolve}%`;
+      hud.resolveLabel.textContent = ready ? 'ULTIMATE SIAP! [U/E]' : `TEKAD ${resolve}%`;
       hud.resolveLabel.classList.toggle('is-ready', ready);
       hud.resolveFill.classList.toggle('is-ready', ready);
-      hud.specialButton.textContent = ready ? 'JURUS!' : `JURUS ${resolve}%`;
-      hud.specialButton.classList.toggle('is-ready', ready);
-      hud.specialButton.classList.toggle('is-charging', !ready);
     }
+    hud.ultButton.hidden = this.qteTouchOnly || !ready;
+    hud.ultButton.classList.toggle('is-ready', ready);
 
     const buffSec = a.buffTimer > 0 ? Math.ceil(a.buffTimer) : 0;
     const buffLabel = a.buffTimer > 9000 ? '∞' : `${buffSec}s`;
@@ -3836,39 +3767,6 @@ export class BattleController {
         'is-telegraph-crimson',
         parryAlert && this.duelMode === 'boss' && this.duel.phase >= 2
       );
-    }
-
-    const s1Sec = a.skill1Cd > 0 ? Math.ceil(a.skill1Cd) : 0;
-    if (s1Sec !== this.lastSkill1Sec) {
-      this.lastSkill1Sec = s1Sec;
-      hud.skill1Button.classList.toggle('is-cooldown', s1Sec > 0);
-      hud.skill1Button.classList.toggle('is-ready', s1Sec === 0);
-      const labelEl = hud.skill1Button.querySelector('.duel-btn-label');
-      if (labelEl) {
-        labelEl.textContent = s1Sec > 0 ? `${s1Sec}s` : 'KILAT [Q]';
-      }
-    }
-
-    const s2Sec = a.skill2Cd > 0 ? Math.ceil(a.skill2Cd) : 0;
-    if (s2Sec !== this.lastSkill2Sec) {
-      this.lastSkill2Sec = s2Sec;
-      hud.skill2Button.classList.toggle('is-cooldown', s2Sec > 0);
-      hud.skill2Button.classList.toggle('is-ready', s2Sec === 0);
-      const labelEl = hud.skill2Button.querySelector('.duel-btn-label');
-      if (labelEl) {
-        labelEl.textContent = s2Sec > 0 ? `${s2Sec}s` : 'GELOMBANG [R]';
-      }
-    }
-
-    const ultSec = a.ultCd > 0 ? Math.ceil(a.ultCd) : 0;
-    if (ultSec !== this.lastUltSec) {
-      this.lastUltSec = ultSec;
-      hud.ultButton.classList.toggle('is-cooldown', ultSec > 0);
-      hud.ultButton.classList.toggle('is-ready', ultSec === 0);
-      const labelEl = hud.ultButton.querySelector('.duel-btn-label');
-      if (labelEl) {
-        labelEl.textContent = ultSec > 0 ? `${ultSec}s` : 'SURYA [F]';
-      }
     }
   }
 
@@ -7072,7 +6970,6 @@ export class BattleController {
       this.phase === 'approach' ||
       this.phase === 'draw_sword' ||
       this.phase === 'intro_dialogue' ||
-      this.phase === 'cutin_special' ||
       this.phase === 'cutin_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'unmask_act' ||

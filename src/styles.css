@@ -1200,6 +1200,10 @@ img {
   display: none;
 }
 
+#duel-hud[data-phase='qte'] #btn-duel-ultimate {
+  display: none;
+}
+
 @keyframes hud-pulse {
   from {
     filter: brightness(1);
@@ -3660,10 +3664,7 @@ img {
 #btn-duel-attack,
 #btn-duel-parry,
 #btn-duel-dash,
-#btn-duel-special,
-#btn-duel-skill1,
-#btn-duel-skill2,
-#btn-duel-ult {
+#btn-duel-ultimate {
   position: absolute;
 }
 
@@ -3682,24 +3683,14 @@ img {
   bottom: clamp(86px, 12.6vw, 102px);
 }
 
-#btn-duel-special {
-  right: clamp(72px, 10.6vw, 88px);
-  bottom: clamp(74px, 10.8vw, 90px);
-}
-
-#btn-duel-skill1 {
-  right: clamp(148px, 20.5vw, 176px);
-  bottom: clamp(8px, 1.2vw, 14px);
-}
-
-#btn-duel-skill2 {
-  right: clamp(142px, 19.6vw, 168px);
-  bottom: clamp(72px, 10.4vw, 88px);
-}
-
-#btn-duel-ult {
-  right: clamp(72px, 10.6vw, 88px);
+#btn-duel-ultimate {
+  right: clamp(66px, 9.8vw, 82px);
   bottom: clamp(138px, 19vw, 164px);
+  z-index: 2;
+}
+
+#btn-duel-ultimate[hidden] {
+  display: none;
 }
 
 #app.is-duel-active .touch-action {
@@ -3770,69 +3761,26 @@ img {
   color: #edf2ff;
 }
 
-.duel-btn-special {
-  width: clamp(58px, 9vw, 70px);
-  height: clamp(58px, 9vw, 70px);
-  border-color: #ffd86b;
-  background: rgba(145, 98, 22, 0.88);
-  color: #fff8dc;
-  text-align: center;
-  line-height: 1.08;
+.duel-btn-ultimate {
+  width: clamp(74px, 11.4vw, 92px);
+  height: clamp(74px, 11.4vw, 92px);
+  border-width: 2px;
+  border-color: #fff3b0;
+  background: radial-gradient(circle at 35% 30%, rgba(235, 164, 34, 0.98), rgba(120, 64, 10, 0.97));
+  color: #fffdf0;
+  box-shadow: 0 0 0 3px rgba(255, 216, 107, 0.32), 0 0 24px rgba(255, 214, 102, 0.85);
+  animation: hud-pulse 0.55s ease-in-out infinite alternate;
 }
 
-.duel-btn-skill1,
-.duel-btn-skill2 {
-  width: clamp(50px, 7.6vw, 58px);
-  height: clamp(50px, 7.6vw, 58px);
-  border-color: #62c4ff;
-  background: radial-gradient(circle at 35% 30%, rgba(28, 74, 122, 0.92), rgba(14, 34, 66, 0.94));
-  color: #eaf6ff;
-}
-
-.duel-btn-ult {
-  width: clamp(54px, 8.2vw, 64px);
-  height: clamp(54px, 8.2vw, 64px);
-  border-color: #ffe078;
-  background: radial-gradient(circle at 35% 30%, rgba(168, 114, 24, 0.94), rgba(88, 48, 12, 0.95));
-  color: #fff7dc;
-  box-shadow: 0 0 14px rgba(255, 214, 102, 0.42);
-}
-
-.duel-btn-skill1.is-ready,
-.duel-btn-skill2.is-ready {
-  box-shadow: 0 0 12px rgba(82, 214, 255, 0.36);
-}
-
-.duel-btn-ult.is-ready {
-  box-shadow: 0 0 16px rgba(255, 216, 107, 0.58);
+.duel-btn-ultimate .duel-btn-label {
+  font-size: clamp(8.5px, 1.2vw, 11px);
+  letter-spacing: 0.08em;
 }
 
 .duel-btn.is-cooldown {
   opacity: 0.56;
   filter: grayscale(0.45);
   box-shadow: none;
-}
-
-.duel-btn-special::before {
-  content: '✦';
-  font-size: clamp(11px, 1.5vw, 13px);
-  line-height: 1;
-}
-
-.duel-btn-special.is-charging {
-  opacity: 0.56;
-  border-color: rgba(229, 184, 105, 0.36);
-  background: rgba(24, 19, 34, 0.8);
-  color: rgba(245, 238, 220, 0.78);
-}
-
-.duel-btn-special.is-ready {
-  opacity: 1;
-  border-color: #fff3b0;
-  background: radial-gradient(circle at 35% 30%, rgba(235, 164, 34, 0.98), rgba(164, 96, 16, 0.96));
-  color: #fffdf0;
-  box-shadow: 0 0 0 3px rgba(255, 216, 107, 0.35), 0 0 22px rgba(255, 214, 102, 0.92);
-  animation: hud-pulse 0.55s ease-in-out infinite alternate;
 }
 
 .touch-dpad {
@@ -4539,23 +4487,8 @@ img {
     bottom: 76px;
   }
 
-  #btn-duel-special {
-    right: 64px;
-    bottom: 66px;
-  }
-
-  #btn-duel-skill1 {
-    right: 142px;
-    bottom: 6px;
-  }
-
-  #btn-duel-skill2 {
-    right: 130px;
-    bottom: 64px;
-  }
-
-  #btn-duel-ult {
-    right: 66px;
+  #btn-duel-ultimate {
+    right: 54px;
     bottom: 122px;
   }
 
@@ -4580,8 +4513,8 @@ img {
     height: 46px;
   }
 
-  .duel-btn-special {
-    width: 50px;
-    height: 50px;
+  .duel-btn-ultimate {
+    width: 68px;
+    height: 68px;
   }
 }
