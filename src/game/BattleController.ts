@@ -137,10 +137,12 @@ type BattlePhase =
   | 'defeat_wait'
   | 'defeat_panel'
   | 'defeat_dialogue'
+  | 'ending_a_drop_golok'
   | 'ending_a_balairung'
   | 'ending_a_depart'
   | 'ending_a_cg'
   | 'ending_a_hill_dialogue'
+  | 'ending_a_storm_beat'
   | 'ending_a_cinematic_crawl'
   | 'ending_b_clash_dialogue'
   | 'ending_b_strike'
@@ -212,6 +214,8 @@ const UNMASK_ACT_TIME = 1.45;
 const CLIMAX_CHARGE_TIME = 1.35;
 const CLIMAX_TOTAL_TIME = 3.4;
 const DEFEAT_WAIT_TIME = 1.6;
+const ENDING_A_DROP_GOLOK_TIME = 1.15;
+const ENDING_A_STORM_BEAT_TIME = 2.2;
 const ENDING_A_DEPART_TIME = 12.2;
 const ENDING_B_STRIKE_TIME = 2.45;
 const ENDING_B_COLLAPSE_TIME = 1.35;
@@ -370,6 +374,7 @@ export class BattleController {
   private departRaphaelSwordDropped = false;
   private departFootstepTimer = 0;
   private endingAFromDefeat = false;
+  private endingADropGolokDropped = false;
   private endingBFromAsepX = FINAL_ASEP_X;
   private endingBFromSurniX = SURNI_CLIMAX_X;
   private endingBGolokDropped = false;
@@ -578,10 +583,12 @@ export class BattleController {
       return 'koridor_skirmish';
     }
     if (
+      this.phase === 'ending_a_drop_golok' ||
       this.phase === 'ending_a_balairung' ||
       this.phase === 'ending_a_depart' ||
       this.phase === 'ending_a_cg' ||
       this.phase === 'ending_a_hill_dialogue' ||
+      this.phase === 'ending_a_storm_beat' ||
       this.phase === 'ending_a_cinematic_crawl'
     ) {
       return 'ending_a';
@@ -659,6 +666,7 @@ export class BattleController {
     this.bannerTimer = 0;
     this.cgShown = false;
     this.endingAFromDefeat = false;
+    this.endingADropGolokDropped = false;
     this.endingBStrikeImpacted = false;
     this.departZoomTriggered = false;
     this.departTransitionStarted = false;
@@ -1186,8 +1194,18 @@ export class BattleController {
         break;
       }
 
+      case 'ending_a_drop_golok': {
+        this.updateEndingADropGolok(cutsceneDt);
+        break;
+      }
+
       case 'ending_a_depart': {
         this.updateEndingADepart(cutsceneDt);
+        break;
+      }
+
+      case 'ending_a_storm_beat': {
+        this.updateEndingAStormBeat(cutsceneDt);
         break;
       }
 
@@ -4177,7 +4195,15 @@ export class BattleController {
   private finishCg(): void {
     if (this.phase === 'ending_a_cg') {
       let choseStorm = false;
-      this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+      // Let the ending_a CG mist-fade away so the live misty hill scene is revealed underneath
+      // for the final dialogue and branching choice.
+      this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+      this.els.cg.overlay.classList.add('is-fading-out');
+      this.cgFadeOutTimer = 1.1;
+      this.cgShown = false;
+      this.vfx.customScene = 'ending_a_hill';
+      this.vfx.endingAPanProgress = 0;
+      this.vfx.actorOverrides = [];
       this.phase = 'ending_a_hill_dialogue';
       this.dialogue.start(
         getEndingAHillLines(this.flags, () => {
@@ -4185,7 +4211,7 @@ export class BattleController {
         }),
         () => {
           if (choseStorm) {
-            this.startEndingD();
+            this.startEndingAStormBeat();
           } else {
             this.startEndingACinematicCrawl();
           }
@@ -4197,6 +4223,49 @@ export class BattleController {
       this.els.cg.overlay.classList.add('is-dialogue-backdrop');
       this.phase = 'ending_c_dawn_dialogue';
       this.dialogue.start(getEndingCDawnLines(), () => this.startEndingCCinematicCrawl());
+    }
+  }
+
+  private startEndingAStormBeat(): void {
+    this.phase = 'ending_a_storm_beat';
+    this.phaseTimer = 0;
+    this.vfx.customScene = 'ending_a_hill';
+    this.vfx.actorOverrides = [];
+    this.vfx.spotlightAlpha = 0.5;
+    this.vfx.spotlightX = 240;
+    this.vfx.speedlinesAlpha = 0.7;
+    this.vfx.flashColor = '#0a0410';
+    this.vfx.flashAlpha = 0.85;
+    this.audio.playCutInDrop();
+    this.audio.playHelmetClang();
+    this.audio.playSwordClash();
+    this.camera.shake(5.5, 0.45);
+    this.showCutIn({
+      cg: 'cutin_tekad',
+      title: 'TEKAD GELAP',
+      shout: 'AKU AKAN MEREBUTNYA KEMBALI!',
+      side: 'left',
+      theme: 'crimson'
+    });
+  }
+
+  private updateEndingAStormBeat(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    if (t < 0.18) {
+      this.vfx.flashAlpha = 0.85 * (1 - t / 0.18);
+    } else if (this.vfx.flashAlpha > 0) {
+      this.vfx.flashAlpha = Math.max(0, this.vfx.flashAlpha - dt * 3.2);
+    }
+    const fade = Math.max(0, 1 - t / ENDING_A_STORM_BEAT_TIME);
+    this.vfx.speedlinesAlpha = 0.7 * fade;
+    this.vfx.spotlightAlpha = 0.5 * fade;
+    if (t >= ENDING_A_STORM_BEAT_TIME) {
+      this.hideCutIn();
+      this.vfx.speedlinesAlpha = 0;
+      this.vfx.spotlightAlpha = 0;
+      this.vfx.flashAlpha = 0;
+      this.startEndingD();
     }
   }
 
@@ -4296,17 +4365,76 @@ export class BattleController {
     this.setHudVisible(false);
     this.vfx.speedlinesAlpha = 0;
     this.audio.playBgm('ending_a');
-    if (!this.endingAFromDefeat && !this.vfx.props.some((p) => p.kind === 'asep_golok')) {
-      this.audio.playHelmetClang();
-      this.spawnProp('asep_golok', this.asepActor.x + 12, 206, 18, -60, 7);
-    }
     this.asepActor.lean = 0;
     this.asepActor.yOffset = 0;
     this.asepActor.scaleX = 1;
     this.asepActor.scaleY = 1;
+    this.asepActor.facing = 'right';
+
     if (!this.endingAFromDefeat) {
-      this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+      // Live surrender beat: lower the guard, let the golok slip out of his hand, then bow heavily.
+      this.endingADropGolokDropped = false;
+      this.vfx.active = true;
+      this.vfx.customScene = 'none';
+      this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+      this.asepActor.anim = { sheet: 'asep_drop_golok', frame: 0, frameWidth: 64, frameHeight: 64 };
+      this.phase = 'ending_a_drop_golok';
+      this.phaseTimer = 0;
+      return;
     }
+
+    this.beginEndingABalairungDialogue();
+  }
+
+  private updateEndingADropGolok(dt: number): void {
+    this.phaseTimer += dt;
+    const p = Math.min(1, this.phaseTimer / ENDING_A_DROP_GOLOK_TIME);
+    const frame = Math.min(7, Math.floor(p * 8));
+
+    this.asepActor.facing = 'right';
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim = {
+      sheet: 'asep_drop_golok',
+      frame,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.scaleX = 1;
+    this.raphaelActor.scaleY = 1;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.alert = false;
+    this.raphaelActor.glint = undefined;
+    this.raphaelActor.flash = 0;
+
+    // The golok leaves his grip around frame 3, synced with the falling prop.
+    if (!this.endingADropGolokDropped && frame >= 3) {
+      this.endingADropGolokDropped = true;
+      if (!this.vfx.props.some((prop) => prop.kind === 'asep_golok')) {
+        this.audio.playHelmetClang();
+        this.spawnProp('asep_golok', this.asepActor.x + 12, 206, 18, -60, 7);
+      }
+    }
+
+    if (p >= 1) {
+      this.asepActor.anim = { sheet: 'asep_unarmed_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
+      this.beginEndingABalairungDialogue();
+    }
+  }
+
+  private beginEndingABalairungDialogue(): void {
     this.phase = 'ending_a_balairung';
     this.applyDialogueAliveState();
 
@@ -4406,7 +4534,7 @@ export class BattleController {
       this.asepActor.alpha = 1;
       this.asepActor.anim = {
         sheet: 'asep_unarmed_walk',
-        frame: Math.floor((t - 0.9) * 4.8) % 6,
+        frame: Math.floor((t - 0.9) * 4.8) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -4437,7 +4565,7 @@ export class BattleController {
       this.asepActor.alpha = t >= 9.7 ? Math.max(0, 1 - (t - 9.7) / 1.6) : 1;
       this.asepActor.anim = {
         sheet: 'asep_unarmed_walk_resolve',
-        frame: Math.floor((t - 6.1) * 4.4) % 6,
+        frame: Math.floor((t - 6.1) * 4.4) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -5591,7 +5719,7 @@ export class BattleController {
       this.asepActor.facing = 'right';
       this.asepActor.anim = {
         sheet: 'asep_unarmed_walk_resolve',
-        frame: Math.floor((t - 2.2) * 5.2) % 6,
+        frame: Math.floor((t - 2.2) * 5.2) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -6975,7 +7103,7 @@ export class BattleController {
             : asepMode === 'sprint_swing'
               ? 'asep_sprint_swing'
               : 'asep_run';
-      const frameCount = asepMode === 'explore' || asepMode === 'battle' ? 8 : 6;
+      const frameCount = asepMode === 'sprint_swing' ? 6 : 8;
       actor.anim = {
         sheet,
         frame: Math.floor(this.elapsed * (cadence * 0.72)) % frameCount,

@@ -102,6 +102,7 @@ export type BattleSheetId =
   | 'asep_explore_walk'
   | 'asep_draw'
   | 'asep_unarmed_idle'
+  | 'asep_drop_golok'
   | 'asep_turn_shock'
   | 'asep_unarmed_walk'
   | 'asep_unarmed_pause'

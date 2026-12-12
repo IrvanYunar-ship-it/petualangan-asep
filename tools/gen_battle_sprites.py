@@ -530,6 +530,7 @@ def render_asep_frame(pose: dict) -> Image.Image:
     if profile_face:
         bow = 1 if pose.get("head_bow", 0) >= 1 else 0
         ly = hy - 2 + bow - gaze_up
+        profile_lens = P["skin_sh"] if pose.get("blink", False) else P["glass_lens"]
         if pose.get("look_back", False):
             # Head turned fully backwards (toward the sprite's rear): face on the left edge
             d.rectangle([hx + 1, hy - 2, hx + 5, hy + 4], fill=P["skin_sh"])
@@ -540,7 +541,7 @@ def render_asep_frame(pose: dict) -> Image.Image:
             d.point((hx - 2, hy - 9), fill=P["hair_hi"])
             d.point((hx + 2, hy - 9), fill=P["hair_hi"])
             d.rectangle([hx - 5, ly - 1, hx - 2, ly + 3], fill=P["glass_frame"])
-            d.rectangle([hx - 4, ly, hx - 3, ly + 2], fill=P["glass_lens"])
+            d.rectangle([hx - 4, ly, hx - 3, ly + 2], fill=profile_lens)
             d.line([(hx - 2, ly), (hx + 2, ly)], fill=P["glass_frame"], width=1)
             d.point((hx - 5, ly + 4), fill=P["skin_sh"])
         else:
@@ -552,7 +553,7 @@ def render_asep_frame(pose: dict) -> Image.Image:
             d.point((hx - 2, hy - 9), fill=P["hair_hi"])
             d.point((hx + 2, hy - 9), fill=P["hair_hi"])
             d.rectangle([hx + 2, ly - 1, hx + 5, ly + 3], fill=P["glass_frame"])
-            d.rectangle([hx + 3, ly, hx + 4, ly + 2], fill=P["glass_lens"])
+            d.rectangle([hx + 3, ly, hx + 4, ly + 2], fill=profile_lens)
             d.line([(hx - 2, ly), (hx + 2, ly)], fill=P["glass_frame"], width=1)
             d.point((hx + 5, ly + 4), fill=P["skin_sh"])
     elif pose.get("look_back", False):
@@ -950,6 +951,10 @@ def build_asep_sheets():
         unarmed_idle_frames.append(add_ground_shadow(frame, 21, 39, 61))
     save_sheet("asep_unarmed_idle", unarmed_idle_frames)
 
+    # 1a3a. asep_drop_golok (8 frames): Surrender beat — lower the duel guard, release the golok,
+    # clench a trembling empty fist, then bow the head heavily in grief.
+    save_sheet("asep_drop_golok", [render_asep_drop_golok_frame(i) for i in range(8)])
+
     # 1a3b. asep_turn_shock (4 frames): Unarmed Asep whipping head/torso back in shock when Surni yells warning
     turn_shock_specs = [
         {"crouch": 1, "lean": 0, "head_ox": -1, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 70, "ba_ang": 112, "cloth_flow": 0},
@@ -972,44 +977,47 @@ def build_asep_sheets():
         turn_shock_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_turn_shock", turn_shock_frames)
 
-    # 1a4. asep_unarmed_walk (6 frames): Melancholic sad walk (bowed head, slumped shoulders, heavy steps, low arm swing)
-    sad_strides = [(-5, 5), (-3, 3), (1, -1), (5, -5), (3, -3), (-1, 1)]
+    # 1a4. asep_unarmed_walk (8 frames): Melancholic sad walk with heavy shoulder/head bob,
+    # full arm swing and living cloth motion through a true contact/down/passing/up cycle.
+    sad_strides = [(-6, 6), (-4, 4), (-1, 1), (4, -4), (6, -6), (4, -4), (1, -1), (-4, 4)]
+    sad_bobs = [0, 1, -1, -1, 0, 1, -1, -1]
+    sad_fa = [64, 74, 86, 98, 108, 96, 84, 70]
+    sad_ba = [114, 104, 92, 78, 68, 80, 94, 108]
     unarmed_walk_frames = []
     for i, (fl, bl) in enumerate(sad_strides):
-        crouch = 2 if i in (0, 3) else 1
-        fa = [66, 78, 92, 108, 94, 78][i]
-        ba = [112, 98, 86, 72, 86, 100][i]
+        bob = sad_bobs[i]
         frame = render_asep_frame({
-            "oy": 0,
-            "crouch": crouch,
+            "oy": bob if bob < 0 else 0,
+            "crouch": 2 + (1 if bob > 0 else 0),
             "lean": 2,
             "head_ox": 1,
-            "head_oy": 2,
+            "head_oy": 2 - bob,
             "head_bow": 1,
             "fl_x": fl, "bl_x": bl,
             "fk_bend": 2 if fl > 0 else 1,
             "bk_bend": 1 if bl < 0 else 2,
-            "fa_ang": fa, "fa_len": 9,
-            "ba_ang": ba, "ba_len": 9,
+            "fa_ang": sad_fa[i], "fa_len": 9,
+            "ba_ang": sad_ba[i], "ba_len": 9,
             "sword_visible": False,
             "sword_sheathed": False,
             "scabbard_empty": False,
-            "cloth_flow": -2 - (i % 2),
+            "cloth_flow": -2 - round(math.sin((i / 8.0) * math.pi * 4) * 1.4),
         })
         unarmed_walk_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_unarmed_walk", unarmed_walk_frames)
 
     # 1a4b. asep_unarmed_pause (6 frames, ending A depart): Halt -> look back over shoulder at Surni
-    # (true profile facing behind him) -> head returns forward -> upright breath in -> settle, resolved
+    # (true profile facing behind him) -> squeeze eyes shut holding back the ache -> head returns
+    # forward -> upright deep breath in -> settle, resolved.
     pause_specs = [
         # f0: Halting mid-step, still slumped
         {"crouch": 1, "lean": 1, "head_ox": 1, "head_oy": 1, "head_bow": 1, "fl_x": 3, "bl_x": -4, "fa_ang": 86, "ba_ang": 98, "cloth_flow": -2, "profile_face": True},
         # f1: Turning head back toward Surni
         {"crouch": 2, "lean": 0, "head_ox": -2, "head_oy": 0, "head_bow": 0, "look_back": True, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": 1},
-        # f2: Holding the backward gaze at Surni
-        {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "head_bow": 0, "look_back": True, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 92, "ba_ang": 90, "cloth_flow": 1},
+        # f2: Holding the backward gaze at Surni, eyes squeezing shut against the ache
+        {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "head_bow": 0, "look_back": True, "profile_face": True, "blink": True, "fl_x": 3, "bl_x": -3, "fa_ang": 92, "ba_ang": 90, "cloth_flow": 1},
         # f3: Head swings back to face forward (travel direction), neutral level
-        {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 0, "head_bow": 0, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": -1},
+        {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 0, "head_bow": 0, "profile_face": True, "blink": True, "fl_x": 3, "bl_x": -3, "fa_ang": 90, "ba_ang": 92, "cloth_flow": -1},
         # f4: Upright, chest rising - deep breath in, eyes forward
         {"crouch": 0, "lean": 1, "head_ox": 1, "head_oy": -1, "head_bow": 0, "profile_face": True, "fl_x": 3, "bl_x": -3, "fa_ang": 88, "ba_ang": 94, "cloth_flow": -2},
         # f5: Exhale, resolved and upright, ready to step out
@@ -1028,28 +1036,27 @@ def build_asep_sheets():
         pause_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_unarmed_pause", pause_frames)
 
-    # 1a4c. asep_unarmed_walk_resolve (6 frames): Same walk cycle but head upright, eyes forward (profile face)
+    # 1a4c. asep_unarmed_walk_resolve (8 frames): Same cycle but head upright, eyes forward (profile face)
     resolve_walk_frames = []
     for i, (fl, bl) in enumerate(sad_strides):
-        crouch = 1 if i in (0, 3) else 0
-        fa = [66, 78, 92, 108, 94, 78][i]
-        ba = [112, 98, 86, 72, 86, 100][i]
+        bob = sad_bobs[i]
         frame = render_asep_frame({
-            "crouch": crouch,
+            "oy": bob if bob < 0 else 0,
+            "crouch": 1 + (1 if bob > 0 else 0),
             "lean": 1,
             "head_ox": 1,
-            "head_oy": 0,
+            "head_oy": -bob,
             "head_bow": 0,
             "profile_face": True,
             "fl_x": fl, "bl_x": bl,
             "fk_bend": 2 if fl > 0 else 1,
             "bk_bend": 1 if bl < 0 else 2,
-            "fa_ang": fa, "fa_len": 9,
-            "ba_ang": ba, "ba_len": 9,
+            "fa_ang": sad_fa[i], "fa_len": 9,
+            "ba_ang": sad_ba[i], "ba_len": 9,
             "sword_visible": False,
             "sword_sheathed": False,
             "scabbard_empty": False,
-            "cloth_flow": -2 - (i % 2),
+            "cloth_flow": -2 - round(math.sin((i / 8.0) * math.pi * 4) * 1.4),
         })
         resolve_walk_frames.append(add_ground_shadow(frame, 20, 40, 61))
     save_sheet("asep_unarmed_walk_resolve", resolve_walk_frames)
@@ -1464,50 +1471,64 @@ def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
     Renders a 6-frame 64x64 3/4 back-view walking-away sprite for Asep on the misty hill (cg_ending_a.png):
     indigo-blue tunic, diagonal brown leather strap, brown waist satchel on right hip,
     dark pants, brown boots, messy black hair turned slightly 3/4 right, NO golok/scabbard.
+    Natural contact/passing stride with knee bend, heel lift, opposing arm swing and wind-blown hair/hem.
     """
     W, H = 64, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
     P = ASEP_PAL
 
-    # 6-frame alternating stride cycle (back view: left leg & right leg alternate forward/away)
-    step_l = [0, 1, 2, 0, -1, -2][frame_idx % 6]
-    step_r = [0, -1, -2, 0, 1, 2][frame_idx % 6]
-    bob = -1 if frame_idx in (1, 4) else 0
-    sway = 1 if frame_idx in (1, 2) else (-1 if frame_idx in (4, 5) else 0)
-
     cx = 31
     cy = 62
+    phase = (frame_idx / 6.0) * math.pi * 2
+    stride = math.sin(phase)
+    bob = -1 if abs(stride) < 0.35 else 0
+    wind = round(math.sin(phase + 0.9) * 1.6)
+    hem_flap = 1 if frame_idx in (1, 2) else (-1 if frame_idx in (4, 5) else 0)
+
     hip_y = cy - 17 + bob
     sh_y = hip_y - 13
     hx, hy = cx + 1, sh_y - 7
 
-    # Legs & boots (3/4 back view)
-    l_foot_y = cy - (2 if step_l > 0 else 0)
-    r_foot_y = cy - (2 if step_r > 0 else 0)
-    draw_poly_limb(d, (cx - 3, hip_y), (cx - 4, l_foot_y - 2), 3.6, P["pants"])
-    draw_poly_limb(d, (cx + 3, hip_y), (cx + 3, r_foot_y - 2), 3.6, P["pants_hi"])
-    d.rectangle([cx - 6, l_foot_y - 3, cx - 2, l_foot_y], fill=P["boots"])
-    d.rectangle([cx - 5, l_foot_y - 3, cx - 3, l_foot_y - 2], fill=P["boots_hi"])
-    d.rectangle([cx + 1, r_foot_y - 3, cx + 5, r_foot_y], fill=P["boots"])
-    d.rectangle([cx + 2, r_foot_y - 3, cx + 4, r_foot_y - 2], fill=P["boots_hi"])
+    # Natural alternating leg swing with knee bend, foot lift and heel roll
+    left_x = cx - 3 + round(stride * 2.0)
+    right_x = cx + 3 - round(stride * 2.0)
+    left_lift = 2 if stride > 0.45 else 0
+    right_lift = 2 if stride < -0.45 else 0
+    left_knee = ((cx - 3 + left_x) // 2 - 1, (hip_y + cy) // 2 - 1 + (1 if stride > 0.45 else 0))
+    right_knee = ((cx + 3 + right_x) // 2 + 1, (hip_y + cy) // 2 - 1 + (1 if stride < -0.45 else 0))
 
-    # Left & right arms swinging gently while walking away
-    la_y = hip_y + 2 + step_r
-    ra_y = hip_y + 2 + step_l
-    draw_poly_limb(d, (cx - 5, sh_y + 2), (cx - 7, la_y), 3.0, P["tunic_sh"])
+    # Left (back) leg
+    draw_poly_limb(d, (cx - 3, hip_y), left_knee, 3.5, P["pants"])
+    draw_poly_limb(d, left_knee, (left_x, cy - 2 - left_lift), 3.3, P["pants"])
+    d.rectangle([left_x - 2, cy - 3 - left_lift, left_x + 2, cy - left_lift], fill=P["boots"])
+    d.rectangle([left_x - 1, cy - 3 - left_lift, left_x + 1, cy - 2 - left_lift], fill=P["boots_hi"])
+
+    # Right (front) leg
+    draw_poly_limb(d, (cx + 3, hip_y), right_knee, 3.7, P["pants_hi"])
+    draw_poly_limb(d, right_knee, (right_x, cy - 2 - right_lift), 3.5, P["pants"])
+    d.rectangle([right_x - 2, cy - 3 - right_lift, right_x + 2, cy - right_lift], fill=P["boots"])
+    d.rectangle([right_x - 1, cy - 3 - right_lift, right_x + 1, cy - 2 - right_lift], fill=P["boots_hi"])
+
+    # Left & right arms swinging in opposition to the legs
+    arm_swing = round(stride * 2.5)
+    la_y = hip_y + 2 + arm_swing
+    ra_y = hip_y + 2 - arm_swing
+    draw_poly_limb(d, (cx - 5, sh_y + 2), (cx - 7, la_y), 2.8, P["tunic_sh"])
     d.rectangle([cx - 8, la_y - 1, cx - 6, la_y + 1], fill=P["skin_sh"])
-    draw_poly_limb(d, (cx + 5, sh_y + 2), (cx + 7, ra_y), 3.0, P["tunic_hi"])
+    draw_poly_limb(d, (cx + 5, sh_y + 2), (cx + 7, ra_y), 2.8, P["tunic_hi"])
     d.rectangle([cx + 6, ra_y - 1, cx + 8, ra_y + 1], fill=P["skin"])
 
-    # Indigo-blue tunic back + tunic lower hem & batik sash tail
+    # Indigo-blue tunic back + wind-blown hem & batik sash tail
+    hem_l = cx - 6 + wind - hem_flap
+    hem_r = cx + 6 + wind + hem_flap
     d.polygon([
         (cx - 5, sh_y), (cx + 5, sh_y),
-        (cx + 6, hip_y + 6), (cx - 6 + sway, hip_y + 6),
+        (hem_r, hip_y + 6), (hem_l, hip_y + 6),
     ], fill=P["tunic"])
-    d.line([(cx + 3, sh_y + 1), (cx + 4, hip_y + 5)], fill=P["tunic_hi"], width=2)
-    d.line([(cx - 4, sh_y + 1), (cx - 5, hip_y + 5)], fill=P["tunic_sh"], width=2)
-    d.line([(cx - 5 + sway, hip_y + 5), (cx + 5, hip_y + 5)], fill=P["tunic_rim"], width=1)
+    d.line([(cx + 3, sh_y + 1), (cx + 4 + round(stride), hip_y + 5)], fill=P["tunic_hi"], width=2)
+    d.line([(cx - 4, sh_y + 1), (cx - 5 + round(stride), hip_y + 5)], fill=P["tunic_sh"], width=2)
+    d.line([(hem_l, hip_y + 5), (hem_r, hip_y + 5)], fill=P["tunic_rim"], width=1)
 
     # Diagonal brown leather strap across back (top-left shoulder to bottom-right hip)
     d.line([(cx - 4, sh_y + 1), (cx + 4, hip_y - 1)], fill=P["leather_sh"], width=3)
@@ -1520,12 +1541,12 @@ def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
     d.rectangle([cx + 3, hip_y - 1, cx + 7, hip_y + 2], fill=P["leather_hi"])
     d.point((cx + 5, hip_y + 2), fill=P["buckle"])
 
-    # Trailing batik cloth accent on left hip (no scabbard / no golok)
+    # Trailing batik cloth accent on left hip (no scabbard / no golok) fluttering in the wind
     d.polygon([
         (cx - 5, hip_y), (cx - 2, hip_y + 1),
-        (cx - 5 + sway, hip_y + 8), (cx - 7 + sway, hip_y + 6),
+        (cx - 5 + wind - hem_flap, hip_y + 8), (cx - 7 + wind, hip_y + 6),
     ], fill=P["batik"])
-    d.point((cx - 5 + sway, hip_y + 5), fill=P["batik_dot"])
+    d.point((cx - 5 + wind, hip_y + 5), fill=P["batik_dot"])
 
     # Neck & 3/4 back-view head (turned slightly right toward distant palace)
     d.rectangle([cx - 1, sh_y - 2, cx + 2, sh_y], fill=P["skin_sh"])
@@ -1535,13 +1556,20 @@ def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 5, hy - 8, hx + 4, hy + 1], fill=P["hair"])
     d.rectangle([hx - 4, hy - 10, hx - 1, hy - 7], fill=P["hair"])
     d.rectangle([hx + 1, hy - 10, hx + 3, hy - 7], fill=P["hair"])
+    # Wind-blown tufts streaming back off the crown
+    d.polygon([
+        (hx - 5, hy - 6),
+        (hx - 5 + wind - 2, hy - 4),
+        (hx - 5 + wind, hy - 1),
+        (hx - 4, hy - 3),
+    ], fill=P["hair"])
     d.line([(hx - 3, hy - 7), (hx + 2, hy - 7)], fill=P["hair_hi"], width=1)
     d.point((hx + 1, hy - 9), fill=P["hair_rim"])
     # Slight sliver of glasses frame on right edge (3/4 turn)
     d.rectangle([hx + 3, hy - 2, hx + 4, hy], fill=P["glass_frame"])
 
     outlined = add_outline(body, P["outline"])
-    return add_ground_shadow(outlined, 23, 39, 61)
+    return add_ground_shadow(outlined, 21, 41, 61)
 
 
 def render_asep_p3_clash_frame(pose: dict) -> Image.Image:
@@ -1978,6 +2006,60 @@ def render_asep_kneel_frame(frame_idx: int) -> Image.Image:
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, 13, 47 if frame_idx >= 3 else 41, 61)
+
+
+def render_asep_drop_golok_frame(frame_idx: int) -> Image.Image:
+    """
+    Renders 8-frame Ending A surrender beat for Asep facing RIGHT (64x64):
+    f0-f1 eases out of the duel kuda-kuda -> f2 opens the grip as the golok tips away ->
+    f3 blade fully released (synced with the falling asep_golok prop) ->
+    f4-f5 clenches a trembling empty fist at the waist -> f6-f7 heavy bowed head grief loop.
+    """
+    if frame_idx <= 2:
+        specs = [
+            # f0: still in a low duel stance, breath escaping
+            {"crouch": 3, "lean": 2, "head_ox": 0, "head_oy": 1, "head_bow": 1,
+             "fl_x": 6, "bl_x": -6, "fa_ang": 36, "fa_len": 9,
+             "ba_ang": 132, "ba_len": 8,
+             "sword_visible": True, "sword_len": 15, "sword_ang": -18,
+             "scabbard_empty": True, "cloth_flow": -2},
+            # f1: guard lowers, wrist beginning to relax
+            {"crouch": 3, "lean": 1, "head_ox": 0, "head_oy": 2, "head_bow": 1,
+             "fl_x": 5, "bl_x": -5, "fa_ang": 62, "fa_len": 9,
+             "ba_ang": 126, "ba_len": 8,
+             "sword_visible": True, "sword_len": 15, "sword_ang": 34,
+             "scabbard_empty": True, "cloth_flow": -3},
+            # f2: fingers open, golok tipping out of the palm
+            {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 2, "head_bow": 1,
+             "fl_x": 4, "bl_x": -4, "fa_ang": 92, "fa_len": 9,
+             "ba_ang": 114, "ba_len": 8,
+             "sword_visible": True, "sword_len": 11, "sword_ang": 84,
+             "scabbard_empty": True, "cloth_flow": -4},
+        ]
+        return add_ground_shadow(render_asep_frame(specs[frame_idx]), 21, 39, 61)
+
+    bow = {3: 1, 4: 2, 5: 2, 6: 3, 7: 3}[frame_idx]
+    specs = {
+        # f3: hand snapped open, blade already falling away
+        3: {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 100, "fa_len": 9, "ba_ang": 108, "ba_len": 8,
+            "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -3},
+        # f4: clenching an empty trembling fist near the waist
+        4: {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 118, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
+            "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -2},
+        5: {"crouch": 3, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 122, "fa_len": 7, "ba_ang": 100, "ba_len": 8,
+            "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -3},
+        # f6-f7: heavy bowed head, fist trembling against the chest
+        6: {"crouch": 3, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 120, "fa_len": 7, "ba_ang": 102, "ba_len": 8,
+            "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -1},
+        7: {"crouch": 3, "lean": 1, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 118, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
+            "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -2},
+    }
+    return add_ground_shadow(render_asep_frame(specs[frame_idx]), 21, 39, 61)
 
 
 def add_ground_shadow(outlined: Image.Image, x0: int, x1: int, y: int = 61) -> Image.Image:
@@ -3004,16 +3086,17 @@ def render_raphael_unarmed_frame(pose: dict) -> Image.Image:
     # Tattered heavy cape (behind body)
     cape_billow = pose.get("cape_billow", -9)
     cape_lift = pose.get("cape_lift", 0)
+    cape_wave = pose.get("cape_wave", 0)
     cape_pts = [
         (round(sh_x - 6), round(sh_y)),
         (round(sh_x + 2), round(sh_y + 2)),
-        (round(hip_x - 2 + cape_billow * 0.4), round(cy - 6 - cape_lift * 0.4)),
-        (round(hip_x - 10 + cape_billow), round(cy - 4 - cape_lift)),
+        (round(hip_x - 2 + cape_billow * 0.4), round(cy - 6 - cape_lift * 0.4 + cape_wave)),
+        (round(hip_x - 10 + cape_billow), round(cy - 4 - cape_lift - cape_wave)),
         (round(sh_x - 10 + cape_billow * 0.6), round(hip_y - 2 - cape_lift * 0.5)),
     ]
     d.polygon(cape_pts, fill=P["cape"])
     d.line(
-        [(round(sh_x - 5), round(sh_y + 3)), (round(hip_x - 8 + cape_billow * 0.9), round(cy - 6 - cape_lift))],
+        [(round(sh_x - 5), round(sh_y + 3)), (round(hip_x - 8 + cape_billow * 0.9), round(cy - 6 - cape_lift + cape_wave * 0.5))],
         fill=P["cape_inner"],
         width=2,
     )
@@ -3200,28 +3283,29 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
 def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
     """
     Renders 6-frame heavy limping walk for severely injured, UNARMED Raphael (80x64).
-    Smooth asymmetric cadence: favors right/front leg while trailing leg drags, hand cradling ribs.
+    Smooth asymmetric cadence: heavily favors the right/front leg while the trailing leg drags,
+    shoulders sag, the tattered cape sways on each lurch, and his gauntleted hand cradles the ribs.
     """
-    # (ox, oy, crouch, lean, fl_x, fl_y, bl_x, bl_y, ba_ang, cape_billow)
+    # (ox, oy, crouch, lean, head_oy, fl_x, fl_y, bl_x, bl_y, ba_ang, cape_billow, cape_lift, cape_wave, hand_dy)
     limp_poses = [
-        (0, 0, 4, 5, 6, 0, -5, 0, 96, -9),
-        (1, -1, 3, 5, 8, -1, -2, 0, 86, -11),
-        (1, 0, 4, 6, 4, 0, 2, -1, 78, -10),
-        (0, 1, 5, 6, -1, 0, 5, 0, 88, -9),
-        (-1, 0, 5, 6, -4, 0, 3, 0, 96, -8),
-        (0, 0, 4, 5, 2, -1, -3, 0, 94, -9),
+        (0, 0, 4, 5, 1, 6, 0, -5, 0, 96, -9, 0, -1, 0),
+        (1, -1, 3, 5, 1, 8, -1, -2, 0, 86, -11, 1, 1, -1),
+        (1, 0, 4, 6, 1, 4, 0, 2, -1, 78, -10, 0, 1, 0),
+        (0, 1, 5, 6, 2, -1, 0, 5, 0, 88, -9, 0, -1, 0),
+        (-1, 0, 5, 6, 2, -4, 0, 3, 0, 96, -8, 0, 1, 1),
+        (0, 0, 4, 5, 1, 2, -1, -3, 0, 94, -9, 1, 0, 0),
     ]
-    ox, oy, crouch, lean, fl_x, fl_y, bl_x, bl_y, ba_ang, cb = limp_poses[frame_idx % 6]
+    ox, oy, crouch, lean, head_oy, fl_x, fl_y, bl_x, bl_y, ba_ang, cb, cl, cw, hand_dy = limp_poses[frame_idx % 6]
     cx = 36 + ox
     hip_y = 62 + oy - 18 + crouch
     sh_x = cx + lean
     sh_y = hip_y - 16
     return render_raphael_unarmed_frame({
-        "ox": ox, "oy": oy, "crouch": crouch, "lean": lean,
+        "ox": ox, "oy": oy, "crouch": crouch, "lean": lean, "head_oy": head_oy,
         "fl_x": fl_x, "fl_y": fl_y, "bl_x": bl_x, "bl_y": bl_y,
         "ba_ang": ba_ang, "ba_len": 11,
-        "front_hand": (sh_x + 1, sh_y + 11),
-        "cape_billow": cb, "cape_lift": 1 if oy < 0 else 0,
+        "front_hand": (sh_x + 1, sh_y + 11 + hand_dy),
+        "cape_billow": cb, "cape_lift": cl, "cape_wave": cw,
     })
 
 
@@ -3247,7 +3331,8 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     blood_dark = (118, 12, 26, 255)
 
     # Frame choreography curves across 12 frames (both standing!)
-    # f0: standing behind -> f1-f2: stepping in -> f3-f5: wrapping arms -> f6-f11: breathing/sobbing loop
+    # f0: standing behind -> f1-f5: Raphael steps in & wraps Surni while she tenses/stiffens,
+    # holding back tears -> f6-f11: she finally melts and sobs in his arms (breathing loop).
     if frame_idx == 0:
         r_hip = (33, 44)
         r_sh = (37, 28)
@@ -3270,10 +3355,10 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
         sob = 0
         breath = 0
     else:
-        approach_map = {3: 0.78, 4: 0.94, 5: 1.0}
+        approach_map = {3: 0.78, 4: 0.9, 5: 1.0}
         approach = approach_map.get(frame_idx, 1.0)
-        sob = 1 if frame_idx in (7, 8, 10) else 0
-        breath = 1 if frame_idx in (7, 8, 9) else 0
+        sob = 1 if frame_idx in (6, 7, 8, 10) else 0
+        breath = 1 if frame_idx in (7, 8, 9, 11) else 0
         r_hip = (round(42 + approach * 4), 44 + breath)
         r_sh = (round(46 + approach * 4), 28 + breath)
         r_head = (round(48 + approach * 4), 20 + breath)
@@ -3336,12 +3421,14 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.point((rhx + 3, rhy + 3), fill=blood)
 
     # ---- 2. Standing Weeping Putri Surni (center s_cx = 55) ----
-    # Dramatic reaction: f1-f2 tenses/turns slightly -> f3-f4 holds breath -> f5-f11 surrenders into embrace
+    # Dramatic reaction: f1-f4 stiffens/trembles & holds her breath as she is first held ->
+    # f5 she starts to break -> f6-f11 finally melts and sobs into the embrace.
     s_cx = 55
-    s_tense = -1 if frame_idx in (1, 2, 3) else 0
-    s_hip = (s_cx, 46 + sob)
-    s_sh = (s_cx + (1 if frame_idx >= 5 else 0), 35 + s_tense + sob)
-    s_head_ox = -1 if frame_idx in (1, 2) else 1
+    s_tremble = -1 if frame_idx in (1, 3) else (1 if frame_idx in (2, 4) else 0)
+    s_tense = -1 if frame_idx in (1, 2, 3, 4) else 0
+    s_hip = (s_cx + (1 if s_tremble > 0 else 0), 46 + sob)
+    s_sh = (s_cx + (1 if frame_idx >= 5 else 0) + s_tremble, 35 + s_tense + sob)
+    s_head_ox = (-1 if frame_idx in (1, 2) else 1) + s_tremble
     s_head_oy = 1 if frame_idx >= 5 else 0
     s_head = (s_sh[0] + s_head_ox, s_sh[1] - 7 + s_head_oy)
 
@@ -3380,9 +3467,16 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     eye_x = shx - 1 if frame_idx in (1, 2) else shx + 1
     d.rectangle([eye_x, shy - 1, eye_x + 1, shy], fill=SP["outline"])
     d.point((shx + 1, shy + 2), fill=SP["blush"])
-    tear_drop = (frame_idx % 3) if frame_idx >= 6 else (frame_idx % 2)
-    d.point((shx + 2, shy + 1), fill=tear_hi)
-    d.point((shx + 2, shy + 2 + min(2, tear_drop)), fill=tear)
+    if frame_idx in (1, 2, 3, 4):
+        # Biting her lip, trembling as she holds back the first tears
+        d.point((shx + 1, shy + 2), fill=SP["skin_sh"])
+    elif frame_idx >= 5:
+        # Sobbing mouth opens as the tears finally spill
+        d.rectangle([shx + 1, shy + 2, shx + 2, shy + 3], fill=SP["outline"])
+    if frame_idx >= 4:
+        tear_drop = 0 if frame_idx == 4 else (frame_idx - 5) % 3
+        d.point((shx + 2, shy + 1), fill=tear_hi)
+        d.point((shx + 2, shy + 2 + min(2, tear_drop)), fill=tear)
 
     # Hair cap, 2 front side locks & ornate gold hairpin
     d.rectangle([shx - 5, shy - 8, shx + 4, shy - 4], fill=SP["hair"])
@@ -3579,6 +3673,19 @@ def render_surni_frame(pose: dict) -> Image.Image:
         d.rectangle([hx + 1, hy - 1, hx + 2, hy], fill=P["outline"])
         d.point((hx + 2, hy - 1), fill=P["kebaya_hi"])
     d.rectangle([hx + 1, hy + 1, hx + 2, hy + 2], fill=P["blush"])
+    # Optional glistening tears & sobbing mouth for the Ending A crying sheets
+    tear_stage = int(pose.get("tears", 0))
+    if tear_stage:
+        tear = (208, 236, 255, 255)
+        tear_hi = (242, 250, 255, 255)
+        d.point((hx + 3, hy + 1), fill=tear_hi)
+        d.point((hx + 3, hy + 1 + min(2, tear_stage)), fill=tear)
+        if tear_stage >= 2:
+            d.point((hx - 3, hy + 1), fill=tear_hi)
+            d.point((hx - 3, hy + 1 + min(2, tear_stage - 1)), fill=tear)
+    if pose.get("cry_mouth", False):
+        d.rectangle([hx + 1, hy + 2, hx + 2, hy + 3], fill=P["outline"])
+        d.point((hx + 1, hy + 3), fill=P["skin_sh"])
     # Hair cap & bun + iconic 2 front side locks + ornate dangling gold hairpin (ref_surni.png)
     d.rectangle([hx - 5, hy - 8, hx + 4, hy - 4], fill=P["hair"])
     d.rectangle([hx - 5, hy - 6, hx - 3, hy + 1], fill=P["hair"])
@@ -4223,106 +4330,47 @@ def render_surni_kneel_cry_frame(frame_idx: int, wedding: bool = False) -> Image
 
 def render_surni_stand_cry_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 8-frame standing reach-and-weep sequence for Putri Surni facing RIGHT (64x64)
-    for Ending A Balairung (matching standing pose in cg_ending_a_hug.png):
-    f0 urgent pleading reach -> f1 braking -> f2-f3 pulling hands back to chest ->
-    f4-f7 standing sobbing loop with glistening tears rolling down cheek.
+    Renders an 8-frame standing reach-and-weep sequence for Putri Surni facing RIGHT (64x64)
+    for Ending A Balairung, using the proportional Surni rig throughout (no rigid box torso):
+    f0-f1 plead with both hands out -> f2 pulls hands back -> f3-f4 clasp at the chest, first tear ->
+    f5-f7 sobbing loop with soft shawl sway and glistening tears.
     """
-    if frame_idx == 0:
-        return render_surni_frame({
-            "ox": 0, "crouch": 1, "lean": 5,
-            "fl_x": 5, "bl_x": -4,
-            "fa_ang": -20, "fa_len": 9,
-            "ba_ang": -32, "reach_both": True,
-            "flow": -6, "skirt_flare": 2, "skirt_lift": 1,
-        })
-
-    if frame_idx == 1:
-        return render_surni_frame({
-            "ox": 0, "oy": 0, "crouch": 2, "lean": 3,
-            "fl_x": 4, "bl_x": -4,
-            "fa_ang": -4, "fa_len": 8,
-            "ba_ang": -15, "reach_both": True,
-            "flow": -4, "skirt_flare": 1, "skirt_lift": 0,
-        })
-
-    W, H = 64, 64
-    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(body)
-    P = SURNI_PAL
-    tear = (208, 236, 255, 255)
-    tear_hi = (242, 250, 255, 255)
-
-    sob = 1 if frame_idx in (5, 6) else 0
-    head_dip = 1 if frame_idx in (4, 6) else 0
-
-    cx = 31
-    hip_y = 46 + sob
-    sh_x = cx + (1 if frame_idx == 2 else 0)
-    sh_y = hip_y - 11
-    head_x = sh_x + 1
-    head_y = sh_y - 7 + head_dip
-
-    # Flowing ponytail & shawl behind
-    d.polygon([
-        (head_x - 3, head_y - 3),
-        (head_x - 1, head_y + 1),
-        (head_x - 7, head_y + 8),
-        (head_x - 9, head_y + 4),
-    ], fill=P["hair"])
-    d.polygon([
-        (sh_x - 3, sh_y + 1),
-        (sh_x + 1, sh_y + 3),
-        (cx - 7, hip_y + 8),
-        (cx - 10, hip_y + 4),
-    ], fill=P["shawl_sh"])
-
-    # Standing feet & full-length batik skirt (same standing height as surni_idle_battle & raphael_surni_hug)
-    d.rectangle([cx - 4, 59, cx, 62], fill=P["gold"])
-    d.rectangle([cx + 1, 59, cx + 5, 62], fill=P["gold_hi"])
-    d.polygon([
-        (cx - 4, hip_y),
-        (cx + 4, hip_y),
-        (cx + 6, 59),
-        (cx - 6, 59),
-    ], fill=P["batik"])
-    d.line([(cx - 5, 59), (cx + 5, 59)], fill=P["gold"], width=1)
-    d.point((cx - 2, hip_y + 4), fill=P["gold_hi"])
-    d.point((cx + 2, hip_y + 7), fill=P["gold_hi"])
-    d.point((cx - 1, hip_y + 10), fill=P["gold_hi"])
-
-    # Ivory kebaya & pastel pink shawl
-    d.rectangle([sh_x - 4, sh_y, sh_x + 4, hip_y + 1], fill=P["kebaya"])
-    d.rectangle([sh_x - 4, sh_y, sh_x + 4, sh_y + 3], fill=P["shawl"])
-    d.point((sh_x + 2, sh_y + 4), fill=P["gold_hi"])
-
-    # Hand pulling back (f2) -> pressed to chest while sobbing (f3-f7)
-    hand = (sh_x + 6, sh_y + 6) if frame_idx == 2 else (sh_x + 4, sh_y + 4 + sob)
-    draw_poly_limb(d, (sh_x + 1, sh_y + 2), hand, 2.6, P["kebaya_hi"])
-    d.rectangle([hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1], fill=P["skin"])
-
-    # Head & glistening tears
-    d.rectangle([sh_x - 1, sh_y - 2, sh_x + 1, sh_y], fill=P["skin_sh"])
-    hx, hy = head_x, head_y
-    d.rectangle([hx - 4, hy - 4, hx + 4, hy + 4], fill=P["skin"])
-    d.rectangle([hx - 4, hy - 1, hx - 2, hy + 4], fill=P["skin_sh"])
-    d.rectangle([hx + 1, hy - 1, hx + 2, hy], fill=P["outline"])
-    d.point((hx + 1, hy + 2), fill=P["blush"])
-    if frame_idx >= 3:
-        tear_step = 0 if frame_idx == 3 else (frame_idx - 4) % 3
-        d.point((hx + 2, hy + 1), fill=tear_hi)
-        d.point((hx + 2, hy + 2 + tear_step), fill=tear)
-
-    # Hair, 2 front side locks, gold hairpin
-    d.rectangle([hx - 5, hy - 8, hx + 4, hy - 4], fill=P["hair"])
-    d.rectangle([hx - 5, hy - 6, hx - 3, hy + 1], fill=P["hair"])
-    d.line([(hx - 3, hy - 7), (hx + 2, hy - 7)], fill=P["hair_hi"], width=1)
-    d.rectangle([hx - 2, hy - 4, hx - 1, hy + 4], fill=P["hair"])
-    d.rectangle([hx + 3, hy - 4, hx + 4, hy + 3], fill=P["hair"])
-    d.rectangle([hx - 5, hy - 7, hx - 3, hy - 6], fill=P["gold_hi"])
-
-    outlined = add_outline(body, P["outline"])
-    return add_ground_shadow(outlined, cx - 7, cx + 7, 61)
+    flow_sway = [0, 1, 1, 0, -1, 1, -1, 0][frame_idx % 8]
+    stages = [
+        # f0: urgent pleading reach, leaning toward Asep
+        {"ox": 0, "crouch": 1, "lean": 5, "fl_x": 5, "bl_x": -4,
+         "fa_ang": -20, "fa_len": 9, "ba_ang": -32, "reach_both": True,
+         "flow": -6 + flow_sway, "skirt_flare": 2, "skirt_lift": 1},
+        # f1: braking, hands still out, knees dipping
+        {"ox": 0, "oy": 1, "crouch": 3, "lean": 4, "fl_x": 4, "bl_x": -4,
+         "fa_ang": -6, "fa_len": 9, "ba_ang": -18, "reach_both": True,
+         "flow": -4 + flow_sway, "skirt_flare": 2, "skirt_lift": 1},
+        # f2: pulling both hands back toward her chest
+        {"ox": 1, "crouch": 3, "lean": 2, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 54, "fa_len": 7, "ba_ang": 40, "reach_both": True,
+         "flow": -3 + flow_sway, "skirt_flare": 1, "tears": 1},
+        # f3: hands clasped over the chest, first glistening tear
+        {"ox": 1, "crouch": 3, "lean": 1, "head_oy": 1, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 78, "fa_len": 6, "ba_ang": 62, "reach_both": True,
+         "flow": -2 + flow_sway, "tears": 1, "cry_mouth": True},
+        # f4: first sob, shoulders dropping
+        {"ox": 1, "oy": 1, "crouch": 4, "lean": 1, "head_oy": 1, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 84, "fa_len": 6, "ba_ang": 64, "reach_both": True,
+         "flow": -1 + flow_sway, "tears": 2, "cry_mouth": True},
+        # f5: sob peak, head dipped, chest heaving
+        {"ox": 1, "oy": 1, "crouch": 5, "lean": 0, "head_oy": 2, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 88, "fa_len": 6, "ba_ang": 68, "reach_both": True,
+         "flow": 0 + flow_sway, "tears": 2, "cry_mouth": True},
+        # f6: heavy sob settling
+        {"ox": 1, "crouch": 4, "lean": 1, "head_oy": 2, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 82, "fa_len": 6, "ba_ang": 62, "reach_both": True,
+         "flow": -1 + flow_sway, "tears": 3, "cry_mouth": True},
+        # f7: loop back into a quieter, trembling sob
+        {"ox": 1, "crouch": 4, "lean": 1, "head_oy": 1, "fl_x": 4, "bl_x": -3,
+         "fa_ang": 86, "fa_len": 6, "ba_ang": 66, "reach_both": True,
+         "flow": -2 + flow_sway, "tears": 1, "cry_mouth": True},
+    ]
+    return render_surni_frame(stages[frame_idx % 8])
 
 
 # ------------------------------------------------------------------ NPC Rigs & Sheets (64x64)
