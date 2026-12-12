@@ -16,7 +16,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -151,6 +154,73 @@ def generate_sfx(
     return output_path
 
 
+def _resolve_ffmpeg() -> str | None:
+    """Cari binary ffmpeg: PATH dulu, lalu bundle imageio-ffmpeg bila tersedia."""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg  # type: ignore
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def trim_and_normalize(
+    input_path: Path,
+    *,
+    output_format: str = DEFAULT_OUTPUT_FORMAT,
+    silence_threshold: str = "-50dB",
+    target_lufs: float = -16.0,
+    timeout: int = 120,
+) -> bool:
+    """Auto-trim keheningan awal/akhir + normalisasi volume memakai ffmpeg.
+
+    Mengganti file input secara in-place (re-encode ke MP3). Mengembalikan
+    True jika berhasil, False bila ffmpeg tidak tersedia atau proses gagal.
+    """
+    ffmpeg = _resolve_ffmpeg()
+    if not ffmpeg or not input_path.is_file():
+        return False
+
+    bitrate = "64k" if "64" in output_format else "128k"
+    af = (
+        f"silenceremove=start_periods=1:start_duration=0:start_threshold={silence_threshold}"
+        f":start_silence=0.03:stop_periods=-1:stop_threshold={silence_threshold}"
+        f":stop_silence=0.03,loudnorm=I={target_lufs}:TP=-1.5:LRA=11"
+    )
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_out = Path(tmp_dir) / input_path.name
+        cmd = [
+            ffmpeg,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(input_path),
+            "-af",
+            af,
+            "-ar",
+            "44100",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            bitrate,
+            str(tmp_out),
+        ]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if proc.returncode != 0 or not tmp_out.is_file() or tmp_out.stat().st_size == 0:
+            return False
+        shutil.copyfile(tmp_out, input_path)
+    return True
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Generate BG sound (ambience) & SFX game via ElevenLabs API."
@@ -207,6 +277,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_OUTPUT_FORMAT,
         help=f"Format output audio (default: {DEFAULT_OUTPUT_FORMAT}, mis. mp3_44100_64 untuk ukuran lebih kecil).",
     )
+    parser.add_argument(
+        "--no-trim",
+        action="store_true",
+        help="Lewati auto-trim keheningan awal/akhir & normalisasi volume (default: aktif via ffmpeg).",
+    )
     return parser
 
 
@@ -252,6 +327,17 @@ def main() -> int:
     )
     size_kb = saved.stat().st_size / 1024.0
     print(f"Selesai! Tersimpan di {saved} ({size_kb:.1f} KB)")
+
+    auto_trim = not args.no_trim and not loop
+    if auto_trim:
+        if trim_and_normalize(saved, output_format=args.output_format):
+            size_kb = saved.stat().st_size / 1024.0
+            print(f"Auto-trim & normalisasi selesai -> {saved} ({size_kb:.1f} KB)")
+        else:
+            print(
+                "Peringatan: auto-trim dilewati (ffmpeg tidak tersedia/gagal).",
+                file=sys.stderr,
+            )
     return 0
 
 

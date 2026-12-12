@@ -1793,7 +1793,7 @@ export class BattleController {
 
     if (moment.kind === 'parry') {
       this.audio.playParryDeflect();
-      this.audio.playHeavyImpact();
+      this.audio.playBladeHit(true);
       this.spawnSparks((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, '#ffd875', 26);
       this.spawnRing((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, 6, 44, '#fff2b2', 3, 0.28);
     } else if (moment.kind === 'dash') {
@@ -1801,7 +1801,7 @@ export class BattleController {
       this.spawnDust(this.asepActor.x, 224, -1, 6, '#90d8ff');
     } else {
       this.audio.playSlash(3);
-      this.audio.playHeavyImpact();
+      this.audio.playBladeHit(true);
       this.spawnArcSlash(this.raphaelActor.x - 10, 190, 42, 28, -1.3, 0.9, '#ffd875', '#ffffff', 7, 1, 0.3);
       this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#ffd875', 28);
     }
@@ -1819,7 +1819,7 @@ export class BattleController {
       this.vfx.sakugaInvertFrames = 2;
       this.vfx.impactFlashFrames = 2;
       this.vfx.impactFlashColor = '#fff0cf';
-      this.audio.playHelmetClang();
+      this.audio.playArmorShatter();
       this.audio.playCutInDrop();
       this.camera.shake(7, 0.45);
       this.hitStopTimer = 0.16;
@@ -1911,7 +1911,7 @@ export class BattleController {
       };
       if (!this.endingDDuelSwordDropped && p >= 0.28) {
         this.endingDDuelSwordDropped = true;
-        this.audio.playHelmetClang();
+        this.audio.playWeaponDrop();
         this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 36, -120, 10);
       }
     } else {
@@ -2136,6 +2136,7 @@ export class BattleController {
     this.setHudVisible(false);
     this.callbacks.onDuelActiveChange(false);
     this.audio.playParryDeflect();
+    this.audio.playBladeHit(true);
     this.audio.playHeavyImpact();
     this.hitStopTimer = 0.16;
     this.camera.shake(5.5, 0.32);
@@ -2177,6 +2178,7 @@ export class BattleController {
 
     if (!this.skirmishCollapseDustDone && this.phaseTimer >= 0.52) {
       this.skirmishCollapseDustDone = true;
+      this.audio.playWeaponDrop();
       this.audio.playHeavyImpact();
       this.spawnDust(this.raphaelActor.x, 224 + this.floorYOffset, pushDir, 7, '#d4c9b8');
       this.camera.shake(2.8, 0.18);
@@ -2213,6 +2215,7 @@ export class BattleController {
     this.spawnSparks(this.duel.asep.x, 196 + this.floorYOffset, '#ffe9a8', 18);
     this.audio.playCutInDrop();
     this.audio.playQteSuccess();
+    this.audio.playSkillBurst();
     this.audio.playSwordClash();
     this.showCutIn({
       cg: 'cutin_tekad',
@@ -2250,7 +2253,7 @@ export class BattleController {
     this.spawnDirectionalSparks(this.duel.raphael.x, 194 + this.floorYOffset, -1, '#ff4d5a', 20);
     this.audio.playTelegraphGlint(true);
     this.audio.playQtePrompt();
-    this.audio.playHelmetClang();
+    this.audio.playSkillBurst();
     this.showCutIn({
       cg: 'raphael_berserk',
       title: 'GERHANA DARAH',
@@ -2283,7 +2286,7 @@ export class BattleController {
     this.raphaelActor.alert = false;
     this.raphaelActor.flash = 0;
     this.audio.playCutInDrop();
-    this.audio.playHelmetClang();
+    this.audio.playArmorShatter();
     this.audio.playHeavyImpact();
     this.vfx.flashAlpha = 1;
     this.vfx.flashColor = '#ffe6dc';
@@ -2321,7 +2324,7 @@ export class BattleController {
     this.spawnProp('helmet_shard', this.unmaskFromX - 4, 188, -dir * 38, -135, 9);
     this.spawnDust(this.unmaskFromX, 224, dir, 6, '#9e1124');
     this.camera.pulseZoom(1.06, 0.45);
-    this.audio.playHelmetClang();
+    this.audio.playArmorShatter();
   }
 
   private updateUnmaskAct(dt: number): void {
@@ -2485,7 +2488,7 @@ export class BattleController {
 
     if (!this.climaxSwordDropped && postT >= 0.08) {
       this.climaxSwordDropped = true;
-      this.audio.playHelmetClang();
+      this.audio.playWeaponDrop();
       this.spawnProp('raphael_sword', FINAL_RAPHAEL_X + 8, 196, 86, -145, 13);
     }
 
@@ -2572,7 +2575,7 @@ export class BattleController {
 
     if (!this.defeatGolokDropped && this.phaseTimer >= 0.14) {
       this.defeatGolokDropped = true;
-      this.audio.playHelmetClang();
+      this.audio.playWeaponDrop();
       this.spawnProp('asep_golok', this.asepActor.x + 4, 204 + this.floorYOffset, -36, -110, -10);
     }
 
@@ -3516,6 +3519,9 @@ export class BattleController {
     switch (fx.type) {
       case 'swing': {
         this.audio.playSlash(fx.step);
+        if (fx.hit) {
+          this.audio.playBladeHit(fx.step >= 3);
+        }
         const x = fx.x;
         const d = fx.dir;
         if (fx.step === 1) {
@@ -3559,7 +3565,7 @@ export class BattleController {
         this.spawnDust(fx.fromX, 220 + dy, -fx.dir, 8, '#cfd8ff');
         this.spawnSlash(fx.fromX, 196 + dy, fx.toX, 194 + dy, '#9ec8ff', 3);
         if (fx.armorBreak) {
-          this.audio.playHelmetClang();
+          this.audio.playArmorShatter();
           this.spawnRing(fx.toX + fx.dir * 20, 192 + dy, 6, 44, '#ffd875', 3, 0.28);
           this.pushText(fx.toX + fx.dir * 16, 148 + dy, 'ARMOR BREAK!', '#ffd875', 11);
         }
@@ -3569,6 +3575,7 @@ export class BattleController {
       case 'special_hit': {
         const { hitNum, x, dir, damage } = fx;
         this.audio.playSlash();
+        this.audio.playBladeHit();
         this.audio.playSwordClash();
         const isGold = hitNum % 2 === 0;
         const arcColor = isGold ? '#ffd875' : '#7ec4ff';
@@ -3593,6 +3600,8 @@ export class BattleController {
       case 'special_finisher': {
         const { x, hitX, dir, damage } = fx;
         this.audio.playSlash();
+        this.audio.playSkillBurst();
+        this.audio.playBladeHit(true);
         this.audio.playHeavyImpact();
         this.audio.playSwordClash();
         this.spawnArcSlash(hitX - dir * 6, 190 + dy, 52, 34, -1.55, 0.95, '#ffd875', '#ffffff', 11, dir, 0.36);
@@ -3623,6 +3632,7 @@ export class BattleController {
       }
 
       case 'hit_raphael': {
+        this.audio.playBladeHit(fx.heavy);
         if (fx.heavy) {
           this.audio.playHeavyImpact();
         } else {
@@ -3644,6 +3654,7 @@ export class BattleController {
       }
 
       case 'hit_asep': {
+        this.audio.playBladeHit(true);
         this.audio.playHeavyImpact();
         this.spawnDirectionalSparks(fx.x, 196 + dy, fx.dir, '#ff595e', 16);
         this.spawnDust(fx.x, 220 + dy, fx.dir, 5, '#d4c9b8');
@@ -3701,7 +3712,11 @@ export class BattleController {
         break;
 
       case 'strike': {
-        this.audio.playSlash(2);
+        if (fx.kind === 'elite_thrust') {
+          this.audio.playSpearThrust();
+        } else {
+          this.audio.playRaphaelCleave(fx.kind === 'p2_slam' || fx.kind === 'p3_leap' || fx.kind === 'p3_frenzy');
+        }
         const d = fx.dir;
         const x = fx.x;
         const dy = this.floorYOffset;
@@ -3799,7 +3814,7 @@ export class BattleController {
         this.spawnDust(fx.fromX, 220 + dy, -fx.dir, 10, '#ffd875');
         this.spawnSlash(fx.fromX, 194 + dy, fx.toX, 194 + dy, '#ffd875', 4);
         if (fx.armorBreak) {
-          this.audio.playHelmetClang();
+          this.audio.playArmorShatter();
           this.pushText(fx.toX, 148 + dy, 'ARMOR BREAK!', '#ffd875', 11);
         }
         break;
@@ -3808,6 +3823,7 @@ export class BattleController {
       case 'ult_hit': {
         const { hitNum, x, dir, damage } = fx;
         this.audio.playSlash((hitNum % 3) + 1);
+        this.audio.playBladeHit();
         this.audio.playSwordClash();
         const isGold = hitNum % 2 === 1;
         // White-gold wind pressure & steel sparks (physical silat cross-up, not magic).
@@ -3833,8 +3849,9 @@ export class BattleController {
       case 'ult_finisher': {
         const { x, hitX, dir, damage } = fx;
         this.audio.playMutualKillImpact();
-        this.audio.playHeavyImpact();
-        this.audio.playHelmetClang();
+        this.audio.playSkillBurst();
+        this.audio.playBladeHit(true);
+        this.audio.playArmorShatter();
         // Heavy Slam Finisher: the great blade drags Raphael back, splitting the marble.
         this.spawnArcSlash(hitX - dir * 4, 190 + dy, 58, 38, -1.6, 0.95, '#ffe9a8', '#ffffff', 12, dir, 0.38);
         this.spawnArcSlash(hitX, 190 + dy, 46, 28, -1.4, 0.85, '#dfe9ff', '#ffffff', 7, dir, 0.32);
@@ -3865,7 +3882,7 @@ export class BattleController {
         // CLASH BENTURAN BAJA: both great blades meet in a heavy, air-shattering lock.
         this.audio.playMutualKillImpact();
         this.audio.playSwordClash();
-        this.audio.playHelmetClang();
+        this.audio.playBladeHit(true);
         this.spawnArcSlash(fx.x, 192 + dy, 54, 34, -1.5, 0.9, '#fff7d6', '#ffffff', 12, fx.dir, 0.42);
         this.spawnArcSlash(fx.x, 192 + dy, 46, 28, 0.9, -1.3, '#9fe8ff', '#ffffff', 8, -fx.dir, 0.38);
         this.spawnDirectionalSparks(fx.x, 192 + dy, fx.dir, '#ffe9a8', 58);
@@ -3902,7 +3919,7 @@ export class BattleController {
 
       case 'raphael_crescent': {
         // Cungkilan Gelombang Batu Tanah: greatsword gouges the marble, hurling a low shard wave.
-        this.audio.playSlash(2);
+        this.audio.playRaphaelCleave();
         this.audio.playHeavyImpact();
         this.spawnArcSlash(fx.x, 216 + dy, 30, 12, -0.5, 0.6, '#d4c9b8', '#fff3d6', 6.5, fx.dir, 0.22);
         this.spawnSlash(fx.x, 218 + dy, fx.x + fx.dir * 42, 216 + dy, '#e8dcc8', 4);
@@ -3916,6 +3933,7 @@ export class BattleController {
 
       case 'raphael_eruption': {
         // Tancap Pedang Pecah Marmer: two-handed plunge sends cracks racing out from Raphael.
+        this.audio.playSkillBurst();
         this.audio.playHeavyImpact();
         this.audio.playHelmetClang();
         this.spawnRing(fx.x, 220 + dy, 6, 50, '#d4c9b8', 3, 0.3);
@@ -3929,6 +3947,7 @@ export class BattleController {
 
       case 'raphael_eclipse_start': {
         // Dragging Greatsword Charge begins after the boss super-freeze.
+        this.audio.playSkillBurst();
         this.spawnRing(fx.x, 192 + dy, 8, 58, '#ff3b4a', 3.2, 0.4);
         this.spawnGroundCrack(fx.x, 221 + dy, 44, '#ff2b40', 1.6);
         this.startBossSuperFreeze();
@@ -3936,7 +3955,7 @@ export class BattleController {
       }
 
       case 'raphael_eclipse_slash': {
-        this.audio.playSlash(fx.hitNum);
+        this.audio.playRaphaelCleave(true);
         this.audio.playHeavyImpact();
         this.spawnArcSlash(fx.x + fx.dir * 18, 192 + dy, 50, 30, -1.4, 1.0, '#9e0b1c', '#ffd6db', 10, fx.dir, 0.24);
         this.spawnDirectionalSparks(fx.x + fx.dir * 24, 192 + dy, fx.dir, '#ff4d5a', 16);
@@ -3949,8 +3968,9 @@ export class BattleController {
 
       case 'raphael_eclipse_slam': {
         // Earthshatter Slam: the marble splits outward in a wide left-right shockwave.
+        this.audio.playSkillBurst();
         this.audio.playMutualKillImpact();
-        this.audio.playHeavyImpact();
+        this.audio.playHeavyStomp();
         this.spawnRing(fx.x, 212 + dy, 10, 82, '#ff2b40', 4.5, 0.38);
         this.spawnRing(fx.x, 218 + dy, 12, 112, '#ff7a5a', 2.5, 0.44);
         this.spawnGroundCrack(fx.x, 221 + dy, 92, '#ff2b40', 3.0);
@@ -4368,7 +4388,7 @@ export class BattleController {
     this.vfx.flashColor = '#0a0410';
     this.vfx.flashAlpha = 0.85;
     this.audio.playCutInDrop();
-    this.audio.playHelmetClang();
+    this.audio.playBladeHit(true);
     this.audio.playSwordClash();
     this.camera.shake(5.5, 0.45);
     this.showCutIn({
@@ -4554,7 +4574,7 @@ export class BattleController {
     if (!this.endingADropGolokDropped && frame >= 3) {
       this.endingADropGolokDropped = true;
       if (!this.vfx.props.some((prop) => prop.kind === 'asep_golok')) {
-        this.audio.playHelmetClang();
+        this.audio.playWeaponDrop();
         this.spawnProp('asep_golok', this.asepActor.x + 12, 206, 18, -60, 7);
       }
     }
@@ -4783,7 +4803,7 @@ export class BattleController {
     if (this.endingAFromDefeat && !this.departRaphaelSwordDropped && t >= 0.2) {
       this.departRaphaelSwordDropped = true;
       if (!this.vfx.props.some((prop) => prop.kind === 'raphael_sword')) {
-        this.audio.playHelmetClang();
+        this.audio.playWeaponDrop();
         this.spawnProp('raphael_sword', this.departFromRaphaelX + 18, 202, 28, -70, 8);
       }
     }
@@ -5021,8 +5041,8 @@ export class BattleController {
       // Fatal tragic clash: crisp impact flash, abrupt BGM silence, then 0.50s silent shock hold
       this.audio.stopBgm();
       this.audio.playCutInDrop();
-      this.audio.playSlash(3);
-      this.audio.playHeavyImpact();
+      this.audio.playRaphaelCleave(true);
+      this.audio.playBladeHit(true);
       this.spawnArcSlash(468, 192, 42, 28, -1.25, 0.85, '#ff4d5a', '#ffffff', 8, 1, 0.34);
       this.spawnRing(470, 192, 6, 46, '#ff9aa2', 3, 0.32);
       this.spawnSparks(470, 192, '#ff7373', 28);
@@ -5091,7 +5111,7 @@ export class BattleController {
 
     if (!this.endingBGolokDropped && this.phaseTimer >= 0.55) {
       this.endingBGolokDropped = true;
-      this.audio.playHelmetClang();
+      this.audio.playWeaponDrop();
       this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
     }
 
@@ -5266,8 +5286,9 @@ export class BattleController {
 
     if (!this.asepCounterParryDone && p >= 0.62) {
       this.asepCounterParryDone = true;
+      this.audio.playParryClang();
       this.audio.playSwordClash();
-      this.audio.playHeavyImpact();
+      this.audio.playBladeHit(true);
       const clashX = (this.asepActor.x + this.raphaelActor.x) * 0.5;
       this.spawnSparks(clashX, 192, '#ffe9a8', 34);
       this.spawnRing(clashX, 192, 6, 52, '#fff7d6', 3.5, 0.32);
@@ -5438,7 +5459,7 @@ export class BattleController {
         this.showClashCrossCut('asep_lunge', 'ltr', false);
       } else if (t >= 1.63 && this.mutualKillBeatStep === 3) {
         this.mutualKillBeatStep = 4;
-        this.audio.playSlash(2);
+        this.audio.playRaphaelCleave(true);
         this.showClashCrossCut('raphael_lunge', 'rtl', false);
       } else if (t >= 2.07 && this.mutualKillBeatStep === 4) {
         this.mutualKillBeatStep = 5;
@@ -5446,7 +5467,7 @@ export class BattleController {
         this.showClashCrossCut('asep_lunge', 'ltr', true);
       } else if (t >= 2.41 && this.mutualKillBeatStep === 5) {
         this.mutualKillBeatStep = 6;
-        this.audio.playSlash(2);
+        this.audio.playRaphaelCleave(true);
         this.showClashCrossCut('raphael_lunge', 'rtl', true);
       } else if (t >= 2.69 && this.mutualKillBeatStep === 6) {
         this.mutualKillBeatStep = 7;
@@ -5454,7 +5475,7 @@ export class BattleController {
         this.showClashCrossCut('asep_lunge', 'ltr', true);
       } else if (t >= 2.89 && this.mutualKillBeatStep === 7) {
         this.mutualKillBeatStep = 8;
-        this.audio.playSlash(3);
+        this.audio.playRaphaelCleave(true);
         this.showClashCrossCut('raphael_lunge', 'rtl', true);
       }
     } else if (t < 8.85) {
@@ -5513,8 +5534,9 @@ export class BattleController {
       if (t >= 3.45 && !this.mutualKillCgShown) {
         this.mutualKillCgShown = true;
         this.audio.playMutualKillImpact();
-        this.audio.playHeavyImpact();
-        this.audio.playSlash(3);
+        this.audio.playSkillBurst();
+        this.audio.playBladeHit(true);
+        this.audio.playRaphaelCleave(true);
         this.camera.shake(12, 0.6);
         this.triggerRgbSplit(420);
         this.spawnSparks(midX - 18, 192, '#ff4d5a', 28);
@@ -5559,7 +5581,7 @@ export class BattleController {
             };
       if (!this.mutualKillRaphSwordDropped && t >= 9.55) {
         this.mutualKillRaphSwordDropped = true;
-        this.audio.playHelmetClang();
+        this.audio.playWeaponDrop();
         this.spawnProp('raphael_sword', raphFinalX + 12, 200, 48, -110, 10);
       }
       if (!this.mutualKillRaphDustDone && rDeathP >= 0.78) {
@@ -5578,7 +5600,7 @@ export class BattleController {
       } else {
         if (!this.mutualKillAsepGolokDropped) {
           this.mutualKillAsepGolokDropped = true;
-          this.audio.playHelmetClang();
+          this.audio.playWeaponDrop();
           this.spawnProp('asep_golok', this.asepActor.x - 10, 206, -24, -75, -8);
         }
         const aDeathP = Math.min(1, (t - 9.9) / 2.15);
@@ -6259,7 +6281,7 @@ export class BattleController {
     if (!this.endingDBreachDustDone && p >= 0.1) {
       this.endingDBreachDustDone = true;
       this.camera.shake(6.5, 0.4);
-      this.audio.playHeavyImpact();
+      this.audio.playHeavyStomp();
       this.spawnDust(176, 224, 1, 12, '#d4c9b8');
       this.spawnRing(176, 220, 8, 52, '#f3e4c0', 3, 0.4);
     }
@@ -6561,7 +6583,7 @@ export class BattleController {
     const slashStep = (this.qteIndex % 3) + 1;
     this.audio.playSlash(slashStep);
     this.audio.playQteSuccess();
-    this.audio.playHeavyImpact();
+    this.audio.playBladeHit(true);
     this.spawnArcSlash(guard.x, 192, 38, 26, -1.35, 0.85, '#ffd875', '#ffffff', 7, dir, 0.28);
     this.spawnDirectionalSparks(guard.x, 192, dir, '#ffd875', 22);
     this.spawnDust(guard.x, 224, dir, 6, '#d4c9b8');
@@ -6807,8 +6829,8 @@ export class BattleController {
     } else {
       if (!this.endingDBetrayalImpacted) {
         this.endingDBetrayalImpacted = true;
-        this.audio.playSlash(3);
-        this.audio.playHeavyImpact();
+        this.audio.playRaphaelCleave(true);
+        this.audio.playBladeHit(true);
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#ff2b40';
         this.vfx.flashAlpha = 0.72;
@@ -6817,7 +6839,7 @@ export class BattleController {
         this.spawnSparks(this.asepActor.x - 4, 194, '#ff2b40', 32);
         this.spawnArcSlash(this.asepActor.x - 2, 194, 34, 22, -1.2, 0.9, '#ff2b40', '#ffffff', 7, 1, 0.28);
         // The lowered golok slips from Asep's grip and clatters across the marble
-        this.audio.playHelmetClang();
+        this.audio.playWeaponDrop();
         this.spawnProp('asep_golok', this.asepActor.x - 14, 200, -46, -118, -12);
         this.camera.shake(7, 0.45);
         this.camera.pulseZoom(1.2, 0.5);
@@ -6873,7 +6895,7 @@ export class BattleController {
     this.vfx.flashColor = '#ffffff';
     this.vfx.flashAlpha = 1;
     this.triggerRgbSplit(320);
-    this.audio.playHeavyImpact();
+    this.audio.playHeavyStomp();
   }
 
   private showEndingDStompCg(): void {
@@ -7061,7 +7083,7 @@ export class BattleController {
 
     if (!this.endingDFailGolokDropped && this.phaseTimer >= 0.14) {
       this.endingDFailGolokDropped = true;
-      this.audio.playHelmetClang();
+      this.audio.playWeaponDrop();
       this.spawnProp('asep_golok', this.asepActor.x + 4, 204, -36, -110, -10);
     }
 

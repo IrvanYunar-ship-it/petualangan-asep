@@ -18,16 +18,51 @@ import sfxArmorMarch from '../assets/audio/sfx/sfx_armor_march.mp3';
 import sfxIronShackle from '../assets/audio/sfx/sfx_iron_shackle.mp3';
 import sfxDawnBirds from '../assets/audio/sfx/sfx_dawn_birds.mp3';
 
+import sfxGolokSlash from '../assets/audio/sfx/sfx_golok_slash.mp3';
+import sfxRaphaelCleave from '../assets/audio/sfx/sfx_raphael_cleave.mp3';
+import sfxParryClang from '../assets/audio/sfx/sfx_parry_clang.mp3';
+import sfxBladeHit from '../assets/audio/sfx/sfx_blade_hit.mp3';
+import sfxDashWhoosh from '../assets/audio/sfx/sfx_dash_whoosh.mp3';
+import sfxSkillBurst from '../assets/audio/sfx/sfx_skill_burst.mp3';
+import sfxSpearThrust from '../assets/audio/sfx/sfx_spear_thrust.mp3';
+import sfxArmorShatter from '../assets/audio/sfx/sfx_armor_shatter.mp3';
+import sfxWeaponDrop from '../assets/audio/sfx/sfx_weapon_drop.mp3';
+import sfxHeavyStomp from '../assets/audio/sfx/sfx_heavy_stomp.mp3';
+
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
 const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
 
-type Mp3SfxId = 'paper_unroll' | 'armor_march' | 'iron_shackle' | 'dawn_birds';
+type Mp3SfxId =
+  | 'paper_unroll'
+  | 'armor_march'
+  | 'iron_shackle'
+  | 'dawn_birds'
+  | 'golok_slash'
+  | 'raphael_cleave'
+  | 'parry_clang'
+  | 'blade_hit'
+  | 'dash_whoosh'
+  | 'skill_burst'
+  | 'spear_thrust'
+  | 'armor_shatter'
+  | 'weapon_drop'
+  | 'heavy_stomp';
 
 const SFX_URLS: Record<Mp3SfxId, string> = {
   paper_unroll: sfxPaperUnroll,
   armor_march: sfxArmorMarch,
   iron_shackle: sfxIronShackle,
-  dawn_birds: sfxDawnBirds
+  dawn_birds: sfxDawnBirds,
+  golok_slash: sfxGolokSlash,
+  raphael_cleave: sfxRaphaelCleave,
+  parry_clang: sfxParryClang,
+  blade_hit: sfxBladeHit,
+  dash_whoosh: sfxDashWhoosh,
+  skill_burst: sfxSkillBurst,
+  spear_thrust: sfxSpearThrust,
+  armor_shatter: sfxArmorShatter,
+  weapon_drop: sfxWeaponDrop,
+  heavy_stomp: sfxHeavyStomp
 };
 
 export interface BgmPlaybackInfo {
@@ -1211,14 +1246,18 @@ export class AudioEngine {
 
   public playParryDeflect(): void {
     // Resonant steel CLANG-SHING with reverb ring + crisp low-end thump
-    this.playNoiseBurst(0.09, 2800, 0.15);
-    this.playMetallicRing([1480, 2210, 3120], 0.28, 0.055, true);
-    this.playFreqSweep(150, 55, 0.14, 'sine', 0.12);
+    this.playMp3Sfx('parry_clang', () => {
+      this.playNoiseBurst(0.09, 2800, 0.15);
+      this.playMetallicRing([1480, 2210, 3120], 0.28, 0.055, true);
+      this.playFreqSweep(150, 55, 0.14, 'sine', 0.12);
+    }, { gain: 0.68, pitchJitter: 0.03, volumeJitter: 0.06 });
   }
 
   public playDashWhoosh(): void {
-    this.playBandpassNoiseSweep(1650, 460, 0.14, 0.085);
-    this.playFreqSweep(220, 90, 0.08, 'sine', 0.045);
+    this.playMp3Sfx('dash_whoosh', () => {
+      this.playBandpassNoiseSweep(1650, 460, 0.14, 0.085);
+      this.playFreqSweep(220, 90, 0.08, 'sine', 0.045);
+    }, { gain: 0.58, pitchJitter: 0.07, volumeJitter: 0.1 });
   }
 
   public playSwordDraw(): void {
@@ -1229,8 +1268,10 @@ export class AudioEngine {
 
   public playSlash(step = 1): void {
     const heavy = step >= 3;
-    this.playBandpassNoiseSweep(heavy ? 1800 : 2800, heavy ? 420 : 880, heavy ? 0.12 : 0.085, heavy ? 0.13 : 0.1);
-    this.playFreqSweep(heavy ? 540 : 820 + step * 90, heavy ? 140 : 240, heavy ? 0.11 : 0.08, 'triangle', 0.055);
+    this.playMp3Sfx('golok_slash', () => {
+      this.playBandpassNoiseSweep(heavy ? 1800 : 2800, heavy ? 420 : 880, heavy ? 0.12 : 0.085, heavy ? 0.13 : 0.1);
+      this.playFreqSweep(heavy ? 540 : 820 + step * 90, heavy ? 140 : 240, heavy ? 0.11 : 0.08, 'triangle', 0.055);
+    }, { gain: 0.62, pitchJitter: 0.06, volumeJitter: 0.1 });
   }
 
   public playHeavyImpact(): void {
@@ -1322,7 +1363,7 @@ export class AudioEngine {
 
   // ------------------------------------------------------------------ MP3 one-shot SFX
 
-  /** Decode the four cinematic one-shot SFX into WebAudio buffers (idempotent). */
+  /** Decode all cinematic & battle one-shot SFX into WebAudio buffers (idempotent). */
   public preloadSfx(): void {
     if (this.sfxPreloadStarted) {
       return;
@@ -1449,6 +1490,75 @@ export class AudioEngine {
       });
       this.playNoiseBurst(0.5, 1100, 0.02);
     }, { gain: 0.55, pitchJitter: 0.02, volumeJitter: 0.05 });
+  }
+
+  // ------------------------------------------------------------------ Battle one-shot SFX
+
+  public playGolokSlash(step = 1): void {
+    this.playSlash(step);
+  }
+
+  public playRaphaelCleave(heavy = false): void {
+    this.playMp3Sfx('raphael_cleave', () => {
+      this.playBandpassNoiseSweep(heavy ? 1600 : 2100, heavy ? 340 : 520, heavy ? 0.16 : 0.12, heavy ? 0.16 : 0.12);
+      this.playFreqSweep(heavy ? 460 : 620, heavy ? 90 : 160, heavy ? 0.16 : 0.12, 'triangle', heavy ? 0.09 : 0.06);
+    }, { gain: 0.72, pitchJitter: 0.04, volumeJitter: 0.07 });
+  }
+
+  public playParryClang(): void {
+    this.playParryDeflect();
+  }
+
+  public playBladeHit(heavy = false): void {
+    this.playMp3Sfx('blade_hit', () => {
+      this.playNoiseBurst(heavy ? 0.12 : 0.08, heavy ? 620 : 1400, heavy ? 0.15 : 0.11);
+      this.playFreqSweep(heavy ? 190 : 300, heavy ? 58 : 110, heavy ? 0.16 : 0.1, 'triangle', heavy ? 0.12 : 0.07);
+    }, {
+      gain: heavy ? 0.72 : 0.64,
+      pitchJitter: 0.05,
+      volumeJitter: 0.09
+    });
+  }
+
+  public playSkillBurst(): void {
+    this.playMp3Sfx('skill_burst', () => {
+      this.playFreqSweep(150, 42, 0.34, 'triangle', 0.15);
+      this.playBandpassNoiseSweep(1400, 3600, 0.24, 0.09);
+      this.playMetallicRing([1320, 1980, 2640], 0.32, 0.05, true);
+    }, { gain: 0.74, pitchJitter: 0.025, volumeJitter: 0.05 });
+  }
+
+  public playSpearThrust(): void {
+    this.playMp3Sfx('spear_thrust', () => {
+      this.playBandpassNoiseSweep(900, 3200, 0.12, 0.1);
+      this.playFreqSweep(320, 120, 0.1, 'triangle', 0.07);
+    }, { gain: 0.66, pitchJitter: 0.04, volumeJitter: 0.07 });
+  }
+
+  public playArmorShatter(): void {
+    this.playMp3Sfx('armor_shatter', () => {
+      this.playNoiseBurst(0.11, 2400, 0.12);
+      this.playMetallicRing([880, 1340, 1980], 0.3, 0.065, true);
+      this.playTone(2320, 0.12, 'sine', 0.04, 0.06);
+      this.playTone(2960, 0.1, 'sine', 0.032, 0.13);
+      this.playTone(1860, 0.11, 'triangle', 0.03, 0.19);
+    }, { gain: 0.74, pitchJitter: 0.03, volumeJitter: 0.06 });
+  }
+
+  public playWeaponDrop(): void {
+    this.playMp3Sfx('weapon_drop', () => {
+      this.playNoiseBurst(0.12, 2200, 0.09);
+      this.playMetallicRing([760, 1180, 1620], 0.26, 0.05, false);
+      this.playFreqSweep(240, 70, 0.18, 'triangle', 0.08);
+    }, { gain: 0.66, pitchJitter: 0.045, volumeJitter: 0.08 });
+  }
+
+  public playHeavyStomp(): void {
+    this.playMp3Sfx('heavy_stomp', () => {
+      this.playNoiseBurst(0.16, 380, 0.17);
+      this.playFreqSweep(150, 38, 0.24, 'triangle', 0.16);
+      this.playFreqSweep(110, 48, 0.14, 'sawtooth', 0.045);
+    }, { gain: 0.78, pitchJitter: 0.03, volumeJitter: 0.06 });
   }
 
   private ensureContext(): AudioContext | null {
