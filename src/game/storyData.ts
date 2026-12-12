@@ -702,7 +702,7 @@ export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Bilah emas itu ditarik paksa dari punggung Asep hingga tubuhnya terbanting keras ke marmer altar. Sebelum ia sempat menarik napas, sepatu bot berpelat baja milik Raphael menghantam dan menekan kepalanya ke lantai yang ternoda merah.'
+      text: 'Bilah emas itu ditarik paksa dari punggung Asep hingga tubuhnya terbanting keras ke marmer altar. Sebelum ia sempat menarik napas, sepatu bot berpelat baja milik Raphael menghantam dan menekan punggung Asep yang bersimbah darah ke marmer dingin hingga kacamatanya retak.'
     },
     {
       speaker: 'Panglima Raphael',
@@ -716,7 +716,7 @@ export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Raphael menginjak kepala Asep makin dalam ke marmer dingin di hadapan seluruh isi Balairung. Para tamu bangsawan membeku dalam diam yang penuh ketakutan—tak seorang pun berani bersuara, bergerak, ataupun menolong.'
+      text: 'Raphael menekan punggung Asep makin dalam ke marmer dingin di hadapan seluruh isi Balairung, sementara pecahan kacamatanya ikut tergilas. Para tamu bangsawan membeku dalam diam yang penuh ketakutan—tak seorang pun berani bersuara, bergerak, ataupun menolong.'
     },
     {
       speaker: 'Putri Surni',

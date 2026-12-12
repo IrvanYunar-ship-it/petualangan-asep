@@ -1942,6 +1942,17 @@ export class BattleController {
     this.els.duel.root.removeAttribute('data-phase');
     this.callbacks.onDuelActiveChange(false);
     this.vfx.speedlinesAlpha = 0.25;
+    // Freeze the live tableau in the exact standoff layout beneath the CG.
+    this.asepActor.x = FINAL_ASEP_X;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_wedding_clash', frame: 9, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = SURNI_CLIMAX_X;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = { sheet: 'surni_wedding_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
     this.phase = 'ending_d_standoff_cg';
     this.phaseTimer = 0;
     this.showActionCg('ending_d_standoff');
@@ -6485,8 +6496,8 @@ export class BattleController {
       this.asepActor.x = FINAL_ASEP_X;
       this.asepActor.facing = 'right';
       this.asepActor.anim = {
-        sheet: t < 0.6 ? 'asep_wedding_guard' : 'asep_unarmed_idle',
-        frame: Math.floor(this.elapsed * 5) % 4,
+        sheet: 'asep_wedding_guard',
+        frame: Math.floor(this.elapsed * 6) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -6508,6 +6519,12 @@ export class BattleController {
       this.asepActor.x = FINAL_ASEP_X + (532 - FINAL_ASEP_X) * ease;
       this.asepActor.facing = 'right';
       this.applyCutsceneRun(this.asepActor, dt, 10, 0.08, '#e2d7c5', 'unarmed');
+      this.asepActor.anim = {
+        sheet: 'asep_wedding_run_lower',
+        frame: Math.floor((t - 1.2) * 11) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
 
       this.surniActor.x = SURNI_CLIMAX_X + (556 - SURNI_CLIMAX_X) * ease;
       this.surniActor.facing = 'left';
@@ -6557,44 +6574,34 @@ export class BattleController {
       }
       const shockP = Math.min(1, (t - 3.0) / 0.45);
       this.asepActor.anim = {
-        sheet: 'asep_turn_shock',
+        sheet: 'asep_wedding_turn_shock',
         frame: Math.min(3, Math.floor(shockP * 4)),
         frameWidth: 64,
         frameHeight: 64
       };
 
+      const screamP = Math.min(1, (t - 3.0) / 0.7);
       this.surniActor.x = 556;
       this.surniActor.yOffset = 0;
       this.surniActor.facing = 'left';
       this.surniActor.anim = {
-        sheet: 'surni_wedding_idle',
-        frame: Math.floor(this.elapsed * 8) % 8,
+        sheet: 'surni_wedding_scream',
+        frame: Math.min(5, Math.floor(screamP * 6)),
         frameWidth: 64,
         frameHeight: 64
       };
 
       this.raphaelActor.facing = 'right';
-      if (t < 3.6) {
-        const riseP = (t - 3.0) / 0.6;
-        this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-        this.raphaelActor.anim = {
-          sheet: 'raphael_unarmed_rise',
-          frame: Math.min(7, Math.floor(riseP * 8)),
-          frameWidth: 80,
-          frameHeight: 64
-        };
-      } else {
-        const lungeP = (t - 3.6) / 0.2;
-        const lungeEase = this.easeOutCubic(lungeP);
-        this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X + (514 - FINAL_RAPHAEL_KNEEL_X) * lungeEase;
-        this.raphaelActor.darkAura = true;
-        this.raphaelActor.anim = {
-          sheet: 'raphael_p2_lunge',
-          frame: Math.min(3, Math.floor(lungeP * 4)),
-          frameWidth: 80,
-          frameHeight: 64
-        };
-      }
+      this.raphaelActor.darkAura = false;
+      const ambushP = Math.min(1, (t - 3.0) / 0.8);
+      const lungeEase = this.easeOutCubic(Math.max(0, (t - 3.5) / 0.3));
+      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X + (514 - FINAL_RAPHAEL_KNEEL_X) * lungeEase;
+      this.raphaelActor.anim = {
+        sheet: 'raphael_wedding_ambush',
+        frame: Math.min(7, Math.floor(ambushP * 8)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
     } else {
       if (!this.endingDBetrayalImpacted) {
         this.endingDBetrayalImpacted = true;
@@ -6607,6 +6614,9 @@ export class BattleController {
         this.vfx.speedlinesAlpha = 0;
         this.spawnSparks(this.asepActor.x - 4, 194, '#ff2b40', 32);
         this.spawnArcSlash(this.asepActor.x - 2, 194, 34, 22, -1.2, 0.9, '#ff2b40', '#ffffff', 7, 1, 0.28);
+        // The lowered golok slips from Asep's grip and clatters across the marble
+        this.audio.playHelmetClang();
+        this.spawnProp('asep_golok', this.asepActor.x - 14, 200, -46, -118, -12);
         this.camera.shake(7, 0.45);
         this.camera.pulseZoom(1.2, 0.5);
         this.triggerRgbSplit(240);
@@ -6619,7 +6629,7 @@ export class BattleController {
       this.asepActor.yOffset = 0;
       this.asepActor.facing = 'right';
       this.asepActor.anim = {
-        sheet: 'asep_p3_death',
+        sheet: 'asep_wedding_death',
         frame: Math.min(7, Math.floor(fallP * 8)),
         frameWidth: 64,
         frameHeight: 64
@@ -6628,8 +6638,8 @@ export class BattleController {
       this.raphaelActor.facing = 'right';
       this.raphaelActor.darkAura = false;
       this.raphaelActor.anim = {
-        sheet: t < 4.15 ? 'raphael_p2_lunge' : 'raphael_wedding_unmasked_idle',
-        frame: t < 4.15 ? 3 : 0,
+        sheet: 'raphael_wedding_ambush',
+        frame: 7,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -6676,6 +6686,17 @@ export class BattleController {
       return;
     }
     this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    // Align the live sprites underneath the translucent stomp CG so the cut is seamless.
+    this.asepActor.x = FINAL_ASEP_X + 20;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_wedding_death', frame: 7, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = FINAL_ASEP_X + 42;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = FINAL_ASEP_X + 95;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = { sheet: 'surni_wedding_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
     this.phase = 'ending_d_humiliation';
     this.phaseTimer = 0;
     this.dialogue.start(getEndingDHumiliationLines(this.flags), () => {
@@ -6692,11 +6713,11 @@ export class BattleController {
     this.endingDBlackoutSpriteFaded = false;
     this.asepActor.x = FINAL_ASEP_X + 20;
     this.asepActor.facing = 'right';
-    this.asepActor.anim = { sheet: 'asep_p3_death', frame: 7, frameWidth: 64, frameHeight: 64 };
+    this.asepActor.anim = { sheet: 'asep_wedding_death', frame: 7, frameWidth: 64, frameHeight: 64 };
     this.raphaelActor.x = FINAL_ASEP_X + 42;
     this.raphaelActor.facing = 'left';
     this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_unmasked_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.raphaelActor.anim = { sheet: 'raphael_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = FINAL_ASEP_X + 95;
     this.surniActor.facing = 'left';
     this.surniActor.anim = { sheet: 'surni_wedding_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
@@ -6730,6 +6751,12 @@ export class BattleController {
       sheet: 'surni_wedding_kneel_cry',
       frame: 5 + (Math.floor(this.elapsed * 3.2) % 3),
       frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.anim = {
+      sheet: 'raphael_wedding_stomp',
+      frame: Math.floor(this.elapsed * 4.2) % 6,
+      frameWidth: 80,
       frameHeight: 64
     };
 

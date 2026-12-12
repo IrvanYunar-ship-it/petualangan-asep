@@ -861,6 +861,16 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
 
     if pose.get("sword_visible", True):
         draw_sword(d, hand, sword_ang, sword_len, 4.0, b_col, b_hi, P["gold"], guard_w=4.2)
+    if pose.get("sword_visible", True) and pose.get("blood_blade", False):
+        tip_x = hand[0] + math.cos(math.radians(sword_ang)) * sword_len
+        tip_y = hand[1] + math.sin(math.radians(sword_ang)) * sword_len
+        blood = SURNI_PAL["blood"]
+        blood_dk = SURNI_PAL["blood_dark"]
+        for frac in (0.35, 0.52, 0.7, 0.86, 0.97):
+            bx = round(hand[0] + (tip_x - hand[0]) * frac)
+            by = round(hand[1] + (tip_y - hand[1]) * frac)
+            d.point((bx, by), fill=blood)
+        d.point((round(tip_x), round(tip_y)), fill=blood_dk)
     draw_poly_limb(d, (sh_x + 4, sh_y + 3), hand, 4.4, P["armor_red_hi"])
     d.rectangle([round(hand[0] - 2), round(hand[1] - 2), round(hand[0] + 2), round(hand[1] + 2)], fill=P["gold"])
 
@@ -1594,6 +1604,55 @@ def build_asep_sheets():
     ]
     save_sheet("asep_wedding_clash", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_clash])
 
+    # 10j. asep_wedding_run_lower (8 frames): panicked downhill sprint toward Surni with the
+    # golok deliberately lowered to his side so he does not threaten the wedding guests.
+    run_lower_strides = [(-8, 8), (-6, 6), (-1, 1), (5, -5), (8, -8), (6, -6), (1, -1), (-5, 5)]
+    run_lower_bobs = [0, 1, -1, -1, 0, 1, -1, -1]
+    run_lower_frames = []
+    for i, (fl, bl) in enumerate(run_lower_strides):
+        bob = run_lower_bobs[i]
+        run_lower_frames.append(add_ground_shadow(render_asep_frame({
+            "wedding": True,
+            "oy": bob if bob < 0 else 0,
+            "crouch": 2 if bob > 0 else 1,
+            "lean": 4,
+            "fl_x": fl, "bl_x": bl,
+            "fk_bend": 3 if fl > 0 else 1,
+            "bk_bend": 1 if bl < 0 else 3,
+            "fa_ang": 108 + round(math.sin((i / 8.0) * math.pi * 2) * 6), "fa_len": 9,
+            "ba_ang": 150 - round(math.sin((i / 8.0) * math.pi * 2) * 8), "ba_len": 9,
+            "sword_ang": 152 + round(math.sin((i / 8.0) * math.pi * 2) * 8),
+            "cloth_flow": -5 - round(math.sin((i / 8.0) * math.pi * 4) * 1.4),
+        }), 20, 42, 61))
+    save_sheet("asep_wedding_run_lower", run_lower_frames)
+
+    # 10k. asep_wedding_turn_shock (4 frames): Asep whips his head back over his shoulder in
+    # shock as Surni screams, golok still hanging low from his running grip.
+    turn_shock_wedding_specs = [
+        {"crouch": 1, "lean": 0, "head_ox": -1, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 78, "ba_ang": 112, "sword_ang": 150, "cloth_flow": 0},
+        {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 54, "ba_ang": 122, "sword_ang": 145, "cloth_flow": 2},
+        {"crouch": 2, "lean": -2, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 44, "ba_ang": 128, "sword_ang": 140, "cloth_flow": 2},
+        {"crouch": 3, "lean": -2, "head_ox": -3, "head_oy": 1, "fl_x": 4, "bl_x": -4, "fa_ang": 38, "ba_ang": 134, "sword_ang": 136, "cloth_flow": 3},
+    ]
+    turn_shock_wedding_frames = []
+    for p in turn_shock_wedding_specs:
+        frame = render_asep_frame({
+            **p,
+            "wedding": True,
+            "look_back": True,
+            "shocked": True,
+            "fa_len": 9,
+            "ba_len": 9,
+            "sword_visible": True,
+            "sword_sheathed": False,
+            "scabbard_empty": True,
+        })
+        turn_shock_wedding_frames.append(add_ground_shadow(frame, 20, 40, 61))
+    save_sheet("asep_wedding_turn_shock", turn_shock_wedding_frames)
+
+    # 10l. asep_wedding_death (8 frames): stabbed in the back in his downhill satchel costume.
+    save_sheet("asep_wedding_death", [render_asep_p3_death_frame(i, wedding=True) for i in range(8)])
+
 
 def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
     """
@@ -1793,21 +1852,32 @@ def render_asep_pickup_parry_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(img, 18, 42, 61)
 
 
-def render_asep_p3_death_frame(frame_idx: int) -> Image.Image:
+def render_asep_p3_death_frame(frame_idx: int, wedding: bool = False) -> Image.Image:
     """
     Renders 8-frame tragic death sequence for Asep (64x64):
     f0-f2 staggering weak clutching chest wound -> f3-f4 collapsing to knees ->
     f5-f6 reaching trembling hand toward Surni -> f7 lying flat lifeless beside Surni.
+    With wedding=True the downhill satchel & cross-strap stay visible throughout.
     """
     P = ASEP_PAL
     BLOOD = SURNI_PAL["blood"]
     BLOOD_DK = SURNI_PAL["blood_dark"]
+
+    def draw_wedding_satchel(draw, hip_x, hip_y):
+        if not wedding:
+            return
+        sx = round(hip_x + 2)
+        sy = round(hip_y - 1)
+        draw.rectangle([sx, sy, sx + 4, sy + 4], fill=P["leather"])
+        draw.rectangle([sx, sy + 2, sx + 4, sy + 4], fill=P["leather_sh"])
+        draw.point((sx + 2, sy + 1), fill=P["buckle"])
 
     if frame_idx in (0, 1, 2):
         ox = [-3, -1, 1][frame_idx]
         crouch = [3, 5, 6][frame_idx]
         lean = [-3, 1, 3][frame_idx]
         img = render_asep_frame({
+            "wedding": wedding,
             "ox": ox, "crouch": crouch, "lean": lean,
             "head_ox": 0, "head_oy": 1 + frame_idx, "head_bow": 1,
             "fl_x": 5 - frame_idx, "bl_x": -5 + frame_idx,
@@ -1838,6 +1908,7 @@ def render_asep_p3_death_frame(frame_idx: int) -> Image.Image:
         d.rectangle([13, 57, 17, 62], fill=P["boots"])
         d.polygon([(22, 52), (33, 52), (35, 59), (21, 59)], fill=P["batik"])
         d.point((26, 55), fill=P["batik_dot"])
+        draw_wedding_satchel(d, hip[0], hip[1])
         d.polygon([(sh[0] - 4, sh[1]), (sh[0] + 5, sh[1]), (hip[0] + 5, hip[1]), (hip[0] - 4, hip[1])], fill=P["tunic"])
         d.rectangle([sh[0] - 4, sh[1] - 1, sh[0] + 1, sh[1] + 3], fill=P["leather"])
         d.rectangle([sh[0], sh[1] + 4, sh[0] + 3, sh[1] + 8], fill=BLOOD)
@@ -1865,6 +1936,7 @@ def render_asep_p3_death_frame(frame_idx: int) -> Image.Image:
         d.rectangle([10, 57, 14, 62], fill=P["boots"])
         d.rectangle([22, 54, 29, 61], fill=P["batik"])
         d.point((25, 57), fill=P["batik_dot"])
+        draw_wedding_satchel(d, hip[0], hip[1])
         draw_poly_limb(d, hip, sh, 8.0, P["tunic"])
         d.rectangle([sh[0] - 3, sh[1] - 1, sh[0] + 2, sh[1] + 3], fill=P["leather"])
         d.rectangle([sh[0] - 2, sh[1] + 3, sh[0] + 1, sh[1] + 6], fill=BLOOD)
@@ -1886,6 +1958,7 @@ def render_asep_p3_death_frame(frame_idx: int) -> Image.Image:
     d.rectangle([6, 56, 10, 62], fill=P["boots"])
     d.rectangle([22, 56, 28, 62], fill=P["batik"])
     d.point((24, 58), fill=P["batik_dot"])
+    draw_wedding_satchel(d, 22, 56)
     d.rectangle([27, 55, 38, 62], fill=P["tunic"])
     d.line([(28, 56), (37, 56)], fill=P["tunic_hi"], width=1)
     d.rectangle([34, 55, 38, 58], fill=P["leather"])
@@ -2897,6 +2970,48 @@ def build_raphael_sheets():
             "cape_billow": -6, "cape_lift": 2,
         }), 22, 48, 61))
     save_sheet("raphael_wedding_kneel_stagger", wedding_kneel)
+
+    # 21l. raphael_wedding_ambush (8 frames): bare-headed bridal Raphael snatches the fallen gold
+    # greatsword and drives it into Asep's back, then wrenches it free.
+    wedding_ambush = [
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -4, "crouch": 13, "lean": -4, "fl_x": 6, "bl_x": -8, "fk_bend": 3, "bk_bend": 3, "fa_ang": 118, "fa_len": 11, "ba_ang": 74, "ba_len": 10, "sword_ang": 162, "cape_billow": -5, "cape_lift": 2},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -2, "crouch": 8, "lean": -1, "fl_x": 7, "bl_x": -9, "fa_ang": 92, "fa_len": 11, "ba_ang": 96, "ba_len": 10, "sword_ang": 122, "cape_billow": -8, "cape_lift": 3},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 0, "crouch": 6, "lean": 3, "fl_x": 8, "bl_x": -10, "fa_ang": 154, "fa_len": 10, "ba_ang": 64, "ba_len": 10, "sword_ang": 10, "cape_billow": -11, "cape_lift": 4,
+         "speed_lines": [(4, 34, 14, (210, 60, 70, 170))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 9, "crouch": 6, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 11, "sword_ang": 0, "cape_billow": -20, "cape_lift": 7,
+         "smears": [(50, 35, 28, 8, -22, 22, 12, (210, 34, 52, 235), (255, 236, 232, 250))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 11, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -11, "fa_ang": 2, "fa_len": 14, "ba_ang": 170, "ba_len": 11, "sword_ang": 2, "cape_billow": -22, "cape_lift": 8,
+         "blood_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 10, "crouch": 7, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 16, "fa_len": 13, "ba_ang": 160, "ba_len": 11, "sword_ang": 10, "cape_billow": -19, "cape_lift": 7, "blood_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 6, "crouch": 5, "lean": 4, "fl_x": 10, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "ba_ang": 144, "ba_len": 11, "sword_ang": 58, "cape_billow": -15, "cape_lift": 4, "blood_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 3, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -8, "fa_ang": 78, "fa_len": 12, "ba_ang": 132, "ba_len": 11, "sword_ang": 92, "cape_billow": -12, "cape_lift": 3, "blood_blade": True},
+    ]
+    save_sheet("raphael_wedding_ambush", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_ambush])
+
+    # 21m. raphael_wedding_stomp (6 frames): arrogant victory breathing, one boot grinding down on
+    # Asep's back while the bloodied gold greatsword hangs in his grip.
+    wedding_stomp = []
+    for i in range(6):
+        phase = (i / 6.0) * math.pi * 2
+        breath = 1 if math.sin(phase) > 0.1 else 0
+        wedding_stomp.append(add_ground_shadow(render_raphael_frame({
+            "wedding": True, "crown": False, "disheveled": True, "crimson_eye": True,
+            "sword_visible": True,
+            "blood_blade": True,
+            "crouch": 3 + breath,
+            "lean": 3,
+            "fl_x": 15, "bl_x": -7,
+            "fl_y": 0, "bl_y": 0,
+            "fk_bend": 3, "bk_bend": 1,
+            "fa_ang": 92 + round(math.sin(phase) * 3), "fa_len": 12,
+            "ba_ang": 118 - round(math.sin(phase) * 3), "ba_len": 11,
+            "sword_ang": 104 + round(math.sin(phase) * 4),
+            "head_ox": 1, "head_oy": breath,
+            "cape_billow": -15 + round(math.sin(phase - 0.5) * 2),
+            "cape_lift": 4 + breath,
+            "cape_wave": round(math.sin(phase) * 2),
+        }), 22, 50, 61))
+    save_sheet("raphael_wedding_stomp", wedding_stomp)
 
 
 def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
@@ -4300,6 +4415,24 @@ def build_surni_sheets():
             "blink": i == 5,
         }))
     save_sheet("surni_wedding_idle", wedding_idle)
+
+    # 24e2. surni_wedding_scream (6 frames): panicked bridal warning shriek, both arms flung
+    # forward toward Asep as she cries out "ASEP, MENGHINDAR!!".
+    scream_specs = [
+        {"ox": -1, "crouch": 1, "lean": -1, "fl_x": 3, "bl_x": -3, "fa_ang": 34, "fa_len": 7, "flow": -4, "tears": 1, "cry_mouth": True},
+        {"ox": 1, "crouch": 1, "lean": 2, "fl_x": 4, "bl_x": -3, "fa_ang": -24, "fa_len": 9, "ba_ang": -38, "reach_both": True, "flow": -7, "tears": 1, "cry_mouth": True, "skirt_flare": 1},
+        {"ox": 2, "crouch": 0, "lean": 5, "fl_x": 5, "bl_x": -3, "fa_ang": -40, "fa_len": 10, "ba_ang": -54, "reach_both": True, "flow": -9, "tears": 2, "cry_mouth": True, "skirt_flare": 2},
+        {"ox": 2, "crouch": 1, "lean": 5, "fl_x": 5, "bl_x": -4, "fa_ang": -34, "fa_len": 10, "ba_ang": -50, "reach_both": True, "flow": -8, "tears": 2, "cry_mouth": True, "skirt_flare": 2},
+        {"ox": 1, "crouch": 1, "lean": 4, "fl_x": 4, "bl_x": -4, "fa_ang": -30, "fa_len": 9, "ba_ang": -44, "reach_both": True, "flow": -7, "tears": 2, "cry_mouth": True, "skirt_flare": 1},
+        {"ox": 0, "crouch": 2, "lean": 2, "fl_x": 3, "bl_x": -4, "fa_ang": -12, "fa_len": 8, "ba_ang": -26, "reach_both": True, "flow": -5, "tears": 1, "cry_mouth": True},
+    ]
+    scream_frames = []
+    for p in scream_specs:
+        scream_frames.append(render_surni_frame({
+            "wedding": True,
+            **p,
+        }))
+    save_sheet("surni_wedding_scream", scream_frames)
 
     wedding_run = []
     for i, (fl, bl) in enumerate(run_strides):
