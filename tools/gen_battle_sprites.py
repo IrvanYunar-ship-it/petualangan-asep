@@ -518,6 +518,22 @@ def render_asep_frame(pose: dict) -> Image.Image:
     d.rectangle([round(sh_x - 4), round(sh_y - 1), round(sh_x), round(sh_y + 1)], fill=P["leather_hi"])
     d.point((round(sh_x - 1), round(sh_y)), fill=P["buckle"])
 
+    # Ending D downhill variant: worn indigo tunic + leather hip satchel & extra cross-strap
+    if pose.get("wedding", False):
+        # Frayed, travel-worn tunic patches
+        for wx, wy in ((1, 5), (-1, 7), (3, 9), (0, 11)):
+            d.point((round(sh_x + wx), round(sh_y + wy)), fill=P["tunic_sh"])
+        d.point((round(hip_x - 5 + flow), round(hip_y + 7)), fill=P["outline"])
+        # Small leather satchel slung on the back hip
+        sat_x = round(hip_x + 5)
+        sat_y = round(hip_y + 1)
+        d.rectangle([sat_x, sat_y, sat_x + 4, sat_y + 5], fill=P["leather"])
+        d.rectangle([sat_x, sat_y + 3, sat_x + 4, sat_y + 5], fill=P["leather_sh"])
+        d.rectangle([sat_x + 1, sat_y + 1, sat_x + 3, sat_y + 2], fill=P["leather_hi"])
+        d.point((sat_x + 2, sat_y + 3), fill=P["buckle"])
+        # Second strap running over the chest into the satchel
+        d.line([(round(sh_x - 2), round(sh_y + 3)), (sat_x, sat_y)], fill=P["leather_sh"], width=1)
+
     # Neck & Head
     d.rectangle([round(sh_x - 1), round(sh_y - 3), round(sh_x + 2), round(sh_y)], fill=P["skin_sh"])
     hx, hy = round(head_x), round(head_y)
@@ -752,6 +768,11 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
     d.rectangle([round(hip_x - 1), round(hip_y - 2), round(hip_x + 2), round(hip_y + 1)], fill=P["gold_hi"])
     d.rectangle([round(hip_x - 6), round(hip_y + 1), round(hip_x + 6), round(hip_y + 4)], fill=P["armor_red"])
     d.line([(round(hip_x - 6), round(hip_y + 4)), (round(hip_x + 6), round(hip_y + 4))], fill=P["gold"], width=1)
+    # Ending D bridal-armor: ivory-gold ceremonial sash crossing the breastplate
+    if pose.get("wedding", False):
+        d.line([(round(sh_x - 6), round(sh_y + 1)), (round(hip_x + 5), round(hip_y - 1))], fill=(238, 230, 206, 255), width=2)
+        d.line([(round(sh_x - 5), round(sh_y + 1)), (round(hip_x + 5), round(hip_y - 2))], fill=P["gold_hi"], width=1)
+        d.point((round((sh_x + hip_x) * 0.5), round((sh_y + hip_y) * 0.5)), fill=P["gold_hi"])
     # Heavy sculpted gilded pauldrons
     d.rectangle([round(sh_x - 9), round(sh_y - 2), round(sh_x - 2), round(sh_y + 4)], fill=P["gold_sh"])
     d.rectangle([round(sh_x - 8), round(sh_y - 2), round(sh_x - 2), round(sh_y + 2)], fill=P["gold"])
@@ -760,7 +781,42 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
 
     # Head: Phase 1 Crowned Full-Head Gold-Filigree Helm vs Phase 2 Unmasked w/ Crimson Eye Trail
     hx, hy = round(head_x), round(head_y)
-    if not phase2:
+    if pose.get("wedding", False):
+        # Ending D bridal-armor Raphael: OPEN face (no closed helm). Babak 1-3 wears the
+        # gold keraton Jamang bridal crown; after the crown is cleaved he is bare-headed.
+        d.rectangle([hx - 4, hy - 5, hx + 5, hy + 4], fill=P["skin"])
+        d.rectangle([hx - 4, hy - 2, hx - 1, hy + 4], fill=P["skin_sh"])
+        d.point((hx + 4, hy), fill=P["skin_hi"])
+        # Slicked-back black hair; a touch looser & wilder once the crown is gone
+        d.rectangle([hx - 6, hy - 8, hx + 5, hy - 4], fill=P["hair"])
+        d.rectangle([hx - 6, hy - 6, hx - 3, hy + 1], fill=P["hair"])
+        d.line([(hx - 3, hy - 7), (hx + 3, hy - 7)], fill=P["hair_hi"], width=1)
+        if pose.get("disheveled", False):
+            # Furious unbound strands flying loose after the crown shatters
+            d.rectangle([hx - 8, hy - 9, hx - 5, hy - 3], fill=P["hair"])
+            d.rectangle([hx + 5, hy - 10, hx + 8, hy - 4], fill=P["hair"])
+            d.point((hx - 7, hy - 10), fill=P["hair_hi"])
+            d.point((hx + 7, hy - 11), fill=P["hair_hi"])
+        else:
+            d.rectangle([hx + 3, hy - 5, hx + 5, hy - 3], fill=P["hair"])
+        # Fierce eye — calm proud for Babak 1-3, crimson fury once unmasked
+        if pose.get("crimson_eye", False):
+            d.rectangle([hx + 1, hy - 2, hx + 4, hy - 1], fill=P["eye_p2"])
+            d.point((hx + 3, hy - 2), fill=P["eye_p2_core"])
+        else:
+            d.rectangle([hx + 2, hy - 2, hx + 4, hy - 1], fill=P["outline"])
+        if pose.get("crown", False):
+            # Ornate gold keraton Jamang bridal crown across the brow (Babak 1-3)
+            d.rectangle([hx - 7, hy - 7, hx + 6, hy - 4], fill=P["gold"])
+            d.line([(hx - 6, hy - 7), (hx + 5, hy - 7)], fill=P["gold_hi"], width=1)
+            d.rectangle([hx - 5, hy - 10, hx - 3, hy - 6], fill=P["gold"])
+            d.rectangle([hx - 1, hy - 12, hx + 2, hy - 6], fill=P["gold_hi"])
+            d.rectangle([hx + 3, hy - 10, hx + 5, hy - 6], fill=P["gold_hi"])
+            d.point((hx - 4, hy - 11), fill=P["gold_hi"])
+            d.point((hx + 4, hy - 11), fill=P["gold_hi"])
+            # Dangling gold bead ornament on the temple
+            d.point((hx - 6, hy - 2), fill=P["gold_hi"])
+    elif not phase2:
         # Full dark-steel helmet with ornate gold crown & visor trim (ref_raphael_helm.png)
         d.rectangle([hx - 5, hy - 6, hx + 5, hy + 4], fill=P["armor_dark_hi"])
         d.rectangle([hx - 5, hy - 6, hx - 2, hy + 4], fill=P["armor_dark"])
@@ -798,8 +854,13 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
 
     b_col = P["blade_p2"] if phase2 and pose.get("crimson_blade", False) else P["blade"]
     b_hi = P["blade_p2_core"] if phase2 and pose.get("crimson_blade", False) else P["blade_hi"]
+    if pose.get("wedding", False) and not phase2:
+        # The Agung bridal panglima carries a ceremonial GOLD keraton greatsword
+        b_col = P["gold_hi"]
+        b_hi = (255, 250, 218, 255)
 
-    draw_sword(d, hand, sword_ang, sword_len, 4.0, b_col, b_hi, P["gold"], guard_w=4.2)
+    if pose.get("sword_visible", True):
+        draw_sword(d, hand, sword_ang, sword_len, 4.0, b_col, b_hi, P["gold"], guard_w=4.2)
     draw_poly_limb(d, (sh_x + 4, sh_y + 3), hand, 4.4, P["armor_red_hi"])
     d.rectangle([round(hand[0] - 2), round(hand[1] - 2), round(hand[0] + 2), round(hand[1] + 2)], fill=P["gold"])
 
@@ -1464,6 +1525,74 @@ def build_asep_sheets():
         {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 26, "fa_len": 10, "ba_ang": 136, "ba_len": 8, "sword_ang": -22, "cloth_flow": -2},
     ]
     save_sheet("asep_ult_surya", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in ult_surya])
+
+    # 10i. Ending D bridal-crash variants (64x64): downhill Asep in his worn indigo tunic,
+    # cross-strap & leather hip satchel. Wary cornered guard, breach slash, and blade-lock clash.
+    wedding_guard = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        bob = round(math.sin(phase) * 0.8 + 0.5)
+        sway = round(math.sin(phase - 0.6) * 1.4)
+        wedding_guard.append(add_ground_shadow(render_asep_frame({
+            "wedding": True,
+            "crouch": 3 + bob,
+            "lean": 3,
+            "fl_x": 7, "bl_x": -7,
+            "fa_ang": 22 + math.sin(phase) * 4, "fa_len": 9,
+            "ba_ang": 138 - math.sin(phase) * 3, "ba_len": 8,
+            "sword_ang": -30 + math.sin(phase) * 3,
+            "cloth_flow": -3 + sway,
+            "blink": i == 5,
+        }), 20, 40, 61))
+    save_sheet("asep_wedding_guard", wedding_guard)
+
+    wedding_breach = [
+        # f0: Low charge coil bursting through the door
+        {"wedding": True, "ox": -2, "crouch": 6, "lean": 7, "fl_x": 9, "bl_x": -10, "fa_ang": 150, "fa_len": 9, "ba_ang": 70, "ba_len": 8, "sword_ang": 168, "cloth_flow": -6,
+         "speed_lines": [(4, 34, 14, (190, 220, 255, 190))]},
+        # f1: Big forward horizontal sabetan through the doorway guards
+        {"wedding": True, "ox": 6, "crouch": 4, "lean": 8, "fl_x": 11, "bl_x": -9, "fa_ang": 20, "fa_len": 11, "ba_ang": 158, "ba_len": 9, "sword_ang": 16, "cloth_flow": -7,
+         "smears": [(33, 39, 24, 12, -82, 40, 10, (60, 196, 234, 225), (236, 253, 255, 250))]},
+        {"wedding": True, "ox": 8, "crouch": 4, "lean": 8, "fl_x": 12, "bl_x": -9, "fa_ang": 6, "fa_len": 11, "ba_ang": 166, "ba_len": 9, "sword_ang": 2, "cloth_flow": -9,
+         "smears": [(34, 40, 23, 11, -60, 54, 9, (72, 208, 242, 210), (255, 255, 255, 245))]},
+        # f3: Spinning reversal — backhand carve opposite direction
+        {"wedding": True, "ox": 5, "crouch": 3, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": -66, "fa_len": 11, "ba_ang": 152, "ba_len": 9, "sword_ang": -80, "cloth_flow": -7,
+         "smears": [(35, 36, 23, 19, 68, -86, 10, (60, 196, 234, 230), (255, 255, 255, 255))]},
+        {"wedding": True, "ox": 6, "crouch": 2, "lean": 6, "fl_x": 11, "bl_x": -8, "fa_ang": -78, "fa_len": 11, "ba_ang": 160, "ba_len": 9, "sword_ang": -92, "cloth_flow": -6,
+         "smears": [(36, 35, 22, 18, 30, -96, 6, (44, 186, 228, 140), (236, 253, 255, 185))]},
+        {"wedding": True, "ox": 4, "crouch": 4, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 20, "fa_len": 10, "ba_ang": 144, "ba_len": 8, "sword_ang": 18, "cloth_flow": -4},
+        {"wedding": True, "ox": 2, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -6, "fa_ang": 28, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": 0, "cloth_flow": -3},
+        {"wedding": True, "ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 26, "fa_len": 9, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -2},
+    ]
+    save_sheet("asep_wedding_breach_slash", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_breach])
+
+    wedding_clash = [
+        # f0-f1: Coil & brace into blade-lock
+        {"wedding": True, "ox": -2, "crouch": 5, "lean": -2, "fl_x": 5, "bl_x": -7, "fa_ang": -20, "fa_len": 10, "ba_ang": 60, "ba_len": 8, "sword_ang": -95, "cloth_flow": 1},
+        {"wedding": True, "ox": -1, "crouch": 6, "lean": 0, "fl_x": 6, "bl_x": -8, "fa_ang": -10, "fa_len": 10, "ba_ang": 48, "ba_len": 8, "sword_ang": -85, "cloth_flow": 2,
+         "sparks": [(44, 33, 5, 5, 7, 150, 12, (255, 248, 208, 255), (255, 200, 90, 230))]},
+        # f2-f3: Blade-lock — both hands straining, feet braced, sparks screaming off the edge
+        {"wedding": True, "ox": 0, "crouch": 7, "lean": 2, "fl_x": 7, "bl_x": -9, "fa_ang": 0, "fa_len": 11, "ba_ang": 36, "ba_len": 9, "sword_ang": -70, "cloth_flow": 3,
+         "smears": [(43, 33, 10, 12, -95, 30, 3, (255, 244, 190, 180), (255, 255, 255, 220))],
+         "sparks": [(45, 34, 6, 6, 8, 155, 16, (255, 252, 224, 255), (255, 196, 80, 235))]},
+        {"wedding": True, "ox": 1, "crouch": 7, "lean": 3, "fl_x": 7, "bl_x": -9, "fa_ang": 6, "fa_len": 11, "ba_ang": 30, "ba_len": 9, "sword_ang": -64, "cloth_flow": 3,
+         "sparks": [(45, 34, 7, 6, 8, 150, 14, (255, 250, 212, 255), (255, 198, 82, 230))]},
+        # f4-f5: Tangkis balik — breaking the lock with a snap
+        {"wedding": True, "ox": 4, "crouch": 4, "lean": 6, "fl_x": 9, "bl_x": -8, "fa_ang": 30, "fa_len": 11, "ba_ang": 150, "ba_len": 9, "sword_ang": 24, "cloth_flow": -6,
+         "smears": [(35, 36, 22, 14, -70, 55, 9, (255, 220, 118, 230), (255, 255, 255, 250))]},
+        {"wedding": True, "ox": 6, "crouch": 3, "lean": 7, "fl_x": 10, "bl_x": -9, "fa_ang": 20, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": 16, "cloth_flow": -7,
+         "smears": [(36, 38, 23, 12, -40, 62, 6, (60, 198, 234, 190), (255, 255, 255, 235))]},
+        # f6-f7: Rising upward crown-cleaving tebasan
+        {"wedding": True, "ox": 4, "oy": -3, "crouch": 2, "lean": 5, "fl_x": 8, "bl_x": -7, "fa_ang": -70, "fa_len": 11, "ba_ang": 148, "ba_len": 9, "sword_ang": -88, "cloth_flow": -4,
+         "smears": [(34, 34, 22, 19, 78, -92, 9, (255, 226, 132, 240), (255, 255, 255, 255))]},
+        {"wedding": True, "ox": 6, "crouch": 3, "lean": 6, "fl_x": 9, "bl_x": -8, "fa_ang": 34, "fa_len": 11, "ba_ang": 156, "ba_len": 9, "sword_ang": 30, "cloth_flow": -5,
+         "smears": [(35, 37, 23, 16, -105, 60, 7, (255, 220, 120, 165), (255, 255, 255, 210))]},
+        # f8-f9: Sword-disarming downward finish & settle
+        {"wedding": True, "ox": 7, "crouch": 4, "lean": 8, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 11, "ba_ang": 160, "ba_len": 9, "sword_ang": 50, "cloth_flow": -8,
+         "smears": [(36, 39, 22, 16, -30, 70, 5, (255, 226, 136, 150), (255, 255, 255, 195))]},
+        {"wedding": True, "ox": 4, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": 30, "fa_len": 10, "ba_ang": 140, "ba_len": 8, "sword_ang": 6, "cloth_flow": -3},
+    ]
+    save_sheet("asep_wedding_clash", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_clash])
 
 
 def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
@@ -2662,6 +2791,113 @@ def build_raphael_sheets():
     # 21j. raphael_surni_hug (12 frames, 96x64): Injured unarmed Raphael dropping to knees & embracing weeping Surni
     save_sheet("raphael_surni_hug", [render_raphael_surni_hug_frame(i) for i in range(12)])
 
+    # 21k. Ending D bridal-armor duel sheets (80x64): open-faced Raphael in the Agung bridal armor.
+    # Babak 1-3 wear the gold Jamang crown; Babak 4-5 are bare-headed & furious after the crown splits.
+    wedding_idle = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        b = 1 if math.sin(phase) > 0.25 else 0
+        wave = round(math.sin(phase) * 2.0)
+        wedding_idle.append(add_ground_shadow(render_raphael_frame({
+            "wedding": True, "crown": True,
+            "crouch": 1 + b, "lean": 1,
+            "fl_x": 7, "bl_x": -7,
+            "fa_ang": 35 + math.sin(phase) * 2.5, "fa_len": 11,
+            "sword_ang": -35 + math.sin(phase) * 2.5,
+            "cape_billow": -9 + round(math.sin(phase - 0.5) * 2.2),
+            "cape_lift": 1 + b,
+            "cape_wave": wave,
+        }), 22, 48, 61))
+    save_sheet("raphael_wedding_idle", wedding_idle)
+
+    wedding_cleave = [
+        {"wedding": True, "crown": True, "ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
+        {"wedding": True, "crown": True, "ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "ba_ang": 62, "ba_len": 11, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
+        {"wedding": True, "crown": True, "ox": -5, "oy": -2, "crouch": 2, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
+        {"wedding": True, "crown": True, "ox": 7, "crouch": 6, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": 14, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": 18, "cape_billow": -18, "cape_lift": 8,
+         "smears": [
+             (42, 35, 29, 22, -125, 55, 13, (176, 22, 46, 235), (255, 188, 192, 248)),
+             (43, 36, 25, 18, -110, 48, 6, (238, 198, 112, 190), (255, 255, 255, 240)),
+         ]},
+        {"wedding": True, "crown": True, "ox": 9, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 34, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 42, "cape_billow": -19, "cape_lift": 7,
+         "smears": [(44, 37, 27, 19, -52, 66, 7, (176, 22, 46, 145), (255, 198, 200, 195))]},
+        {"wedding": True, "crown": True, "ox": 8, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 152, "ba_len": 12, "sword_ang": 48, "cape_billow": -16, "cape_lift": 5},
+        {"wedding": True, "crown": True, "ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
+        {"wedding": True, "crown": True, "ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
+    ]
+    save_sheet("raphael_wedding_cleave", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_cleave])
+
+    wedding_clash = [
+        {"wedding": True, "crown": True, "ox": -2, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": 120, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 138, "cape_billow": -8, "cape_lift": 3},
+        {"wedding": True, "crown": True, "ox": 1, "crouch": 5, "lean": 4, "fl_x": 9, "bl_x": -10, "fa_ang": 78, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": 82, "cape_billow": -11, "cape_lift": 5},
+        {"wedding": True, "crown": True, "ox": 3, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 46, "fa_len": 13, "ba_ang": 120, "ba_len": 11, "sword_ang": 40, "cape_billow": -14, "cape_lift": 7,
+         "sparks": [(52, 33, 8, 6, 8, 150, 14, (255, 250, 220, 255), (255, 196, 90, 235))]},
+        {"wedding": True, "crown": True, "ox": 4, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -11, "fa_ang": 38, "fa_len": 13, "ba_ang": 128, "ba_len": 11, "sword_ang": 32, "cape_billow": -15, "cape_lift": 7,
+         "smears": [(51, 33, 8, 12, -60, 40, 3, (255, 244, 190, 170), (255, 255, 255, 210))],
+         "sparks": [(52, 34, 9, 6, 9, 155, 18, (255, 252, 224, 255), (255, 198, 82, 235))]},
+        {"wedding": True, "crown": True, "ox": 4, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 42, "fa_len": 13, "ba_ang": 124, "ba_len": 11, "sword_ang": 36, "cape_billow": -14, "cape_lift": 6,
+         "sparks": [(52, 34, 10, 5, 8, 150, 14, (255, 250, 212, 255), (255, 196, 80, 230))]},
+        {"wedding": True, "crown": True, "ox": 5, "crouch": 5, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 40, "fa_len": 12, "ba_ang": 140, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 4},
+        {"wedding": True, "crown": True, "ox": 3, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 12, "cape_billow": -11, "cape_lift": 3},
+        {"wedding": True, "crown": True, "ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
+    ]
+    save_sheet("raphael_wedding_clash", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_clash])
+
+    # Babak 4-5: crown cleaved off — bare head, loosened hair, crimson fury eye
+    wedding_unmasked_idle = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        b = round(math.sin(phase) * 0.9 + 0.9)
+        wave = round(math.sin(phase) * 2.2)
+        wedding_unmasked_idle.append(add_ground_shadow(render_raphael_frame({
+            "wedding": True, "crown": False, "disheveled": True, "crimson_eye": True,
+            "crouch": 3 + b, "lean": 4,
+            "fl_x": 8, "bl_x": -8,
+            "fa_ang": 48 + math.sin(phase) * 3, "fa_len": 12,
+            "sword_ang": 25 - math.sin(phase) * 4,
+            "cape_billow": -14 + round(math.sin(phase - 0.6) * 2.5),
+            "cape_lift": 3 + b,
+            "cape_wave": wave,
+            "crimson_blade": True,
+        }), 22, 49, 61))
+    save_sheet("raphael_wedding_unmasked_idle", wedding_unmasked_idle)
+
+    wedding_frenzy = [
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -3, "crouch": 5, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": 148, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 165, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 9, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 4, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
+         "smears": [(46, 37, 33, 17, -95, 58, 14, (218, 24, 46, 245), (255, 224, 226, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 10, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 24, "cape_billow": -18, "cape_lift": 7, "crimson_blade": True,
+         "smears": [(48, 38, 29, 13, -35, 65, 6, (218, 24, 46, 140), (255, 224, 226, 185))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 10, "crouch": 2, "lean": 9, "fl_x": 13, "bl_x": -9, "fa_ang": -52, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -68, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(46, 34, 32, 25, 78, -96, 14, (195, 20, 40, 245), (255, 224, 226, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 9, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -68, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": -84, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True,
+         "smears": [(47, 33, 28, 21, 15, -100, 6, (195, 20, 40, 140), (255, 224, 226, 185))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 3, "crouch": 3, "lean": -2, "fl_x": 9, "bl_x": -9, "fa_ang": -115, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": -135, "cape_billow": -10, "cape_lift": 7, "crimson_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 11, "crouch": 7, "lean": 11, "fl_x": 15, "bl_x": -11, "fa_ang": 34, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": 45, "cape_billow": -22, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(45, 36, 32, 25, -128, 62, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
+    ]
+    save_sheet("raphael_wedding_frenzy", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_frenzy])
+
+    wedding_kneel = []
+    for i in range(6):
+        p = i / 5.0
+        drop = round(p * 14)
+        wedding_kneel.append(add_ground_shadow(render_raphael_frame({
+            "wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
+            "sword_visible": False,
+            "crouch": 2 + drop,
+            "lean": -3 - round(p * 4),
+            "fl_x": 8 + round(p * 2), "bl_x": -8 - round(p * 2),
+            "fl_y": round(p * 2), "bl_y": round(p * 3),
+            "fk_bend": 3, "bk_bend": 3,
+            "fa_ang": 74 + round(p * 20), "fa_len": 10,
+            "ba_ang": 150, "ba_len": 10,
+            "head_ox": -2, "head_oy": round(p * 2),
+            "cape_billow": -6, "cape_lift": 2,
+        }), 22, 48, 61))
+    save_sheet("raphael_wedding_kneel_stagger", wedding_kneel)
+
 
 def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
     """
@@ -3618,6 +3854,12 @@ def render_surni_frame(pose: dict) -> Image.Image:
     d.line([(round(hip_x - 4 - skirt_flare * 0.6 + flow * 0.2), round(cy - 4 - skirt_lift)), (round(hip_x + 4 + skirt_flare * 0.8), round(cy - 4 - skirt_lift))], fill=P["gold_hi"], width=1)
     for dx, dy in ((-3, 3), (1, 3), (-1, 5), (3, 5), (-3, 7), (1, 7), (-1, 9), (2, 9), (-2, 11), (1, 11)):
         d.point((round(hip_x + dx), round(hip_y + dy)), fill=P["gold_hi"])
+    if is_wedding:
+        # Jasmine buds & gold thread glinting along the moving bridal hem
+        hem_wave = pose.get("hem_wave", 0)
+        for jx in (-4, 0, 4):
+            d.point((round(hip_x + jx + hem_wave * 0.5), round(cy - 4 - skirt_lift)), fill=P["jasmine"])
+        d.point((round(hip_x + 3 + hem_wave * 0.5), round(cy - 5 - skirt_lift)), fill=P["gold_hi"])
 
     # Embroidered Ivory Kebaya torso + Golden V-Lapel + Layered Chest Brooch (ref_surni.png)
     torso_pts = [
@@ -3650,15 +3892,23 @@ def render_surni_frame(pose: dict) -> Image.Image:
     fa_ang = math.radians(pose.get("fa_ang", 55))
     fa_len = pose.get("fa_len", 7)
     hand = (sh_x + 1 + math.cos(fa_ang) * fa_len, sh_y + 2 + math.sin(fa_ang) * fa_len)
-    draw_poly_limb(d, (sh_x + 1, sh_y + 2), hand, 2.8, P["kebaya_hi"])
-    # Shawl trailing loop from forearm
-    d.polygon([
-        (round(hand[0] - 1), round(hand[1] + 1)),
-        (round(hand[0] + 1), round(hand[1] + 1)),
-        (round(hand[0] - 2 + flow * 0.4), round(hand[1] + 5 + shawl_wave * 0.5)),
-        (round(hand[0] - 4 + flow * 0.5), round(hand[1] + 4)),
-    ], fill=P["shawl"])
-    d.rectangle([round(hand[0] - 1), round(hand[1] - 1), round(hand[0] + 1), round(hand[1] + 1)], fill=P["skin"])
+    if is_wedding and pose.get("anxious", False):
+        # Both trembling hands clasped protectively over her anxious heart
+        draw_poly_limb(d, (sh_x - 2, sh_y + 2), (sh_x, sh_y + 5), 2.5, P["kebaya_sh"])
+        draw_poly_limb(d, (sh_x + 3, sh_y + 2), (sh_x + 2, sh_y + 5), 2.7, P["kebaya_hi"])
+        d.rectangle([sh_x - 1, sh_y + 4, sh_x + 2, sh_y + 6], fill=P["skin"])
+        d.point((sh_x + 1, sh_y + 5), fill=P["skin_sh"])
+        d.point((sh_x, sh_y + 4), fill=P["gold_hi"])
+    else:
+        draw_poly_limb(d, (sh_x + 1, sh_y + 2), hand, 2.8, P["kebaya_hi"])
+        # Shawl trailing loop from forearm
+        d.polygon([
+            (round(hand[0] - 1), round(hand[1] + 1)),
+            (round(hand[0] + 1), round(hand[1] + 1)),
+            (round(hand[0] - 2 + flow * 0.4), round(hand[1] + 5 + shawl_wave * 0.5)),
+            (round(hand[0] - 4 + flow * 0.5), round(hand[1] + 4)),
+        ], fill=P["shawl"])
+        d.rectangle([round(hand[0] - 1), round(hand[1] - 1), round(hand[0] + 1), round(hand[1] + 1)], fill=P["skin"])
 
     # Neck & petite anime head
     d.rectangle([round(sh_x - 1), round(sh_y - 2), round(sh_x + 1), round(sh_y)], fill=P["skin_sh"])
@@ -3686,6 +3936,10 @@ def render_surni_frame(pose: dict) -> Image.Image:
     if pose.get("cry_mouth", False):
         d.rectangle([hx + 1, hy + 2, hx + 2, hy + 3], fill=P["outline"])
         d.point((hx + 1, hy + 3), fill=P["skin_sh"])
+    if pose.get("anxious", False):
+        # Worried knit brow & a small trembling parted mouth
+        d.point((hx + 1, hy - 2), fill=P["hair"])
+        d.point((hx + 2, hy + 3), fill=P["outline"])
     # Hair cap & bun + iconic 2 front side locks + ornate dangling gold hairpin (ref_surni.png)
     d.rectangle([hx - 5, hy - 8, hx + 4, hy - 4], fill=P["hair"])
     d.rectangle([hx - 5, hy - 6, hx - 3, hy + 1], fill=P["hair"])
@@ -4025,19 +4279,24 @@ def build_surni_sheets():
     save_sheet("surni_stand_cry", [render_surni_stand_cry_frame(i) for i in range(8)])
 
     # 24e. Wedding gown variants for Ending D (white gold-embroidered kebaya & bridal skirt)
+    # Anxious bride idle: hands clasped over her heart, nervous shallow breathing, trembling hem.
     wedding_idle = []
     for i in range(8):
         phase = (i / 8.0) * math.pi * 2
-        b = 1 if math.sin(phase) > 0.35 else 0
-        wave = round(math.sin(phase) * 1.4)
+        b = 1 if math.sin(phase) > 0.2 else 0
+        wave = round(math.sin(phase) * 1.2)
         wedding_idle.append(render_surni_frame({
             "wedding": True,
+            "anxious": True,
             "crouch": b,
             "lean": 0,
+            "head_oy": 1 if b else 0,
             "fl_x": 3, "bl_x": -3,
-            "fa_ang": 44 + math.sin(phase) * 3, "fa_len": 6,
+            "fa_ang": 78, "fa_len": 4,
             "flow": -2 + round(math.sin(phase - 0.5) * 1.2),
             "shawl_wave": wave,
+            "hem_wave": round(math.sin(phase * 2) * 1.2),
+            "skirt_flare": 0,
             "blink": i == 5,
         }))
     save_sheet("surni_wedding_idle", wedding_idle)

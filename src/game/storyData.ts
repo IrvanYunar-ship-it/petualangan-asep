@@ -553,10 +553,10 @@ export function getEndingDIntroLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'raphael_angkuh',
       side: 'right',
       voicePitch: 'raphael',
-      text: 'Baru saja hendak kuangkat gelas penghormatan... dan tikus pengasingan ini berani menerobos masuk ke pernikahanku?'
+      text: 'Baru saja hendak kuangkat gelas penghormatan di bawah jamang pengantinku... dan tikus pengasingan ini berani menerobos masuk ke pernikahanku?'
     },
     {
       speaker: 'Putri Surni',
@@ -579,10 +579,10 @@ export function getEndingDIntroLines(flags: StoryFlags): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'raphael_marah',
       side: 'right',
       voicePitch: 'raphael',
-      text: 'Pengawal elit! Pengkhianat rendahan ini mengotori lantai pesta. Kepung dan tebas dia di tempat!'
+      text: 'Pengawal elit! Pengkhianat rendahan ini mengotori ikrar suci dan lantai pestaku. Kepung dan tebas dia di tempat!'
     }
   ];
 }
@@ -611,10 +611,10 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'raphael_angkuh',
       side: 'right',
       voicePitch: 'raphael',
-      text: 'Berani sekali... pengawal rendahan menodai hari pernikahanku.'
+      text: 'Berani sekali... pengawal rendahan menodai hari pernikahanku dan mengotori jamang pengantin di dahiku.'
     },
     {
       speaker: 'Putri Surni',
@@ -635,7 +635,7 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'raphael_marah',
       side: 'right',
       voicePitch: 'raphael',
       text: 'Kalau begitu, matilah di karpet pestaku sendiri.'
@@ -643,10 +643,10 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
     {
       speaker: 'Panglima Raphael',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'raphael_marah',
       side: 'right',
       voicePitch: 'raphael',
-      text: 'Pesta ini sudah kau kotori... kalau begitu, tak perlu lagi aku menyembunyikan wajah di balik helm ini!'
+      text: 'Pesta dan ikrarku sudah kau kotori... tak perlu lagi aku menahan murka di balik jamang pengantin ini!'
     },
     {
       speaker: 'Asep',
@@ -654,7 +654,7 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Lepas helm itu kalau berani. Aku akan menghentikanmu—demi Surni!'
+      text: 'Lepas mahkota kebanggaanmu itu kalau berani. Aku akan menghentikanmu—demi Surni!'
     }
   ];
 }
@@ -748,12 +748,11 @@ export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
 }
 
 export function getEndingDFailLines(reason: 'qte' | 'duel', flags?: StoryFlags): DialogueLine[] {
-  const raphaelPortrait =
-    reason === 'qte'
-      ? 'raphael_helm'
-      : flags?.raphaelUnmasked
-        ? 'raphael_angkuh'
-        : 'raphael_helm';
+  const raphaelPortrait = reason === 'qte' && !flags?.raphaelUnmasked
+    ? 'raphael_marah'
+    : flags?.raphaelUnmasked
+      ? 'raphael_kalap'
+      : 'raphael_angkuh';
 
   return [
     {

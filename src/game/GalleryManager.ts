@@ -253,6 +253,14 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     unlockHint: 'Pecahkan pertahanan helm Raphael saat duel di Balairung'
   },
   {
+    id: 'cutin_mahkota_pecah',
+    title: 'Mahkota Terbelah',
+    tag: 'Ending D · Duel',
+    caption:
+      'Tebasan Asep membelah jamang pengantin emas Raphael, meruntuhkan wibawa ikrar pernikahan di hadapan seluruh Balairung.',
+    unlockHint: 'Belah mahkota pengantin Raphael pada duel cabang Ending D'
+  },
+  {
     id: 'surni_terluka',
     title: 'Tebasan yang Meleset',
     tag: 'Ending B',

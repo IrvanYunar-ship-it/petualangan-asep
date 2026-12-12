@@ -26,6 +26,7 @@ import cgPrologBayangan from '../assets/cg/cg_prolog_bayangan.png';
 import cgTamanSenja from '../assets/cg/cg_taman_senja.png';
 import cgCutinTekad from '../assets/cg/cg_cutin_tekad.png';
 import cgCutinHelmPecah from '../assets/cg/cg_cutin_helm_pecah.png';
+import cgCutinMahkotaPecah from '../assets/cg/cg_cutin_mahkota_pecah.png';
 import cgSurniTerluka from '../assets/cg/cg_surni_terluka.png';
 import cgRaphaelBerserk from '../assets/cg/cg_raphael_berserk.png';
 import cgClashSplit from '../assets/cg/cg_clash_split.png';
@@ -135,6 +136,7 @@ const CG_URLS: Record<CgId, string> = {
   taman_senja: cgTamanSenja,
   cutin_tekad: cgCutinTekad,
   cutin_helm_pecah: cgCutinHelmPecah,
+  cutin_mahkota_pecah: cgCutinMahkotaPecah,
   surni_terluka: cgSurniTerluka,
   raphael_berserk: cgRaphaelBerserk,
   clash_split: cgClashSplit,
