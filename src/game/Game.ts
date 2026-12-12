@@ -82,6 +82,7 @@ export class Game {
   private unlockedEndings = new Set<EndingId>();
 
   private currentLocation: LocationDef = LOCATIONS.alun_alun;
+  private stageLocationOverride: LocationDef | null = null;
   private readonly visitedLocations = new Set<LocationId>(['alun_alun']);
   private particles: AmbientParticle[] = [];
   private footDusts: AmbientParticle[] = [];
@@ -159,6 +160,17 @@ export class Game {
         onDuelActiveChange: (active) => {
           this.hud.viewportFrame.classList.toggle('is-duel-active', active);
           this.hud.appRoot.classList.toggle('is-duel-active', active);
+        },
+        onSetStageLocation: (locationId) => {
+          this.stageLocationOverride = locationId ? LOCATIONS[locationId] : null;
+          if (this.stageLocationOverride) {
+            this.particles = this.createParticles(this.stageLocationOverride);
+            this.footDusts = [];
+            this.hud.viewportFrame.dataset.time = this.stageLocationOverride.timeOfDay;
+          } else {
+            this.particles = this.createParticles(this.currentLocation);
+            this.hud.viewportFrame.dataset.time = this.currentLocation.timeOfDay;
+          }
         },
         onReturnToTitle: () => this.replayFromBeginning()
       }
@@ -434,6 +446,8 @@ export class Game {
         return 'koridor_istana';
       case 'balairung':
         return 'koridor_istana';
+      case 'teras_fajar':
+        return 'taman_istana';
     }
   }
 
@@ -449,6 +463,7 @@ export class Game {
     this.flags = createInitialFlags();
     this.resetNpcVisibility();
     this.duelTriggered = false;
+    this.stageLocationOverride = null;
     this.visitedLocations.clear();
     this.visitedLocations.add('alun_alun');
     this.battle.reset();
@@ -635,6 +650,7 @@ export class Game {
 
   private render(): void {
     const camOffset = this.camera.getOffset();
+    const activeLocation = this.stageLocationOverride ?? this.currentLocation;
     const nearestNpc = this.mode === 'explore' ? this.findNearestNpc(56) : null;
     const nearestProp = this.mode === 'explore' && !nearestNpc ? this.findNearestProp(50) : null;
     const nearestPortal = this.mode === 'explore' ? this.findNearestPortal(28) : null;
@@ -644,7 +660,7 @@ export class Game {
       this.transition.alpha > 0.001 ? this.transition.alpha.toFixed(3) : '0';
 
     this.renderer.render({
-      location: this.currentLocation,
+      location: activeLocation,
       player: this.player,
       cameraX: camOffset.x,
       cameraY: camOffset.y,
@@ -878,6 +894,7 @@ export class Game {
       this.flags = createInitialFlags();
       this.resetNpcVisibility();
       this.duelTriggered = false;
+      this.stageLocationOverride = null;
       this.visitedLocations.clear();
       this.visitedLocations.add('alun_alun');
       this.enterLocation('alun_alun', LOCATIONS.alun_alun.spawnX, 'right', false);
@@ -1044,6 +1061,12 @@ export class Game {
         vx = (Math.random() - 0.5) * 6;
         vy = -10 - Math.random() * 14;
         size = i % 4 === 0 ? 2 : 1;
+      } else if (location.id === 'teras_fajar') {
+        // Warm frangipani petals drifting on the dawn breeze.
+        color = i % 3 === 0 ? '#ffe3a8' : i % 3 === 1 ? '#f7cad7' : '#fff2cf';
+        vx = -8 - Math.random() * 10;
+        vy = 5 + Math.random() * 7;
+        size = i % 5 === 0 ? 2 : 1;
       }
 
       list.push({
@@ -1062,7 +1085,7 @@ export class Game {
   }
 
   private updateParticles(dt: number): void {
-    const { worldWidth, groundY } = this.currentLocation;
+    const { worldWidth, groundY } = this.stageLocationOverride ?? this.currentLocation;
 
     for (const p of this.particles) {
       p.x += p.vx * dt;

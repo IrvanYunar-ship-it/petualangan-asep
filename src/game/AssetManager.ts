@@ -21,6 +21,7 @@ import bgAlunAlun from '../assets/backgrounds/bg_alun_alun.png';
 import bgTamanIstana from '../assets/backgrounds/bg_taman_istana.png';
 import bgKoridorIstana from '../assets/backgrounds/bg_koridor_istana.png';
 import bgBalairung from '../assets/backgrounds/bg_balairung.png';
+import bgTerasFajar from '../assets/backgrounds/bg_teras_fajar.png';
 
 import cgPrologBayangan from '../assets/cg/cg_prolog_bayangan.png';
 import cgTamanSenja from '../assets/cg/cg_taman_senja.png';
@@ -37,6 +38,8 @@ import cgEndingA from '../assets/cg/cg_ending_a.png';
 import cgEndingAHug from '../assets/cg/cg_ending_a_hug.png';
 import cgEndingB from '../assets/cg/cg_ending_b.png';
 import cgEndingC from '../assets/cg/cg_ending_c.png';
+import cgEndingCArrest from '../assets/cg/cg_ending_c_arrest.png';
+import cgEndingCEmbrace from '../assets/cg/cg_ending_c_embrace.png';
 import cgEndingDStandoff from '../assets/cg/cg_ending_d_standoff.png';
 import cgEndingDStomp from '../assets/cg/cg_ending_d_stomp.png';
 import cgEndingDSurniCry from '../assets/cg/cg_ending_d_surni_cry.png';
@@ -128,7 +131,8 @@ const BACKGROUND_URLS: Partial<Record<LocationId, string>> = {
   alun_alun: bgAlunAlun,
   taman_istana: bgTamanIstana,
   koridor_istana: bgKoridorIstana,
-  balairung: bgBalairung
+  balairung: bgBalairung,
+  teras_fajar: bgTerasFajar
 };
 
 const CG_URLS: Record<CgId, string> = {
@@ -147,6 +151,8 @@ const CG_URLS: Record<CgId, string> = {
   ending_a_hug: cgEndingAHug,
   ending_b: cgEndingB,
   ending_c: cgEndingC,
+  ending_c_arrest: cgEndingCArrest,
+  ending_c_embrace: cgEndingCEmbrace,
   ending_d_standoff: cgEndingDStandoff,
   ending_d_stomp: cgEndingDStomp,
   ending_d_surni_cry: cgEndingDSurniCry

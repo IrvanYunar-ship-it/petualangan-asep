@@ -2404,6 +2404,17 @@ img {
   background: radial-gradient(circle at 50% 38%, #8f5c34 0%, #3a231c 56%, #140c10 100%);
 }
 
+#cg-overlay[data-cg='ending_c_arrest'] .cg-bg {
+  background: radial-gradient(circle at 50% 40%, #5c2733 0%, #26131c 55%, #0a060b 100%);
+}
+
+#cg-overlay[data-cg='ending_c_arrest'] .cg-petals {
+  opacity: 0.3;
+  background-image:
+    radial-gradient(circle, rgba(255, 196, 150, 0.5) 1.4px, transparent 2.1px),
+    radial-gradient(circle, rgba(190, 200, 230, 0.35) 1.1px, transparent 1.9px);
+}
+
 #cg-overlay.is-active .cg-bg {
   animation: cg-ken-burns 6.5s ease-out forwards;
 }

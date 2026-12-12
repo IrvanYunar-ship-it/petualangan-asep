@@ -1,8 +1,8 @@
-export type LocationId = 'alun_alun' | 'taman_istana' | 'koridor_istana' | 'balairung';
+export type LocationId = 'alun_alun' | 'taman_istana' | 'koridor_istana' | 'balairung' | 'teras_fajar';
 
 export type Direction = 'left' | 'right';
 
-export type TimeOfDay = 'sore' | 'senja' | 'malam' | 'klimaks';
+export type TimeOfDay = 'sore' | 'senja' | 'malam' | 'klimaks' | 'fajar';
 
 export type CharacterVisualId =
   | 'asep'
@@ -91,6 +91,8 @@ export type CgId =
   | 'ending_a_hug'
   | 'ending_b'
   | 'ending_c'
+  | 'ending_c_arrest'
+  | 'ending_c_embrace'
   | 'ending_d_standoff'
   | 'ending_d_stomp'
   | 'ending_d_surni_cry';
@@ -187,6 +189,8 @@ export type BattleSheetId =
   | 'pengawal_elit_walk'
   | 'penjaga_walk'
   | 'asep_surni_reunion'
+  | 'raphael_arrest_struggle'
+  | 'asep_surni_dawn_romance'
   | 'mutual_impale_clash';
 
 export interface SpriteAnimFrame {

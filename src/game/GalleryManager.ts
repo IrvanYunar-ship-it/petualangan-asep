@@ -325,6 +325,22 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     unlockHint: 'Jujur pada Surni di Taman Senja & periksa Surat Bersegel di Koridor, lalu bongkar di Balairung'
   },
   {
+    id: 'ending_c_arrest',
+    title: 'Kejatuhan Panglima',
+    tag: 'Ending C · Kejatuhan',
+    caption:
+      'Di Balairung yang hening, belenggu besi mengunci Raphael. Surat dakwaan palsunya terbuka di lantai sebagai bukti kejatuhannya.',
+    unlockHint: 'Saksikan penangkapan Raphael pada Ending C'
+  },
+  {
+    id: 'ending_c_embrace',
+    title: 'Pelukan di Bawah Sinar Fajar',
+    tag: 'Ending C · True Happy Ending',
+    caption:
+      'Di balkon Teras Fajar, Surni bersandar memeluk Asep saat kelopak kamboja beterbangan menyambut pagi pertama mereka.',
+    unlockHint: 'Saksikan puncak pelukan romantis Ending C'
+  },
+  {
     id: 'ending_d_standoff',
     title: 'Ujung Golok di Altar',
     tag: 'Ending D · Duel',

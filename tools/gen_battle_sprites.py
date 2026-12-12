@@ -2861,6 +2861,10 @@ def build_raphael_sheets():
     # 21i. raphael_injured_walk (6 frames): Wounded unarmed Raphael limping forward clutching ribs
     save_sheet("raphael_injured_walk", [render_raphael_injured_walk_frame(i) for i in range(6)])
 
+    # 21i2. raphael_arrest_struggle (8 frames): Unmasked Raphael kneeling, rising furious,
+    # shoving a guard aside, then wrenched back and locked by iron shackles (Ending C arrest).
+    save_sheet("raphael_arrest_struggle", [render_raphael_arrest_struggle_frame(i) for i in range(8)])
+
     # 21j. raphael_surni_hug (12 frames, 96x64): Injured unarmed Raphael dropping to knees & embracing weeping Surni
     save_sheet("raphael_surni_hug", [render_raphael_surni_hug_frame(i) for i in range(12)])
 
@@ -3658,6 +3662,89 @@ def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
         "front_hand": (sh_x + 1, sh_y + 11 + hand_dy),
         "cape_billow": cb, "cape_lift": cl, "cape_wave": cw,
     })
+
+
+# 8-frame Ending C arrest sequence: Raphael rises furious, shoves a guard aside, then
+# gets wrenched & cuffed before being forced back down to his knees.
+RAPHAEL_ARREST_POSES: list[dict] = [
+    # f0: kneeling on both knees, spine coiled, chin up, gauntlet braced on his thigh
+    {"ox": 0, "crouch": 13, "lean": 3, "head_oy": 3, "fl_x": 7, "bl_x": -7,
+     "ba_ang": 96, "ba_len": 10, "front_hand": (46, 50), "cape_billow": -8, "cape_lift": 1},
+    # f1: pushing off the knee to rise, shoulders driving forward
+    {"ox": 0, "crouch": 11, "lean": 4, "head_oy": 2, "fl_x": 8, "bl_x": -6, "ba_ang": 92, "ba_len": 10,
+     "front_hand": (49, 47), "cape_billow": -9, "cape_lift": 2},
+    # f2: rising to full height, fury taking over
+    {"ox": 1, "crouch": 8, "lean": 5, "fl_x": 7, "bl_x": -6, "ba_ang": 78, "ba_len": 11,
+     "front_hand": (50, 43), "cape_billow": -11, "cape_lift": 2, "cape_wave": 1},
+    # f3: throwing an arm to shove a guard aside
+    {"ox": 1, "crouch": 6, "lean": 6, "fl_x": 7, "bl_x": -6, "ba_ang": 70, "ba_len": 11,
+     "front_hand": (58, 40), "cape_billow": -12, "cape_lift": 2, "cape_wave": 1},
+    # f4: guards seize his shoulders, torso wrenched backward
+    {"ox": -1, "crouch": 5, "lean": 2, "head_ox": -1, "fl_x": 6, "bl_x": -7,
+     "ba_ang": 118, "ba_len": 11, "front_hand": (40, 42),
+     "cape_billow": -10, "cape_lift": 1, "cape_wave": -1},
+    # f5: arms hauled behind his back, iron cuffs snapping shut
+    {"ox": 0, "crouch": 4, "lean": -2, "head_oy": 1, "fl_x": 6, "bl_x": -6,
+     "ba_ang": 130, "ba_len": 10, "front_hand": (24, 44), "cape_billow": -9},
+    # f6: dragged down onto one knee, shoulders locked
+    {"ox": 0, "crouch": 12, "lean": 3, "head_oy": 2, "fl_x": 8, "bl_x": -8,
+     "ba_ang": 100, "ba_len": 10, "front_hand": (30, 52), "cape_billow": -8},
+    # f7: head bowed under the chains, fury gutted into defeat
+    {"ox": 0, "crouch": 13, "lean": 4, "head_oy": 3, "head_ox": 1, "fl_x": 8, "bl_x": -8,
+     "ba_ang": 98, "ba_len": 10, "front_hand": (32, 54), "cape_billow": -8},
+]
+
+
+def draw_shackle_chain(d: ImageDraw.ImageDraw, front: tuple, back: tuple) -> None:
+    """Iron cuffs + a short hanging chain linking both wrists behind the back (Ending C arrest)."""
+    iron = ELIT_PAL["iron"]
+    iron_hi = ELIT_PAL["iron_hi"]
+    iron_sh = ELIT_PAL["iron_sh"]
+
+    for wrist in (front, back):
+        wx, wy = round(wrist[0]), round(wrist[1])
+        d.rectangle([wx - 2, wy - 2, wx + 1, wy + 1], fill=iron)
+        d.rectangle([wx - 2, wy - 2, wx, wy - 1], fill=iron_hi)
+        d.point((wx + 1, wy + 1), fill=iron_sh)
+
+    steps = 6
+    for i in range(steps + 1):
+        t = i / steps
+        cx = round(front[0] + (back[0] - front[0]) * t)
+        cy = round(front[1] + (back[1] - front[1]) * t + math.sin(t * math.pi) * 2.5)
+        if i % 2 == 0:
+            d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=iron)
+            d.point((cx, cy), fill=iron_hi)
+        else:
+            d.rectangle([cx - 1, cy - 1, cx, cy + 1], fill=iron_sh)
+
+
+def render_raphael_arrest_struggle_frame(frame_idx: int) -> Image.Image:
+    """
+    8-frame (80x64) unmasked Raphael arrest struggle from cg_ending_c_arrest.png:
+    kneel coiling -> rise -> shove a guard aside -> seized & wrenched -> cuffs locked ->
+    forced down -> head bowed. Frames f5-f7 carry the iron shackle chain.
+    """
+    idx = max(0, min(7, frame_idx))
+    pose = dict(RAPHAEL_ARREST_POSES[idx])
+    img = render_raphael_unarmed_frame(pose)
+
+    d = ImageDraw.Draw(img)
+    if idx == 3:
+        # Sharp shove streaks off the leading fist.
+        for lx, ly, llen in ((62, 36, 9), (62, 44, 7)):
+            d.line([(lx, ly), (lx + llen, ly)], fill=(255, 244, 214, 210), width=1)
+    if idx >= 5:
+        hand = (pose["front_hand"][0], pose["front_hand"][1])
+        sh_x = 36 + pose.get("ox", 0) + pose.get("lean", 4)
+        hip_y = 62 - 18 + pose.get("crouch", 4)
+        sh_y = hip_y - 16
+        back_hand = (
+            sh_x - 4 + math.cos(math.radians(pose.get("ba_ang", 112))) * pose.get("ba_len", 10),
+            sh_y + 3 + math.sin(math.radians(pose.get("ba_ang", 112))) * pose.get("ba_len", 10),
+        )
+        draw_shackle_chain(d, hand, back_hand)
+    return img
 
 
 def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
@@ -5426,6 +5513,184 @@ def render_asep_surni_reunion_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 25, 66, 61)
 
 
+# Surni's approach offsets: polite gap -> closing distance -> reaching -> clasped -> embracing.
+DAWN_ROMANCE_S_OFFS = [64, 61, 58, 55, 52, 50, 48, 47, 46, 46, 46, 46]
+
+
+def render_asep_surni_dawn_romance_frame(frame_idx: int) -> Image.Image:
+    """
+    12-frame (96x64) Ending C "Hapus Jarak" choreography on Teras Fajar:
+    f0-f2 Surni steps in from a polite gap -> f3-f4 she reaches for his hand while Asep flusters
+    -> f5-f6 hands clasp -> f7-f9 Asep answers the grip and pulls her into a warm embrace
+    -> f10-f11 soft breathing loop with shawl & batik swaying in the dawn breeze.
+    """
+    W, H = 96, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    AP = ASEP_PAL
+    SP = SURNI_PAL
+
+    idx = max(0, min(11, frame_idx))
+    phase = (idx / 12.0) * math.pi * 2
+    breeze = round(math.sin(phase) * 2.2)
+    breath = 1 if idx in (10, 11) else 0
+    clasped = idx >= 5
+    hugging = idx >= 7
+    fluster = idx in (4, 5, 6)
+
+    # --- Asep on the left (facing right, unarmed)
+    a_cx = 34 + (1 if hugging else 0)
+    cy = 62
+    a_hip_x = a_cx
+    a_hip_y = cy - 17 + breath
+    a_lean = 2 if clasped else 1
+    a_sh_x = a_hip_x + a_lean
+    a_sh_y = a_hip_y - 13
+    a_hx = a_sh_x + (1 if hugging else 0)
+    a_hy = a_sh_y - 8 + (1 if hugging else 0)
+
+    draw_poly_limb(d, (a_hip_x - 2, a_hip_y), (a_cx - 4, cy - 2), 3.6, AP["pants"])
+    d.rectangle([a_cx - 6, cy - 3, a_cx - 1, cy], fill=AP["boots"])
+    draw_poly_limb(d, (a_hip_x + 2, a_hip_y), (a_cx + 5, cy - 2), 3.8, AP["pants_hi"])
+    d.rectangle([a_cx + 3, cy - 3, a_cx + 8, cy], fill=AP["boots"])
+
+    d.polygon([
+        (a_hip_x - 5, a_hip_y - 2), (a_hip_x + 5, a_hip_y - 2),
+        (a_hip_x + 6, a_hip_y + 7), (a_hip_x - 6 + breeze, a_hip_y + 7),
+    ], fill=AP["batik"])
+    d.line([(a_hip_x + 1, a_hip_y), (a_hip_x + 3, a_hip_y + 5)], fill=AP["batik_hi"], width=2)
+    for dx, dy in ((-2, 2), (2, 2), (0, 4)):
+        d.point((a_hip_x + dx, a_hip_y + dy), fill=AP["batik_dot"])
+    d.rectangle([a_hip_x - 5, a_hip_y - 2, a_hip_x + 5, a_hip_y], fill=AP["sash"])
+    d.polygon([
+        (a_hip_x - 1, a_hip_y), (a_hip_x + 1, a_hip_y),
+        (a_hip_x - 1 + breeze, a_hip_y + 8), (a_hip_x - 3 + breeze, a_hip_y + 7),
+    ], fill=AP["sash"])
+
+    d.polygon([
+        (a_sh_x - 4, a_sh_y), (a_sh_x + 5, a_sh_y),
+        (a_hip_x + 4, a_hip_y - 1), (a_hip_x - 4, a_hip_y - 1),
+    ], fill=AP["tunic"])
+    d.line([(a_sh_x - 3, a_sh_y + 1), (a_hip_x - 3, a_hip_y - 2)], fill=AP["tunic_sh"], width=2)
+    d.line([(a_sh_x + 2, a_sh_y + 2), (a_hip_x + 2, a_hip_y - 2)], fill=AP["tunic_hi"], width=2)
+    d.line([(a_sh_x - 3, a_sh_y + 2), (a_hip_x + 3, a_hip_y - 3)], fill=AP["leather"], width=2)
+    d.rectangle([a_sh_x, a_sh_y + 5, a_sh_x + 1, a_sh_y + 6], fill=AP["buckle"])
+    d.rectangle([a_sh_x - 5, a_sh_y - 1, a_sh_x + 1, a_sh_y + 4], fill=AP["leather"])
+    d.rectangle([a_sh_x - 4, a_sh_y - 1, a_sh_x, a_sh_y + 1], fill=AP["leather_hi"])
+
+    d.rectangle([a_sh_x - 1, a_sh_y - 3, a_sh_x + 2, a_sh_y], fill=AP["skin_sh"])
+    d.rectangle([a_hx - 4, a_hy - 5, a_hx + 5, a_hy + 4], fill=AP["skin"])
+    d.rectangle([a_hx - 4, a_hy - 2, a_hx - 2, a_hy + 4], fill=AP["skin_sh"])
+    d.rectangle([a_hx - 5, a_hy - 9, a_hx + 5, a_hy - 4], fill=AP["hair"])
+    d.rectangle([a_hx - 6, a_hy - 7, a_hx - 3, a_hy + 1], fill=AP["hair"])
+    d.rectangle([a_hx - 4, a_hy - 11, a_hx - 1, a_hy - 8], fill=AP["hair"])
+    d.rectangle([a_hx + 1, a_hy - 11, a_hx + 4, a_hy - 8], fill=AP["hair"])
+    d.point((a_hx - 2, a_hy - 9), fill=AP["hair_hi"])
+    d.point((a_hx + 2, a_hy - 9), fill=AP["hair_hi"])
+    # Iconic black square frames + warm relieved gaze
+    d.rectangle([a_hx - 1, a_hy - 3, a_hx + 5, a_hy + 1], fill=AP["glass_frame"])
+    d.rectangle([a_hx, a_hy - 2, a_hx + 1, a_hy], fill=AP["glass_lens"])
+    d.rectangle([a_hx + 3, a_hy - 2, a_hx + 4, a_hy], fill=AP["glass_lens"])
+    d.line([(a_hx - 4, a_hy - 2), (a_hx - 1, a_hy - 2)], fill=AP["glass_frame"], width=1)
+    if fluster:
+        # Awkward flustered beat: parted mouth + flushed cheek
+        d.point((a_hx + 3, a_hy + 2), fill=AP["skin_sh"])
+        d.point((a_hx + 4, a_hy + 2), fill=AP["skin_sh"])
+        d.point((a_hx - 1, a_hy + 1), fill=AP["skin_sh"])
+    elif hugging:
+        d.point((a_hx + 3, a_hy + 2), fill=AP["skin_sh"])  # sincere relieved smile
+
+    # --- Putri Surni on the right (facing LEFT toward Asep)
+    s_cx = DAWN_ROMANCE_S_OFFS[idx]
+    s_bob = -1 if idx in (0, 2) else 0
+    s_hip_x = s_cx
+    s_hip_y = cy - 16 + s_bob + breath
+    s_lean = -1 if idx < 4 else (-2 if idx < 6 else -3)
+    s_sh_x = s_hip_x + s_lean
+    s_sh_y = s_hip_y - 11
+    s_hx = s_sh_x - (1 if hugging else 0)
+    s_hy = s_sh_y - 7
+
+    d.polygon([
+        (s_hx + 3, s_hy - 4), (s_hx + 1, s_hy),
+        (s_hx + 7 - breeze, s_hy + 9), (s_hx + 10 - breeze, s_hy + 4),
+    ], fill=SP["hair"])
+    d.line([(s_hx + 4, s_hy - 2), (s_hx + 8 - breeze, s_hy + 4)], fill=SP["hair_hi"], width=1)
+    d.polygon([
+        (s_sh_x + 3, s_sh_y + 1), (s_sh_x - 1, s_sh_y + 3),
+        (s_hip_x + 5 - breeze, s_hip_y + 9 + breath),
+        (s_hip_x + 12 - breeze * 1.4, s_hip_y + 5 - breath),
+        (s_hip_x + 8 - breeze, s_hip_y + 1),
+    ], fill=SP["shawl"])
+    d.line([(s_sh_x + 2, s_sh_y + 2), (s_hip_x + 10 - breeze * 1.2, s_hip_y + 5)], fill=SP["shawl_hi"], width=1)
+
+    d.rectangle([s_cx - 4, cy - 2, s_cx, cy], fill=SP["gold_hi"])
+    d.rectangle([s_cx + 1, cy - 2, s_cx + 5, cy], fill=SP["gold"])
+    d.polygon([
+        (s_hip_x - 4, s_hip_y), (s_hip_x + 4, s_hip_y),
+        (s_hip_x + 6 - breeze * 0.4, cy - 3), (s_hip_x - 5, cy - 3),
+    ], fill=SP["batik"])
+    d.line([(s_hip_x + 3, s_hip_y + 1), (s_hip_x + 5 - breeze * 0.3, cy - 4)], fill=SP["batik_sh"], width=2)
+    d.line([(s_hip_x - 2, s_hip_y + 1), (s_hip_x - 3, cy - 4)], fill=SP["batik_hi"], width=1)
+    d.line([(s_hip_x - 5, cy - 3), (s_hip_x + 6 - breeze * 0.4, cy - 3)], fill=SP["gold"], width=1)
+    for dx, dy in ((-2, 3), (1, 4), (-1, 7), (2, 8), (-2, 10)):
+        d.point((s_hip_x + dx, s_hip_y + dy), fill=SP["gold_hi"])
+
+    d.polygon([
+        (s_sh_x - 4, s_sh_y), (s_sh_x + 4, s_sh_y),
+        (s_hip_x + 4, s_hip_y + 2), (s_hip_x - 4, s_hip_y + 2),
+    ], fill=SP["kebaya"])
+    d.line([(s_sh_x - 2, s_sh_y + 1), (s_hip_x - 2, s_hip_y)], fill=SP["kebaya_hi"], width=1)
+    d.rectangle([s_sh_x - 2, s_sh_y + 2, s_sh_x, s_sh_y + 4], fill=SP["gold_hi"])
+    d.rectangle([s_sh_x - 4, s_sh_y, s_sh_x + 4, s_sh_y + 3], fill=SP["shawl"])
+
+    d.rectangle([s_sh_x - 1, s_sh_y - 2, s_sh_x + 1, s_sh_y], fill=SP["skin_sh"])
+    d.rectangle([s_hx - 4, s_hy - 4, s_hx + 4, s_hy + 4], fill=SP["skin"])
+    d.rectangle([s_hx + 2, s_hy - 1, s_hx + 4, s_hy + 4], fill=SP["skin_sh"])
+    if hugging:
+        # Eyes softly closed in the embrace
+        d.line([(s_hx - 2, s_hy), (s_hx - 1, s_hy)], fill=SP["outline"], width=1)
+    else:
+        d.rectangle([s_hx - 2, s_hy - 1, s_hx - 1, s_hy], fill=SP["outline"])
+    d.rectangle([s_hx - 2, s_hy + 1, s_hx - 1, s_hy + 2], fill=SP["blush"])
+    d.rectangle([s_hx - 4, s_hy - 8, s_hx + 5, s_hy - 4], fill=SP["hair"])
+    d.rectangle([s_hx + 3, s_hy - 6, s_hx + 5, s_hy + 1], fill=SP["hair"])
+    d.line([(s_hx - 2, s_hy - 7), (s_hx + 3, s_hy - 7)], fill=SP["hair_hi"], width=1)
+    d.rectangle([s_hx + 1, s_hy - 4, s_hx + 2, s_hy + 4], fill=SP["hair"])
+    d.rectangle([s_hx - 4, s_hy - 4, s_hx - 3, s_hy + 3], fill=SP["hair"])
+    d.rectangle([s_hx + 3, s_hy - 9, s_hx + 6, s_hy - 6], fill=SP["gold"])
+    d.point((s_hx + 5, s_hy - 9), fill=SP["gold_hi"])
+
+    # --- Hands: she reaches first, he answers, then a warm double-arm embrace
+    if idx < 4:
+        s_hand = (s_sh_x - 6, s_sh_y + 6)
+        a_hand = (a_sh_x + 6, a_sh_y + 8)
+    elif idx < 6:
+        s_hand = (a_sh_x + 3, a_sh_y + 6 + breath)
+        a_hand = (a_sh_x + 2, a_sh_y + 6 + breath)
+    else:
+        s_hand = (a_sh_x + 2, a_sh_y + 5 + breath)
+        a_hand = (a_sh_x + 2, a_sh_y + 6 + breath)
+
+    draw_poly_limb(d, (s_sh_x - 1, s_sh_y + 2), s_hand, 2.8, SP["kebaya_hi"])
+    d.rectangle([round(s_hand[0] - 1), round(s_hand[1] - 1), round(s_hand[0] + 1), round(s_hand[1] + 1)], fill=SP["skin"])
+
+    if clasped:
+        # Asep's far arm wrapping warmly around Surni's far shoulder
+        draw_poly_limb(d, (a_sh_x + 4, a_sh_y + 2), (s_sh_x + 2, s_sh_y + 3 + breath), 2.8, AP["tunic_sh"])
+
+    draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), a_hand, 3.4, AP["tunic_hi"])
+    d.rectangle([round(a_hand[0] - 1), round(a_hand[1] - 1), round(a_hand[0] + 2), round(a_hand[1] + 2)], fill=AP["skin"])
+
+    if hugging:
+        # Warm golden dawn rim-light on shoulders & hair
+        d.point((a_hx + 4, a_hy - 8), fill=SP["gold_hi"])
+        d.point((s_hx - 3, s_hy - 7), fill=SP["gold_hi"])
+
+    outlined = add_outline(body, AP["outline"])
+    return add_ground_shadow(outlined, 22, 68, 61)
+
+
 def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
     """
     8-frame (112x64) Ending B mutual impale: Asep (left, facing right) and Raphael (right, facing left)
@@ -5621,6 +5886,10 @@ def build_npc_sheets():
 
     # 28. asep_surni_reunion (10 frames, 96x64): Ending C True Happy Ending reunion embrace
     save_sheet("asep_surni_reunion", [render_asep_surni_reunion_frame(i) for i in range(10)])
+
+    # 28b. asep_surni_dawn_romance (12 frames, 96x64): Teras Fajar "Hapus Jarak" choreography —
+    # Surni closes the gap & reaches for Asep's hand, he answers, then a warm dawn embrace.
+    save_sheet("asep_surni_dawn_romance", [render_asep_surni_dawn_romance_frame(i) for i in range(12)])
 
     # 29. mutual_impale_clash (8 frames, 112x64): Ending B point-blank mutual impale
     save_sheet("mutual_impale_clash", [render_mutual_impale_clash_frame(i) for i in range(8)])

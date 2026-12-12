@@ -921,13 +921,18 @@ export function getEndingCExposeLines(): DialogueLine[] {
   ];
 }
 
-export function getEndingCDawnLines(): DialogueLine[] {
+export function getEndingCDawnLines(flags: StoryFlags): DialogueLine[] {
+  return getEndingCDawnFormalLines(flags);
+}
+
+/** Pembuka fajar: keduanya masih menjaga jarak formal, ayah Surni baru pulang dengan selamat. */
+export function getEndingCDawnFormalLines(flags: StoryFlags): DialogueLine[] {
   return [
     {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Menjelang subuh, lentera pesta di Balairung satu per satu dipadamkan. Di pelataran taman, langit timur mulai pecah oleh cahaya keemasan.'
+      text: 'Menjelang subuh, lentera pesta di Balairung satu per satu dipadamkan. Di Teras Fajar, langit timur mulai pecah oleh cahaya keemasan.'
     },
     {
       speaker: 'Putri Surni',
@@ -951,7 +956,185 @@ export function getEndingCDawnLines(): DialogueLine[] {
       portrait: 'surni_lembut',
       side: 'right',
       voicePitch: 'surni',
-      text: 'Jangan bilang begitu. Mulai pagi ini, kamu nggak usah berdiri di balik bayangan lagi. Tetaplah di sebelahku, Asep.'
+      text: flags.confessedInGarden
+        ? 'Jangan bilang begitu. Sejak pengakuanmu di Taman Senja, aku tahu kamu bukan cuma menjalankan tugas.'
+        : 'Jangan bilang begitu. Tiga tahun kamu berdiri di balik bayangan itu bukan cuma soal tugas, kan?'
+    }
+  ];
+}
+
+/** Puncak "Hapus Jarak": Surni mendekat, genggaman tangan, lalu pelukan hangat di Teras Fajar. */
+export function getEndingCDawnRomanceLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Surni melangkah pelan memangkas jarak di antara mereka. Selendang pastelnya berkibar lembut diterpa angin subuh.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Mulai pagi ini, kamu nggak usah berdiri di balik bayangan lagi. Tetaplah di sebelahku, Asep.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku... cuma pengawal biasa, Putri. Tanganku kasar, seragamku lusuh. Apa kamu nggak salah pilih?'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_menangis',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Justru tangan itu yang menahan surat palsu demi keluargaku. Justru langkah kakimu yang selalu kembali, bahkan saat kau sendiri terluka.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_sedih',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Sejak di taman itu aku sudah bilang... aku mencintaimu, Surni. Bukan sebagai pengawal.'
+        : 'Sejak dulu aku cuma berani menjaga dari jauh. Tapi pagi ini... aku nggak mau lagi berpura-pura.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Surni meraih tangannya, lalu bersandar memeluk dada Asep tepat saat matahari terbit penuh menyinari lembah.'
+    }
+  ];
+}
+
+/** Pelukan puncak di bawah sinar fajar. */
+export function getEndingCEmbraceLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Akhirnya... aku bisa memelukmu tanpa takut ada yang memisahkan.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Aku akan menjaga pagi-pagi seperti ini, bukan dari balik pintu lagi. Tapi langsung di sampingmu.'
+        : 'Aku nggak tahu apa yang akan terjadi besok. Tapi selama kamu mau, aku akan tetap di sini.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Kelopak kamboja beterbangan bersama hangatnya sinar fajar, menyambut pagi pertama yang tak lagi mereka jalani sendirian.'
+    }
+  ];
+}
+
+/** Momen kelegaan serius di Balairung sebelum fajar — tanpa pelukan romantis dulu. */
+export function getEndingCReliefLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Pintu Balairung menutup di belakang langkah para pengawal yang menggiring Raphael. Untuk pertama kalinya malam itu, aula besar itu terasa sunyi.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_sedih',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Dia sudah dibawa ke sel pengawasan. Badai malam ini benar-benar sudah lewat...'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_sedih',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Ayah aman, dan dakwaan itu gugur. Aku... aku bahkan belum sempat percaya semua ini benar-benar selesai.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Istirahatlah sebentar, Putri. Aku akan tetap berjaga di sini sampai pagi benar-benar datang.'
+        : 'Istirahatlah sebentar, Putri. Setidaknya malam ini, nggak ada lagi yang berani mengancam keluargamu.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Mereka berdiri berjarak sopan di tengah aula yang kini lengang, membiarkan napas panjang pertama malam itu keluar perlahan. Di luar, langit mulai memerah.'
+    }
+  ];
+}
+
+/** Dialog geraman kejatuhan terakhir Raphael di bawah belenggu (hening dramatis). */
+export function getEndingCArrestLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Denting belenggu besi menggema di Balairung yang mendadak hening. Silangan tombak menahan setiap gerak Panglima yang selama ini tak tersentuh.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_kalap',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Lepaskan! Kalian tahu siapa yang selama ini menjaga perbatasan ini?! Tanpa aku, istana ini cuma—'
+    },
+    {
+      speaker: 'Pengawal Elit',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'npc_penjaga',
+      side: 'left',
+      voicePitch: 'npc',
+      text: 'Diam. Surat dakwaan palsu itu lebih jujur daripada seluruh sumpahmu, Panglima.'
+    },
+    {
+      speaker: 'Panglima Raphael',
+      roleTitle: 'Panglima Istana',
+      portrait: 'raphael_marah',
+      side: 'right',
+      voicePitch: 'raphael',
+      text: 'Asep... pengawal rendahan... kau pikir menang malam ini membuatmu pantas berdiri di sampingnya?'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_tegas',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Aku nggak butuh pantas di matamu, Raphael. Aku cuma nggak mau ada lagi orang yang dipaksa diam di bawah ancamanmu.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Raphael terseret berdiri, kedua tangannya terikat rantai. Untuk pertama kalinya, wajah angkuhnya runtuh menjadi amarah yang tak berdaya.'
     }
   ];
 }

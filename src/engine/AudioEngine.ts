@@ -13,8 +13,22 @@ import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
 import bgmEndingC from '../assets/audio/bgm/ending_c.mp3';
 
+import sfxPaperUnroll from '../assets/audio/sfx/sfx_paper_unroll.mp3';
+import sfxArmorMarch from '../assets/audio/sfx/sfx_armor_march.mp3';
+import sfxIronShackle from '../assets/audio/sfx/sfx_iron_shackle.mp3';
+import sfxDawnBirds from '../assets/audio/sfx/sfx_dawn_birds.mp3';
+
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
 const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
+
+type Mp3SfxId = 'paper_unroll' | 'armor_march' | 'iron_shackle' | 'dawn_birds';
+
+const SFX_URLS: Record<Mp3SfxId, string> = {
+  paper_unroll: sfxPaperUnroll,
+  armor_march: sfxArmorMarch,
+  iron_shackle: sfxIronShackle,
+  dawn_birds: sfxDawnBirds
+};
 
 export interface BgmPlaybackInfo {
   track: BgmTrack;
@@ -346,6 +360,10 @@ export class AudioEngine {
   private reverbSend: GainNode | null = null;
   private muted = false;
 
+  private readonly sfxBuffers = new Map<Mp3SfxId, AudioBuffer>();
+  private readonly sfxLoading = new Map<Mp3SfxId, Promise<AudioBuffer | null>>();
+  private sfxPreloadStarted = false;
+
   private currentTrack: BgmTrack = 'none';
   private stepIndex = 0;
   private seqTimer: number | null = null;
@@ -456,6 +474,7 @@ export class AudioEngine {
     if (ctx && ctx.state === 'suspended') {
       void ctx.resume();
     }
+    this.preloadSfx();
     if (
       this.currentTrack !== 'none' &&
       !this.muted &&
@@ -1299,6 +1318,137 @@ export class AudioEngine {
     this.playHeavyImpact();
     this.playFreqSweep(110, 32, 0.65, 'triangle', 0.17, 0);
     this.playTone(1760, 1.4, 'sine', 0.025, 0.06);
+  }
+
+  // ------------------------------------------------------------------ MP3 one-shot SFX
+
+  /** Decode the four cinematic one-shot SFX into WebAudio buffers (idempotent). */
+  public preloadSfx(): void {
+    if (this.sfxPreloadStarted) {
+      return;
+    }
+    this.sfxPreloadStarted = true;
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      return;
+    }
+    for (const id of Object.keys(SFX_URLS) as Mp3SfxId[]) {
+      void this.loadSfxBuffer(id);
+    }
+  }
+
+  private loadSfxBuffer(id: Mp3SfxId): Promise<AudioBuffer | null> {
+    const cached = this.sfxBuffers.get(id);
+    if (cached) {
+      return Promise.resolve(cached);
+    }
+    const inflight = this.sfxLoading.get(id);
+    if (inflight) {
+      return inflight;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      return Promise.resolve(null);
+    }
+    const promise = fetch(SFX_URLS[id])
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`SFX fetch failed: ${res.status}`);
+        }
+        return res.arrayBuffer();
+      })
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        this.sfxBuffers.set(id, buffer);
+        return buffer;
+      })
+      .catch(() => null)
+      .finally(() => {
+        this.sfxLoading.delete(id);
+      });
+    this.sfxLoading.set(id, promise);
+    return promise;
+  }
+
+  private playMp3Sfx(
+    id: Mp3SfxId,
+    fallback: () => void,
+    opts: { gain?: number; pitchJitter?: number; volumeJitter?: number } = {}
+  ): void {
+    if (this.muted) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    const buffer = this.sfxBuffers.get(id);
+    if (!ctx || !this.masterGain || ctx.state !== 'running' || !buffer) {
+      // Buffer not decoded yet (or unavailable): synth fallback keeps timing intact.
+      if (!this.sfxBuffers.has(id)) {
+        void this.loadSfxBuffer(id);
+      }
+      fallback();
+      return;
+    }
+
+    const pitchJitter = opts.pitchJitter ?? 0.04;
+    const volumeJitter = opts.volumeJitter ?? 0.08;
+    const baseGain = opts.gain ?? 0.7;
+    const rate = 1 + (Math.random() * 2 - 1) * pitchJitter;
+    const volume = baseGain * (1 + (Math.random() * 2 - 1) * volumeJitter);
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = Math.max(0.5, Math.min(2, rate));
+
+    const gain = ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, volume));
+
+    src.connect(gain);
+    gain.connect(this.masterGain);
+    src.onended = () => {
+      try {
+        gain.disconnect();
+      } catch {
+        // Ignore disconnect errors on already-released nodes.
+      }
+    };
+    src.start(ctx.currentTime);
+  }
+
+  public playPaperUnroll(): void {
+    this.playMp3Sfx('paper_unroll', () => {
+      this.playNoiseBurst(0.14, 3200, 0.05);
+      this.playBandpassNoiseSweep(2600, 900, 0.16, 0.05);
+    }, { gain: 0.6, pitchJitter: 0.05, volumeJitter: 0.1 });
+  }
+
+  public playArmorMarch(): void {
+    this.playMp3Sfx('armor_march', () => {
+      for (let i = 0; i < 4; i++) {
+        const delay = i * 0.28;
+        this.playNoiseBurst(0.06, 900, 0.05);
+        this.playTone(96 - i * 3, 0.09, 'triangle', 0.06, delay);
+        this.playMetallicRing([760, 1180], 0.12, 0.025, false);
+      }
+    }, { gain: 0.62, pitchJitter: 0.035, volumeJitter: 0.07 });
+  }
+
+  public playIronShackle(): void {
+    this.playMp3Sfx('iron_shackle', () => {
+      this.playMetallicRing([880, 1320, 1980], 0.32, 0.07, true);
+      this.playNoiseBurst(0.12, 2600, 0.09);
+      this.playFreqSweep(180, 60, 0.16, 'triangle', 0.09);
+    }, { gain: 0.66, pitchJitter: 0.03, volumeJitter: 0.07 });
+  }
+
+  public playDawnBirds(): void {
+    this.playMp3Sfx('dawn_birds', () => {
+      // Gentle falling bird-like chirps over a soft airy breeze
+      const chirps = [2200, 2650, 1980, 2900, 2350];
+      chirps.forEach((freq, i) => {
+        this.playFreqSweep(freq, freq * 1.18, 0.09, 'sine', 0.03, i * 0.16);
+      });
+      this.playNoiseBurst(0.5, 1100, 0.02);
+    }, { gain: 0.55, pitchJitter: 0.02, volumeJitter: 0.05 });
   }
 
   private ensureContext(): AudioContext | null {

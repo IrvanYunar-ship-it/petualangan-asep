@@ -52,8 +52,12 @@ import {
   getEndingBClashLines,
   getEndingBPhase3WakeLines,
   getEndingBSurniDeathLines,
-  getEndingCDawnLines,
+  getEndingCArrestLines,
+  getEndingCDawnFormalLines,
+  getEndingCDawnRomanceLines,
+  getEndingCEmbraceLines,
   getEndingCExposeLines,
+  getEndingCReliefLines,
   getEndingDDuelIntroLines,
   getEndingDFailLines,
   getEndingDHumiliationLines,
@@ -161,8 +165,11 @@ type BattlePhase =
   | 'ending_b_cinematic_crawl'
   | 'ending_c_expose_dialogue'
   | 'ending_c_arrest'
+  | 'ending_c_arrest_cg'
+  | 'ending_c_relief'
   | 'ending_c_cg'
-  | 'ending_c_dawn_dialogue'
+  | 'ending_c_dawn_romance'
+  | 'ending_c_embrace_cg'
   | 'ending_c_cinematic_crawl'
   | 'ending_d_breach'
   | 'ending_d_intro_dialogue'
@@ -190,6 +197,8 @@ export interface BattleCallbacks {
   onDuelActiveChange: (active: boolean) => void;
   onCgShown?: (cgId: CgId) => void;
   onReturnToTitle?: () => void;
+  /** Swaps the rendered stage background (e.g. Teras Fajar) during Ending C dawn without touching PixelRenderer. */
+  onSetStageLocation?: (locationId: 'teras_fajar' | null) => void;
 }
 
 interface CutInSpec {
@@ -453,12 +462,13 @@ export class BattleController {
   private surniActor!: CutsceneActor;
   private guardLeftActor!: CutsceneActor;
   private guardRightActor!: CutsceneActor;
-  private arrestTransitionStarted = false;
-  private arrestZoomTriggered = false;
   private arrestFromAsepX = FINAL_ASEP_X;
   private arrestFromSurniX = SURNI_CLIMAX_X;
   private arrestFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
   private arrestRiseDustDone = false;
+  private arrestShackled = false;
+  private arrestCgStarted = false;
+  private dawnRomanceActor: CutsceneActor | null = null;
 
   private guestActors: CutsceneActor[] = [];
   private guestBaseX: number[] = [];
@@ -659,9 +669,24 @@ export class BattleController {
     }
     if (
       this.phase === 'ending_c_expose_dialogue' ||
-      this.phase === 'ending_c_arrest' ||
+      this.phase === 'ending_c_arrest'
+    ) {
+      return 'koridor_istana';
+    }
+    if (
       this.phase === 'ending_c_cg' ||
-      this.phase === 'ending_c_dawn_dialogue' ||
+      this.phase === 'ending_c_dawn_romance'
+    ) {
+      return 'taman_istana';
+    }
+    if (
+      this.phase === 'ending_c_arrest_cg' ||
+      this.phase === 'ending_c_relief'
+    ) {
+      return 'none';
+    }
+    if (
+      this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_c_cinematic_crawl'
     ) {
       return 'ending_c';
@@ -707,9 +732,11 @@ export class BattleController {
     this.endingBStrikeImpacted = false;
     this.departZoomTriggered = false;
     this.departTransitionStarted = false;
-    this.arrestTransitionStarted = false;
-    this.arrestZoomTriggered = false;
     this.arrestRiseDustDone = false;
+    this.arrestShackled = false;
+    this.arrestCgStarted = false;
+    this.dawnRomanceActor = null;
+    this.callbacks.onSetStageLocation?.(null);
     this.guestActors = [];
     this.guestBaseX = [];
     this.guestCower = 0;
@@ -988,7 +1015,6 @@ export class BattleController {
       (this.phase === 'ending_a_cg' ||
         this.phase === 'ending_b_tragedy_cg' ||
         this.phase === 'ending_b_berserk_cg' ||
-        this.phase === 'ending_c_cg' ||
         this.phase === 'ending_d_stomp_cg') &&
       this.cgShown
     ) {
@@ -1331,13 +1357,24 @@ export class BattleController {
         break;
       }
 
+      case 'ending_c_relief': {
+        this.updateEndingCRelief(cutsceneDt);
+        break;
+      }
+
+      case 'ending_c_dawn_romance': {
+        this.updateEndingCDawnRomance(cutsceneDt);
+        break;
+      }
+
       case 'ending_c_cg': {
-        if (this.cgShown) {
-          this.phaseTimer += dt;
-          if (this.phaseTimer >= CG_TIME) {
-            this.finishCg();
-          }
-        }
+        // Formal dawn dialogue runs over the misty balcony CG; no timer skip.
+        break;
+      }
+
+      case 'ending_c_arrest_cg':
+      case 'ending_c_embrace_cg': {
+        this.applyDialogueAliveState();
         break;
       }
 
@@ -3350,13 +3387,22 @@ export class BattleController {
 
     if (this.phase === 'ending_c_arrest' && this.asepActor) {
       const p = Math.min(1, this.phaseTimer / ENDING_C_ARREST_TIME);
-      const focusX =
-        this.phaseTimer < 2.4
-          ? 455
-          : this.phaseTimer < 4.5
-            ? 455 + ((482 - 455) * Math.min(1, (this.phaseTimer - 2.4) / 2.1))
-            : 482;
-      this.camera.focusPoint(focusX, 860, 1.0 + 0.09 * p, dt);
+      this.camera.focusPoint(470, 860, 1.0 + 0.09 * p, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_c_relief' && this.asepActor && this.surniActor) {
+      this.camera.focusPoint((this.arrestFromAsepX + this.arrestFromSurniX) * 0.5, 860, 1.03, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_c_dawn_romance') {
+      this.camera.focusPoint(280, 560, 1.02 + Math.min(1, this.phaseTimer / 7) * 0.05, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_c_cg' || this.phase === 'ending_c_embrace_cg') {
+      this.camera.focusPoint(280, 560, 1.04, dt);
       return;
     }
 
@@ -4151,7 +4197,7 @@ export class BattleController {
   }
 
   private skipCg(): void {
-    if ((this.phase === 'ending_a_cg' || this.phase === 'ending_c_cg') && this.cgShown && this.phaseTimer > 0.85) {
+    if (this.phase === 'ending_a_cg' && this.cgShown && this.phaseTimer > 0.85) {
       this.finishCg();
     } else if (this.phase === 'ending_b_tragedy_cg' && this.cgShown && this.phaseTimer > 0.85) {
       this.finishTragedyCg();
@@ -4308,11 +4354,6 @@ export class BattleController {
         }
       );
       return;
-    }
-    if (this.phase === 'ending_c_cg') {
-      this.els.cg.overlay.classList.add('is-dialogue-backdrop');
-      this.phase = 'ending_c_dawn_dialogue';
-      this.dialogue.start(getEndingCDawnLines(), () => this.startEndingCCinematicCrawl());
     }
   }
 
@@ -5602,6 +5643,8 @@ export class BattleController {
     this.phase = 'ending_c_cinematic_crawl';
     this.vfx.endingCPanProgress = 0;
     this.vfx.customScene = 'ending_c_pan';
+    this.vfx.actorOverrides = [];
+    this.callbacks.onSetStageLocation?.(null);
     if (!this.els.cg.overlay.hidden) {
       this.els.cg.overlay.classList.add('is-fading-out');
       this.cgFadeOutTimer = 1.6;
@@ -5615,8 +5658,12 @@ export class BattleController {
     this.callbacks.onEnterEndingMode();
     this.callbacks.onDuelActiveChange(false);
     this.setHudVisible(false);
+    this.vfx.active = true;
+    this.vfx.customScene = 'none';
     this.vfx.speedlinesAlpha = 0;
-    this.audio.playBgm('ending_c');
+    // Babak 1 dimulai dengan tensi pelan, BGM ceria ending_c baru mekar di fajar.
+    this.audio.playBgm('koridor_istana', { fadeInMs: 900, volumeScale: 0.55 });
+    this.audio.playPaperUnroll();
     this.asepActor.lean = 0;
     this.asepActor.yOffset = 0;
     this.asepActor.scaleX = 1;
@@ -5660,8 +5707,8 @@ export class BattleController {
   private beginEndingCArrest(): void {
     this.phase = 'ending_c_arrest';
     this.phaseTimer = 0;
-    this.arrestTransitionStarted = false;
-    this.arrestZoomTriggered = false;
+    this.arrestShackled = false;
+    this.arrestCgStarted = false;
     this.arrestRiseDustDone = false;
     this.arrestFromAsepX = this.asepActor.x;
     this.arrestFromSurniX = this.surniActor.x;
@@ -5672,29 +5719,41 @@ export class BattleController {
     this.guardLeftActor.alpha = 1;
     this.guardRightActor.alpha = 1;
     this.asepActor.alpha = 1;
+    this.raphaelActor.hidden = false;
+    this.raphaelActor.alpha = 1;
+    this.raphaelActor.kneeling = false;
     this.raphaelActor.darkAura = false;
     this.raphaelActor.pose = 'unmasked';
+    this.audio.playArmorMarch();
+  }
+
+  private getRaphaelStruggleSheet(): BattleSheetId {
+    return this.assets.getBattleSheet('raphael_arrest_struggle')
+      ? 'raphael_arrest_struggle'
+      : 'raphael_unarmed_rise';
   }
 
   private updateEndingCArrest(dt: number): void {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
-    const p = Math.min(1, t / ENDING_C_ARREST_TIME);
 
-    // Stage 1 (0..2.2s): Guards march in to flank Raphael while Raphael rises unarmed
-    // Stage 2 (2.2..4.8s): Guards escort Raphael off-screen to the left; Asep & Surni walk to center
-    // Stage 3 (4.2..7.6s): Asep & Surni reunite with warm golden sparkles -> transition to CG
+    // 0.0..2.1s : guards march in from the left while Raphael rises to resist.
+    // 2.1..3.6s : Raphael struggles & shoves a guard aside, then gets pinned.
+    // 3.6s       : iron shackles snap shut -> total BGM silence, arrest CG + dialogue.
+    const struggleSheet = this.getRaphaelStruggleSheet();
+    const struggleFrame = Math.min(7, Math.floor(Math.max(0, t - 0.25) * 3.2) % 8);
+
     this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
     this.raphaelActor.scaleX = 1;
     this.raphaelActor.scaleY = 1;
     this.raphaelActor.darkAura = false;
     this.raphaelActor.pose = 'unmasked';
 
-    if (t < 1.9) {
-      const marchP = this.easeInOutSine(Math.min(1, t / 1.9));
-      const guardLeftTarget = this.arrestFromRaphaelX - 30;
-      const guardRightTarget = this.arrestFromRaphaelX + 32;
+    const guardLeftTarget = this.arrestFromRaphaelX - 34;
+    const guardRightTarget = this.arrestFromRaphaelX + 34;
+
+    if (t < 2.1) {
+      const marchP = this.easeInOutSine(Math.min(1, t / 1.5));
       this.guardLeftActor.x = 278 + (guardLeftTarget - 278) * marchP;
       this.guardLeftActor.facing = 'right';
       this.guardLeftActor.alpha = 1;
@@ -5715,152 +5774,295 @@ export class BattleController {
         frameHeight: 64
       };
 
-      const riseP = Math.max(0, Math.min(1, (t - 0.35) / 1.45));
       this.raphaelActor.x = this.arrestFromRaphaelX;
       this.raphaelActor.facing = 'left';
       this.raphaelActor.alpha = 1;
       this.raphaelActor.anim = {
-        sheet: 'raphael_unarmed_rise',
-        frame: Math.min(7, Math.floor(riseP * 8)),
+        sheet: struggleSheet,
+        frame: struggleFrame,
         frameWidth: 80,
         frameHeight: 64
       };
+      this.raphaelActor.lean = Math.sin(t * 16) * 0.04;
       if (!this.arrestRiseDustDone && t >= 1.1) {
         this.arrestRiseDustDone = true;
         this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
       }
-    } else if (t < 4.7) {
-      const escortP = this.easeInOutSine((t - 1.9) / 2.8);
-      const raphaelStart = this.arrestFromRaphaelX;
-      const raphaelEnd = 155;
-      const raphX = raphaelStart + (raphaelEnd - raphaelStart) * escortP;
-      const fadeAlpha = t >= 3.85 ? Math.max(0, 1 - (t - 3.85) / 0.8) : 1;
-
-      this.raphaelActor.x = raphX;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.alpha = fadeAlpha;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_injured_walk',
-        frame: Math.floor((t - 1.9) * 5.2) % 6,
-        frameWidth: 80,
-        frameHeight: 64
-      };
-
-      this.guardLeftActor.x = raphX - 28;
+    } else if (t < 4.2) {
+      // Guards grab him; he still thrashes before the shackles lock.
+      this.guardLeftActor.x = guardLeftTarget;
       this.guardLeftActor.facing = 'left';
-      this.guardLeftActor.alpha = fadeAlpha;
       this.guardLeftActor.anim = {
-        sheet: 'penjaga_walk',
-        frame: Math.floor((t - 1.9) * 7.2) % 8,
+        sheet: 'penjaga_idle',
+        frame: Math.floor(this.elapsed * 6.4) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
-
-      this.guardRightActor.x = raphX + 30;
+      this.guardRightActor.x = guardRightTarget;
       this.guardRightActor.facing = 'left';
-      this.guardRightActor.alpha = fadeAlpha;
       this.guardRightActor.anim = {
-        sheet: 'pengawal_elit_walk',
-        frame: Math.floor((t - 1.9) * 7.2) % 8,
+        sheet: 'pengawal_elit_idle',
+        frame: Math.floor(this.elapsed * 6.4) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
+      this.raphaelActor.x = this.arrestFromRaphaelX + Math.sin((t - 2.1) * 9) * 6;
+      this.raphaelActor.facing = 'left';
+      this.raphaelActor.anim = {
+        sheet: struggleSheet,
+        frame: struggleFrame,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      this.raphaelActor.lean = Math.sin((t - 2.1) * 12) * 0.09;
+
+      if (!this.arrestShackled && t >= 3.6) {
+        this.arrestShackled = true;
+        this.audio.playIronShackle();
+        // Hening dramatis: seluruh musik berhenti total.
+        this.audio.stopBgm();
+        this.camera.shake(3.2, 0.45);
+        this.spawnSparks(this.raphaelActor.x, 188, '#cfe4ff', 7);
+        this.spawnDust(this.raphaelActor.x, 226, 0, 4, '#cfc3b0');
+        this.raphaelActor.kneeling = true;
+        this.raphaelActor.yOffset = 7;
+        this.raphaelActor.lean = 0.12;
+      }
     } else {
+      this.raphaelActor.x = this.arrestFromRaphaelX;
+      this.raphaelActor.kneeling = true;
+      this.raphaelActor.yOffset = 7;
+      this.raphaelActor.lean = 0.1;
+      this.raphaelActor.anim = {
+        sheet: struggleSheet,
+        frame: 7,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    }
+
+    // Asep & Surni hold their ground across the hall, tense and watchful.
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.x = this.arrestFromAsepX;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = {
+      sheet: 'asep_unarmed_idle',
+      frame: Math.floor(this.elapsed * 3.8) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+    this.surniActor.x = this.arrestFromSurniX;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.arrestCgStarted && t >= 4.2) {
+      this.arrestCgStarted = true;
+      this.phase = 'ending_c_arrest_cg';
+      this.showActionCg('ending_c_arrest');
+      this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+      this.dialogue.start(getEndingCArrestLines(), () => this.beginEndingCRelief());
+    }
+  }
+
+  private beginEndingCRelief(): void {
+    this.phase = 'ending_c_relief';
+    this.phaseTimer = 0;
+    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 1.2;
+    this.cgShown = false;
+
+    // Guards drag Raphael out of the hall in heavy silence.
+    this.raphaelActor.hidden = false;
+    this.raphaelActor.kneeling = false;
+    this.raphaelActor.yOffset = 0;
+    this.raphaelActor.lean = 0;
+    this.raphaelActor.alpha = 1;
+    this.raphaelActor.x = this.arrestFromRaphaelX;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.anim = { sheet: 'raphael_injured_walk', frame: 0, frameWidth: 80, frameHeight: 64 };
+
+    this.guardLeftActor.hidden = false;
+    this.guardLeftActor.alpha = 1;
+    this.guardLeftActor.x = this.arrestFromRaphaelX - 30;
+    this.guardLeftActor.facing = 'left';
+    this.guardRightActor.hidden = false;
+    this.guardRightActor.alpha = 1;
+    this.guardRightActor.x = this.arrestFromRaphaelX + 30;
+    this.guardRightActor.facing = 'left';
+
+    this.surniActor.hidden = false;
+    this.surniActor.alpha = undefined;
+    this.asepActor.alpha = undefined;
+
+    this.dialogue.start(getEndingCReliefLines(this.flags), () => this.beginEndingCDawn());
+  }
+
+  private updateEndingCRelief(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+    const escortP = this.easeInOutSine(Math.min(1, t / 3.0));
+    const raphX = this.arrestFromRaphaelX + (120 - this.arrestFromRaphaelX) * escortP;
+    const fadeAlpha = t >= 2.3 ? Math.max(0, 1 - (t - 2.3) / 0.9) : 1;
+
+    this.raphaelActor.x = raphX;
+    this.raphaelActor.alpha = fadeAlpha;
+    this.raphaelActor.anim = {
+      sheet: 'raphael_injured_walk',
+      frame: Math.floor(t * 5.2) % 6,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.guardLeftActor.x = raphX - 28;
+    this.guardLeftActor.alpha = fadeAlpha;
+    this.guardLeftActor.anim = {
+      sheet: 'penjaga_walk',
+      frame: Math.floor(t * 7.2) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.guardRightActor.x = raphX + 30;
+    this.guardRightActor.alpha = fadeAlpha;
+    this.guardRightActor.anim = {
+      sheet: 'pengawal_elit_walk',
+      frame: Math.floor(t * 7.2) % 8,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    if (fadeAlpha <= 0) {
       this.raphaelActor.hidden = true;
       this.guardLeftActor.hidden = true;
       this.guardRightActor.hidden = true;
     }
 
-    // Asep & Surni step out of the way briefly then walk to meet in center-right
-    const reunionX = 482;
-    this.asepActor.yOffset = 0;
-    this.asepActor.lean = 0;
-    this.asepActor.scaleX = 1;
-    this.asepActor.scaleY = 1;
-    this.surniActor.yOffset = 0;
-    this.surniActor.lean = 0;
-    this.surniActor.scaleX = 1;
-    this.surniActor.scaleY = 1;
+    this.asepActor.x = this.arrestFromAsepX;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = {
+      sheet: 'asep_unarmed_idle',
+      frame: Math.floor(this.elapsed * 3.8) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.surniActor.x = this.arrestFromSurniX;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+  }
 
-    if (t < 2.2) {
-      this.asepActor.x = this.arrestFromAsepX;
-      this.asepActor.facing = 'right';
-      this.asepActor.anim = {
-        sheet: 'asep_unarmed_idle',
-        frame: Math.floor(this.elapsed * 3.8) % 4,
-        frameWidth: 64,
-        frameHeight: 64
-      };
-      this.surniActor.x = this.arrestFromSurniX;
-      this.surniActor.facing = 'left';
-      this.surniActor.anim = {
-        sheet: 'surni_idle_battle',
-        frame: Math.floor(this.elapsed * 4.5) % 8,
-        frameWidth: 64,
-        frameHeight: 64
-      };
-    } else if (t < 4.2) {
-      if (!this.arrestZoomTriggered) {
-        this.arrestZoomTriggered = true;
-        this.camera.pulseZoom(1.12, 4.5);
-      }
-      const walkP = this.easeInOutSine((t - 2.2) / 2.0);
-      this.asepActor.x = this.arrestFromAsepX + (reunionX - 12 - this.arrestFromAsepX) * walkP;
-      this.asepActor.facing = 'right';
-      this.asepActor.anim = {
-        sheet: 'asep_unarmed_walk_resolve',
-        frame: Math.floor((t - 2.2) * 5.2) % 8,
-        frameWidth: 64,
-        frameHeight: 64
-      };
+  private beginEndingCDawn(): void {
+    this.transition.start(
+      () => {
+        this.callbacks.onSetStageLocation?.('teras_fajar');
+        this.vfx.active = true;
+        this.vfx.customScene = 'none';
+        this.vfx.actorOverrides = [];
+        this.vfx.props = [];
+        this.vfx.speedlinesAlpha = 0;
+        this.vfx.letterboxAlpha = 0;
+        this.vfx.flashAlpha = 0;
+        this.audio.playDawnBirds();
+        this.audio.playBgm('taman_istana', { fadeInMs: 1400, volumeScale: 0.9 });
+        this.phase = 'ending_c_cg';
+        this.phaseTimer = 0;
+        this.showActionCg('ending_c');
+        this.els.cg.overlay.dataset.cg = 'c';
+        this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+        this.dialogue.start(getEndingCDawnFormalLines(this.flags), () =>
+          this.beginEndingCDawnRomance()
+        );
+      },
+      { fadeOut: 0.9, hold: 0.35, fadeIn: 1.3 }
+    );
+  }
 
-      this.surniActor.x = this.arrestFromSurniX + (reunionX + 14 - this.arrestFromSurniX) * walkP;
-      this.surniActor.facing = 'left';
-      this.surniActor.anim = {
-        sheet: 'surni_run',
-        frame: Math.floor((t - 2.2) * 6.5) % 8,
-        frameWidth: 64,
-        frameHeight: 64
-      };
-    } else {
-      this.surniActor.hidden = true;
-      this.asepActor.x = reunionX;
-      this.asepActor.facing = 'right';
-      const rt = t - 4.2;
-      const reunionFrame = rt < 1.3 ? Math.min(4, Math.floor((rt / 1.3) * 5)) : 5 + (Math.floor((rt - 1.3) * 3.4) % 5);
-      this.asepActor.anim = {
-        sheet: 'asep_surni_reunion',
-        frame: reunionFrame,
-        frameWidth: 96,
-        frameHeight: 64
-      };
+  private beginEndingCDawnRomance(): void {
+    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 1.3;
+    this.cgShown = false;
 
-      this.cutsceneDustAccum += dt;
-      if (this.cutsceneDustAccum >= 0.28) {
-        this.cutsceneDustAccum = 0;
-        const px = reunionX + (Math.random() - 0.5) * 42;
-        this.spawnSparks(px, 198, '#ffe29a', 1);
-      }
+    this.phase = 'ending_c_dawn_romance';
+    this.phaseTimer = 0;
+
+    this.surniActor.hidden = true;
+    this.raphaelActor.hidden = true;
+    this.guardLeftActor.hidden = true;
+    this.guardRightActor.hidden = true;
+    this.asepActor.hidden = true;
+
+    const romanceSheet: BattleSheetId = this.assets.getBattleSheet('asep_surni_dawn_romance')
+      ? 'asep_surni_dawn_romance'
+      : 'asep_surni_reunion';
+    this.dawnRomanceActor = {
+      id: 'ending_c_dawn_pair',
+      visual: 'asep',
+      pose: 'idle',
+      anim: { sheet: romanceSheet, frame: 0, frameWidth: 96, frameHeight: 64 },
+      x: 280,
+      facing: 'right'
+    };
+    this.vfx.actorOverrides = [this.dawnRomanceActor];
+
+    this.dialogue.start(getEndingCDawnRomanceLines(this.flags), () =>
+      this.beginEndingCEmbrace()
+    );
+  }
+
+  private updateEndingCDawnRomance(dt: number): void {
+    this.phaseTimer += dt;
+    const actor = this.dawnRomanceActor;
+    if (!actor) {
+      return;
     }
+    const sheet =
+      this.assets.getBattleSheet('asep_surni_dawn_romance') ??
+      this.assets.getBattleSheet('asep_surni_reunion');
+    const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 10;
+    const frame = Math.min(maxFrames - 1, Math.floor((this.phaseTimer / 6.5) * maxFrames));
+    actor.anim = {
+      sheet: actor.anim?.sheet ?? 'asep_surni_reunion',
+      frame,
+      frameWidth: 96,
+      frameHeight: 64
+    };
 
-    if (p >= 1 && !this.arrestTransitionStarted) {
-      this.arrestTransitionStarted = true;
-      this.transition.start(
-        () => {
-          this.surniActor.hidden = false;
-          this.raphaelActor.hidden = false;
-          this.raphaelActor.alpha = undefined;
-          this.asepActor.alpha = undefined;
-          this.vfx.customScene = 'ending_c_pan';
-          this.vfx.endingCPanProgress = 0;
-          this.vfx.actorOverrides = [];
-          this.phase = 'ending_c_cg';
-          this.phaseTimer = 0;
-          this.showCg('ending_c');
-        },
-        { fadeOut: 0.75, hold: 0.25, fadeIn: 0.9 }
-      );
+    // Kelopak kamboja/emas beterbangan lembut di pendar cahaya pagi.
+    this.cutsceneDustAccum += dt;
+    if (this.cutsceneDustAccum >= 0.22) {
+      this.cutsceneDustAccum = 0;
+      const px = 280 + (Math.random() - 0.5) * 140;
+      const py = 120 + Math.random() * 70;
+      this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffe0a8' : '#f6c9d5', 1);
     }
+  }
+
+  private beginEndingCEmbrace(): void {
+    this.phase = 'ending_c_embrace_cg';
+    this.phaseTimer = 0;
+    // Musik mekar penuh tepat di puncak pelukan.
+    this.audio.playBgm('ending_c', { fadeInMs: 1400 });
+    this.showActionCg('ending_c_embrace');
+    this.els.cg.overlay.dataset.cg = 'c';
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    this.dialogue.start(getEndingCEmbraceLines(this.flags), () =>
+      this.startEndingCCinematicCrawl()
+    );
   }
 
   private beginCrawlOverlay(blocks: readonly CreatorCrawlBlock[]): void {
@@ -7521,6 +7723,10 @@ export class BattleController {
       this.phase === 'ending_b_mutual_kill' ||
       this.phase === 'ending_c_expose_dialogue' ||
       this.phase === 'ending_c_arrest' ||
+      this.phase === 'ending_c_arrest_cg' ||
+      this.phase === 'ending_c_relief' ||
+      this.phase === 'ending_c_dawn_romance' ||
+      this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_d_breach' ||
       this.phase === 'ending_d_intro_dialogue' ||
       this.phase === 'ending_d_qte' ||

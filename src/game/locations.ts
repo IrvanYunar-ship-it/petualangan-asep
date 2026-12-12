@@ -234,5 +234,17 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
           'Putri Surni berdiri di dekat altar tahta dengan raut cemas. Klimaks cerita & 2 Sad Ending akan aktif di Tahap 4.'
       }
     ]
+  },
+  // Panggung sinematik Ending C (bukan lokasi eksplorasi; dipakai saat mode ending).
+  teras_fajar: {
+    id: 'teras_fajar',
+    name: 'Teras Fajar',
+    timeLabel: 'Fajar',
+    timeOfDay: 'fajar',
+    worldWidth: 560,
+    groundY: 244,
+    spawnX: 280,
+    portals: [],
+    npcs: []
   }
 };
