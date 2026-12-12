@@ -282,6 +282,58 @@ def draw_smear_arc(
     img.alpha_composite(layer)
 
 
+def _spark_rng(seed: int, i: int, salt: float = 0.0) -> float:
+    """Deterministic pseudo-random in [0,1) for spark/stone scattering (no RNG drift)."""
+    h = math.sin(seed * 12.9898 + i * 78.233 + salt) * 43758.5453
+    return h - math.floor(h)
+
+
+def draw_spark_burst(img: Image.Image, spec) -> None:
+    """
+    Deterministic fan of hot metallic sparks radiating from a contact point:
+    golok scraping marble (Charge-Release), steel-on-steel clash, or an earth-shatter impact.
+    spec = (cx, cy, seed, count, length, start_deg, end_deg, core_col, glow_col)
+    """
+    cx, cy, seed, count, length, start_deg, end_deg, core_col, glow_col = spec
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for i in range(count):
+        r1 = _spark_rng(seed, i, 0.0)
+        r2 = _spark_rng(seed, i, 7.31)
+        r3 = _spark_rng(seed, i, 19.7)
+        ang = math.radians(start_deg + (end_deg - start_deg) * r1)
+        ln = max(2.0, length * (0.30 + 0.70 * r2))
+        sx = cx + math.cos(ang) * (1.0 + r3 * 1.5)
+        sy = cy + math.sin(ang) * (0.5 + r3 * 1.0)
+        ex = cx + math.cos(ang) * ln
+        ey = cy + math.sin(ang) * ln
+        d.line([(round(sx), round(sy)), (round(ex), round(ey))], fill=glow_col, width=1)
+        d.point((round(sx), round(sy)), fill=core_col)
+        d.point((round(ex), round(ey)), fill=core_col)
+    img.alpha_composite(layer)
+
+
+def draw_rock_debris(img: Image.Image, spec) -> None:
+    """
+    Deterministic marble/stone chunks kicked up by a heavy ground-shatter.
+    spec = (cx, cy, seed, count, spread_x, spread_y, color_a, color_b)
+    """
+    cx, cy, seed, count, spread_x, spread_y, color_a, color_b = spec
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    for i in range(count):
+        r1 = _spark_rng(seed, i, 3.7)
+        r2 = _spark_rng(seed, i, 11.2)
+        r3 = _spark_rng(seed, i, 23.9)
+        px = round(cx + (r1 - 0.5) * spread_x * 2)
+        py = round(cy - r2 * spread_y)
+        size = 1 if r3 < 0.45 else 2
+        d.rectangle([px, py, px + size, py + size], fill=color_a if r2 > 0.4 else color_b)
+        if size == 2:
+            d.point((px, py), fill=color_b)
+    img.alpha_composite(layer)
+
+
 def draw_sword(
     draw: ImageDraw.ImageDraw,
     hand_pos,
@@ -592,6 +644,10 @@ def render_asep_frame(pose: dict) -> Image.Image:
         for lx, ly, llen, col in pose["speed_lines"]:
             sd.line([(lx, ly), (lx + llen, ly)], fill=col, width=1)
 
+    # Optional physical contact sparks (golok scraping marble, steel clash, finisher impact)
+    for sp in pose.get("sparks", []):
+        draw_spark_burst(outlined, sp)
+
     return outlined
 
 
@@ -746,10 +802,28 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
     draw_poly_limb(d, (sh_x + 4, sh_y + 3), hand, 4.4, P["armor_red_hi"])
     d.rectangle([round(hand[0] - 2), round(hand[1] - 2), round(hand[0] + 2), round(hand[1] + 2)], fill=P["gold"])
 
+    # Optional two-handed greatsword grip: trailing gauntlet braces the hilt
+    if pose.get("two_hand", False):
+        brace = (hand[0] - 2, hand[1] - 1)
+        draw_poly_limb(d, (sh_x - 3, sh_y + 4), brace, 3.6, P["armor_red_sh"])
+        d.rectangle([round(brace[0] - 1), round(brace[1] - 1), round(brace[0] + 1), round(brace[1] + 1)], fill=P["gold_sh"])
+
     outlined = add_outline(body, P["outline"])
 
     for sm in pose.get("smears", []):
         draw_smear_arc(outlined, *sm)
+
+    # Optional heavy-motion speed lines
+    if pose.get("speed_lines"):
+        sd = ImageDraw.Draw(outlined)
+        for lx, ly, llen, col in pose["speed_lines"]:
+            sd.line([(lx, ly), (lx + llen, ly)], fill=col, width=1)
+
+    # Optional ground-shatter sparks & marble debris
+    for sp in pose.get("sparks", []):
+        draw_spark_burst(outlined, sp)
+    for db in pose.get("debris", []):
+        draw_rock_debris(outlined, db)
 
     return outlined
 
@@ -1165,39 +1239,44 @@ def build_asep_sheets():
     ]
     save_sheet("asep_riposte", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in riposte])
 
-    # 8. asep_special (12 frames): AMARAH PENGAWAL — Dash-In + 5-Hit Rapid Flurry + Golden-Cyan Finisher!
+    # 8. asep_special (12 frames): AMARAH PENGAWAL — Dash-In + 5-Hit Rapid Flurry + White-Gold Finisher!
     special = [
-        # f0: Low blazing dash-in
-        {"ox": 4, "crouch": 7, "lean": 11, "fl_x": 12, "bl_x": -12, "fa_ang": 160, "fa_len": 10, "ba_ang": 165, "ba_len": 9, "sword_ang": 175, "cloth_flow": -11,
-         "speed_lines": [(2, 28, 18, (255, 220, 110, 220)), (4, 42, 16, (64, 206, 242, 220))]},
-        # f1: Hit 1 — Lightning horizontal cyan slash
-        {"ox": 6, "crouch": 5, "lean": 8, "fl_x": 10, "bl_x": -9, "fa_ang": 5, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 0, "cloth_flow": -8,
-         "smears": [(32, 38, 24, 12, -85, 50, 10, (52, 198, 238, 235), (255, 255, 255, 255))]},
-        # f2: Hit 2 — Upward backhand golden crescent
+        # f0: Low silat dash-in with white-gold wind trail & skittering ground sparks
+        {"ox": 4, "crouch": 8, "lean": 11, "fl_x": 13, "bl_x": -13, "fk_bend": 3,
+         "fa_ang": 160, "fa_len": 10, "ba_ang": 165, "ba_len": 9, "sword_ang": 175, "cloth_flow": -11,
+         "speed_lines": [(2, 28, 20, (255, 236, 156, 235)), (4, 42, 18, (255, 255, 255, 220))],
+         "sparks": [(48, 61, 21, 4, 6, 160, 20, (255, 250, 212, 255), (255, 194, 76, 225))]},
+        # f1: Hit 1 — White-gold horizontal tempered slash
+        {"ox": 6, "crouch": 5, "lean": 8, "fl_x": 11, "bl_x": -9, "fa_ang": 5, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 0, "cloth_flow": -8,
+         "smears": [(32, 38, 25, 12, -85, 50, 10, (255, 228, 138, 245), (255, 255, 255, 255))]},
+        # f2: Hit 2 — Rising backhand gold crescent + steel glint
         {"ox": 6, "crouch": 2, "lean": 7, "fl_x": 11, "bl_x": -8, "fa_ang": -60, "fa_len": 12, "ba_ang": 152, "ba_len": 9, "sword_ang": -72, "cloth_flow": -7,
-         "smears": [(33, 35, 23, 20, 70, -90, 10, (255, 212, 104, 235), (255, 255, 255, 255))]},
-        # f3: Hit 3 — Downward diagonal cyan cross-cut
-        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 11, "bl_x": -9, "fa_ang": 35, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 42, "cloth_flow": -8,
-         "smears": [(33, 37, 24, 18, -110, 60, 10, (52, 198, 238, 240), (255, 255, 255, 255))]},
+         "smears": [(33, 35, 24, 20, 70, -90, 10, (255, 218, 118, 245), (255, 255, 255, 255))]},
+        # f3: Hit 3 — Downward white-gold cross-up cut
+        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 12, "bl_x": -9, "fa_ang": 35, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 42, "cloth_flow": -8,
+         "smears": [(33, 37, 25, 18, -110, 60, 10, (255, 232, 146, 248), (255, 255, 255, 255))]},
         # f4: Hit 4 — Reverse rising golden spin slash
         {"ox": 5, "oy": -3, "crouch": 2, "lean": 5, "fl_x": 9, "bl_x": -7, "fa_ang": -75, "fa_len": 12, "ba_ang": 148, "ba_len": 9, "sword_ang": -95, "cloth_flow": -6,
-         "smears": [(32, 34, 23, 20, 85, -105, 10, (255, 212, 104, 240), (255, 255, 255, 255))]},
+         "smears": [(32, 34, 24, 20, 85, -105, 10, (255, 214, 108, 245), (255, 255, 255, 255))]},
         # f5: Hit 5 — Blazing piercing thrust
-        {"ox": 7, "crouch": 4, "lean": 10, "fl_x": 12, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 0, "cloth_flow": -10,
-         "smears": [(34, 37, 23, 8, -30, 30, 9, (68, 212, 246, 245), (255, 255, 255, 255))]},
+        {"ox": 7, "crouch": 4, "lean": 10, "fl_x": 13, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 0, "cloth_flow": -10,
+         "smears": [(34, 37, 24, 8, -30, 30, 9, (255, 236, 158, 248), (255, 255, 255, 255))]},
         # f6: Finisher windup — high acrobatic coil
         {"ox": 2, "oy": -7, "crouch": 1, "lean": -2, "fl_x": 6, "bl_x": -6, "fa_ang": -110, "fa_len": 11, "ba_ang": 68, "ba_len": 8, "sword_ang": -135, "cloth_flow": 3},
         # f7: Finisher apex pause
         {"ox": 3, "oy": -8, "crouch": 0, "lean": 0, "fl_x": 7, "bl_x": -6, "fa_ang": -95, "fa_len": 12, "ba_ang": 76, "ba_len": 8, "sword_ang": -112, "cloth_flow": 1},
-        # f8: FINISHER — Massive Golden-Cyan Overhead Cleave!
-        {"ox": 8, "oy": 0, "crouch": 7, "lean": 10, "fl_x": 12, "bl_x": -11, "fa_ang": 35, "fa_len": 13, "ba_ang": 166, "ba_len": 9, "sword_ang": 40, "cloth_flow": -10,
+        # f8: FINISHER — Massive white-gold overhead cleave + floor sparks
+        {"ox": 8, "oy": 0, "crouch": 8, "lean": 10, "fl_x": 13, "bl_x": -12, "fk_bend": 3,
+         "fa_ang": 35, "fa_len": 13, "ba_ang": 166, "ba_len": 9, "sword_ang": 40, "cloth_flow": -10,
          "smears": [
-             (32, 36, 24, 24, -135, 65, 13, (255, 206, 90, 245), (255, 255, 255, 255)),
-             (32, 37, 20, 18, -120, 50, 7, (52, 198, 238, 220), (236, 253, 255, 245)),
-         ]},
+             (32, 36, 25, 25, -135, 65, 13, (255, 226, 128, 250), (255, 255, 255, 255)),
+             (32, 37, 21, 18, -120, 50, 7, (255, 244, 190, 232), (255, 255, 255, 250)),
+         ],
+         "sparks": [(48, 61, 22, 5, 7, 150, 25, (255, 252, 224, 255), (255, 198, 84, 235))]},
         # f9: Finisher follow-through kneel
-        {"ox": 8, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 50, "fa_len": 12, "ba_ang": 158, "ba_len": 9, "sword_ang": 58, "cloth_flow": -8,
-         "smears": [(34, 39, 21, 18, -45, 70, 5, (255, 206, 90, 135), (255, 255, 255, 175))]},
+        {"ox": 8, "crouch": 8, "lean": 8, "fl_x": 12, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 50, "fa_len": 12, "ba_ang": 158, "ba_len": 9, "sword_ang": 58, "cloth_flow": -8,
+         "smears": [(34, 39, 22, 18, -45, 70, 5, (255, 224, 132, 155), (255, 255, 255, 195))]},
         # f10: Rising exhale
         {"ox": 6, "crouch": 5, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 38, "fa_len": 11, "ba_ang": 144, "ba_len": 8, "sword_ang": 25, "cloth_flow": -5},
         # f11: Heroic rise into Tekad Membara stance
@@ -1248,82 +1327,131 @@ def build_asep_sheets():
     # 10e. asep_p3_death (8 frames): Stagger clutching chest -> kneel -> reach toward Surni -> flat lifeless
     save_sheet("asep_p3_death", [render_asep_p3_death_frame(i) for i in range(8)])
 
-    # 10f. asep_skill_kilat (10 frames): Skill 1 — Kilat Golok (Iaido crouch -> lightning dash-through -> delayed cross-cut -> recovery)
+    # 10f. asep_skill_kilat (10 frames): Skill 1 — Kilat Golok (Low silat kuda-kuda -> ground-scrape sparks -> lightning dash-through -> white-gold cross-cut -> recovery)
     skill_kilat = [
-        # f0-f1: Low Iaido crouch, sword sheathed/coiled with electric blue-gold spark
-        {"ox": -3, "crouch": 8, "lean": 7, "fl_x": 10, "bl_x": -10, "fa_ang": 132, "fa_len": 9, "ba_ang": 152, "ba_len": 8, "sword_ang": 168, "cloth_flow": -6,
-         "speed_lines": [(10, 44, 10, (92, 212, 255, 220))]},
-        {"ox": -4, "crouch": 9, "lean": 9, "fl_x": 11, "bl_x": -11, "fa_ang": 140, "fa_len": 9, "ba_ang": 158, "ba_len": 8, "sword_ang": 172, "cloth_flow": -8,
-         "speed_lines": [(8, 42, 14, (255, 218, 102, 235)), (10, 48, 12, (86, 206, 255, 220))]},
-        # f2-f4: Blazing lightning dash-through blur
-        {"ox": 5, "crouch": 7, "lean": 12, "fl_x": 13, "bl_x": -13, "fa_ang": 168, "fa_len": 11, "ba_ang": 172, "ba_len": 9, "sword_ang": 176, "cloth_flow": -12,
-         "speed_lines": [(2, 26, 22, (112, 224, 255, 240)), (4, 38, 24, (255, 222, 118, 235)), (6, 48, 18, (112, 224, 255, 220))]},
-        {"ox": 8, "crouch": 6, "lean": 12, "fl_x": 14, "bl_x": -12, "fa_ang": 165, "fa_len": 11, "ba_ang": 170, "ba_len": 9, "sword_ang": 170, "cloth_flow": -13,
-         "speed_lines": [(1, 24, 24, (255, 232, 130, 245)), (3, 36, 26, (96, 216, 255, 245)), (5, 46, 20, (255, 220, 110, 225))]},
-        {"ox": 9, "crouch": 6, "lean": 11, "fl_x": 13, "bl_x": -11, "fa_ang": 12, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 8, "cloth_flow": -11,
-         "smears": [(34, 38, 25, 10, -70, 50, 10, (92, 214, 255, 240), (255, 248, 204, 255))]},
-        # f5-f7: Delayed cross-cut flick & stance
-        {"ox": 8, "crouch": 5, "lean": 8, "fl_x": 11, "bl_x": -9, "fa_ang": -50, "fa_len": 12, "ba_ang": 156, "ba_len": 9, "sword_ang": -64, "cloth_flow": -8,
-         "smears": [(33, 36, 23, 18, 65, -85, 9, (255, 218, 108, 240), (255, 255, 255, 255))]},
-        {"ox": 7, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -8, "fa_ang": 28, "fa_len": 11, "ba_ang": 148, "ba_len": 9, "sword_ang": 35, "cloth_flow": -6,
-         "smears": [(32, 37, 20, 14, -40, 65, 5, (92, 214, 255, 160), (255, 255, 255, 200))]},
-        {"ox": 5, "crouch": 4, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 10, "ba_ang": 142, "ba_len": 8, "sword_ang": 20, "cloth_flow": -4},
-        # f8-f9: Crisp recovery
-        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 32, "fa_len": 10, "ba_ang": 138, "ba_len": 8, "sword_ang": -12, "cloth_flow": -2},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 10, "ba_ang": 135, "ba_len": 8, "sword_ang": -26, "cloth_flow": -1},
+        # f0: Low silat kuda-kuda, golok tip dragged along marble (charge scrape sparks)
+        {"ox": -3, "crouch": 11, "lean": 7, "fl_x": 10, "bl_x": -12, "fk_bend": 3, "bk_bend": 0,
+         "fa_ang": 150, "fa_len": 9, "ba_ang": 164, "ba_len": 8, "sword_ang": 176, "cloth_flow": -7,
+         "sparks": [(43, 61, 1, 6, 7, 168, 28, (255, 246, 196, 255), (255, 196, 84, 235))]},
+        # f1: Deeper coil, steel glint crackling along the edge
+        {"ox": -4, "crouch": 12, "lean": 9, "fl_x": 11, "bl_x": -13, "fk_bend": 3, "bk_bend": 0,
+         "fa_ang": 158, "fa_len": 9, "ba_ang": 168, "ba_len": 8, "sword_ang": 178, "cloth_flow": -9,
+         "speed_lines": [(12, 43, 11, (255, 232, 150, 230)), (14, 49, 13, (206, 232, 246, 220))],
+         "sparks": [(46, 61, 2, 7, 8, 165, 20, (255, 255, 255, 255), (255, 200, 90, 240))]},
+        # f2: Blazing lightning dash-through blur
+        {"ox": 5, "crouch": 8, "lean": 13, "fl_x": 14, "bl_x": -14, "fk_bend": 3, "bk_bend": 0,
+         "fa_ang": 170, "fa_len": 11, "ba_ang": 172, "ba_len": 9, "sword_ang": 178, "cloth_flow": -13,
+         "speed_lines": [(2, 26, 24, (255, 236, 158, 245)), (4, 38, 26, (255, 255, 255, 240)), (6, 48, 20, (206, 232, 246, 220))],
+         "sparks": [(48, 61, 3, 6, 9, 160, 15, (255, 250, 210, 255), (255, 190, 72, 235))]},
+        # f3: Cross-up mid-dash, blade slicing upward
+        {"ox": 8, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fk_bend": 3,
+         "fa_ang": 150, "fa_len": 12, "ba_ang": 168, "ba_len": 9, "sword_ang": 155, "cloth_flow": -13,
+         "speed_lines": [(1, 24, 26, (255, 240, 170, 245)), (3, 36, 28, (255, 255, 255, 245)), (5, 46, 22, (214, 238, 250, 225))]},
+        # f4: Charge-Release cross-cut — white-gold wind pressure + steel glint
+        {"ox": 9, "crouch": 6, "lean": 11, "fl_x": 14, "bl_x": -12,
+         "fa_ang": 10, "fa_len": 13, "ba_ang": 164, "ba_len": 9, "sword_ang": 6, "cloth_flow": -11,
+         "smears": [
+             (35, 37, 27, 12, -72, 52, 11, (255, 226, 136, 245), (255, 255, 255, 255)),
+             (36, 36, 22, 9, -60, 40, 5, (208, 234, 248, 225), (255, 255, 255, 240)),
+         ],
+         "sparks": [(49, 60, 4, 6, 8, 150, 20, (255, 252, 224, 255), (255, 196, 80, 240))]},
+        # f5: Delayed cross-up rising flick
+        {"ox": 8, "crouch": 5, "lean": 8, "fl_x": 12, "bl_x": -10,
+         "fa_ang": -52, "fa_len": 12, "ba_ang": 156, "ba_len": 9, "sword_ang": -66, "cloth_flow": -8,
+         "smears": [(33, 35, 23, 20, 66, -86, 9, (255, 224, 132, 242), (255, 255, 255, 255))]},
+        # f6: Downward follow-through cross-cut
+        {"ox": 7, "crouch": 6, "lean": 6, "fl_x": 11, "bl_x": -9,
+         "fa_ang": 30, "fa_len": 11, "ba_ang": 148, "ba_len": 9, "sword_ang": 38, "cloth_flow": -6,
+         "smears": [(32, 37, 21, 15, -42, 66, 5, (255, 230, 146, 175), (255, 255, 255, 210))]},
+        # f7: Low stance settle, wind dissipating
+        {"ox": 5, "crouch": 5, "lean": 4, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 42, "fa_len": 10, "ba_ang": 142, "ba_len": 8, "sword_ang": 22, "cloth_flow": -4},
+        # f8: Crisp recovery rise
+        {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 32, "fa_len": 10, "ba_ang": 138, "ba_len": 8, "sword_ang": -12, "cloth_flow": -2},
+        # f9: Return to guard stance
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6,
+         "fa_ang": 25, "fa_len": 10, "ba_ang": 135, "ba_len": 8, "sword_ang": -26, "cloth_flow": -1},
     ]
     save_sheet("asep_skill_kilat", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in skill_kilat])
 
-    # 10g. asep_skill_wave (8 frames): Skill 2 — Gelombang Tekad (Windup -> crescent energy wave release -> recovery)
+    # 10g. asep_skill_wave (8 frames): Skill 2 — Gelombang Tekad (Charge scrape -> windup -> white-gold crescent wave release -> recovery)
     skill_wave = [
-        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 10, "ba_ang": 122, "ba_len": 8, "sword_ang": -142, "cloth_flow": 3},
-        {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 10, "ba_ang": 115, "ba_len": 8, "sword_ang": -155, "cloth_flow": 4,
-         "speed_lines": [(16, 24, 10, (112, 220, 255, 220))]},
-        # f2-f4: Wide crescent swing launching Tekad wave
-        {"ox": 6, "crouch": 4, "lean": 8, "fl_x": 11, "bl_x": -9, "fa_ang": 10, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 12, "cloth_flow": -8,
-         "smears": [(34, 37, 25, 22, -110, 65, 11, (76, 206, 250, 245), (255, 244, 196, 255))]},
-        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 12, "bl_x": -10, "fa_ang": 34, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 42, "cloth_flow": -9,
-         "smears": [(35, 38, 25, 20, -65, 78, 9, (255, 212, 104, 220), (255, 255, 255, 245))]},
-        {"ox": 6, "crouch": 5, "lean": 7, "fl_x": 10, "bl_x": -9, "fa_ang": 46, "fa_len": 11, "ba_ang": 154, "ba_len": 9, "sword_ang": 54, "cloth_flow": -7,
-         "smears": [(34, 39, 21, 16, -25, 72, 5, (76, 206, 250, 145), (255, 255, 255, 185))]},
-        {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 40, "fa_len": 10, "ba_ang": 146, "ba_len": 8, "sword_ang": 32, "cloth_flow": -4},
-        {"ox": 2, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 32, "fa_len": 10, "ba_ang": 138, "ba_len": 8, "sword_ang": 0, "cloth_flow": -2},
-        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 10, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -1},
+        # f0: Charge-Release — low silat kuda-kuda, golok edge grinding the marble (spark shower)
+        {"ox": -4, "crouch": 10, "lean": -2, "fl_x": 9, "bl_x": -12, "fk_bend": 3, "bk_bend": 0,
+         "fa_ang": 154, "fa_len": 10, "ba_ang": 120, "ba_len": 8, "sword_ang": 174, "cloth_flow": -2,
+         "sparks": [(42, 61, 11, 7, 8, 170, 30, (255, 246, 190, 255), (255, 188, 70, 235))]},
+        # f1: Coil — blade scooped up, gold sparks crawling up the steel
+        {"ox": -4, "crouch": 8, "lean": -4, "fl_x": 8, "bl_x": -11, "fk_bend": 2,
+         "fa_ang": -120, "fa_len": 10, "ba_ang": 112, "ba_len": 8, "sword_ang": -148, "cloth_flow": 2,
+         "speed_lines": [(15, 25, 12, (255, 232, 152, 225))],
+         "sparks": [(38, 60, 12, 5, 6, 150, 20, (255, 250, 212, 255), (255, 194, 78, 225))]},
+        # f2: Crescent release — white-gold wind pressure tears outward
+        {"ox": 6, "crouch": 5, "lean": 8, "fl_x": 12, "bl_x": -10,
+         "fa_ang": 10, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 12, "cloth_flow": -8,
+         "smears": [(34, 36, 26, 24, -112, 66, 12, (255, 226, 134, 248), (255, 255, 255, 255))],
+         "sparks": [(47, 60, 13, 5, 7, 145, 15, (255, 252, 224, 255), (255, 198, 82, 230))]},
+        # f3: Full crescent wave bloom — white-gold pressure + steel glint edge
+        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 13, "bl_x": -10,
+         "fa_ang": 34, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 44, "cloth_flow": -9,
+         "smears": [
+             (35, 38, 27, 23, -66, 80, 11, (255, 214, 108, 225), (255, 255, 255, 250)),
+             (36, 37, 21, 17, -50, 68, 6, (212, 236, 250, 220), (255, 255, 255, 240)),
+         ]},
+        # f4: Follow-through
+        {"ox": 6, "crouch": 5, "lean": 7, "fl_x": 11, "bl_x": -9,
+         "fa_ang": 46, "fa_len": 11, "ba_ang": 154, "ba_len": 9, "sword_ang": 56, "cloth_flow": -7,
+         "smears": [(34, 39, 22, 17, -26, 72, 5, (255, 228, 150, 155), (255, 255, 255, 195))]},
+        # f5: Settle
+        {"ox": 4, "crouch": 5, "lean": 5, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 40, "fa_len": 10, "ba_ang": 146, "ba_len": 8, "sword_ang": 32, "cloth_flow": -4},
+        # f6: Recovery
+        {"ox": 2, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 32, "fa_len": 10, "ba_ang": 138, "ba_len": 8, "sword_ang": 0, "cloth_flow": -2},
+        # f7: Return to guard
+        {"ox": 1, "crouch": 2, "lean": 2, "fl_x": 6, "bl_x": -6,
+         "fa_ang": 25, "fa_len": 10, "ba_ang": 135, "ba_len": 8, "sword_ang": -24, "cloth_flow": -1},
     ]
     save_sheet("asep_skill_wave", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 42 + p.get("ox", 0), 61) for p in skill_wave])
 
-    # 10h. asep_ult_surya (14 frames): Ultimate — Tebasan Surya Pungkasan (Judgment Cut End / Omnislash)
+    # 10h. asep_ult_surya (14 frames): Ultimate — Tebasan Surya Pungkasan (Low kuda-kuda scrape -> Judgment Cut blitz -> white-gold finisher)
     ult_surya = [
-        # f0-f1: Deep Iaido focus crouch
-        {"ox": -2, "crouch": 8, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 136, "fa_len": 9, "ba_ang": 150, "ba_len": 8, "sword_ang": 170, "cloth_flow": -5,
-         "speed_lines": [(12, 42, 12, (255, 224, 112, 235))]},
-        {"ox": -3, "crouch": 9, "lean": 8, "fl_x": 10, "bl_x": -10, "fa_ang": 144, "fa_len": 9, "ba_ang": 156, "ba_len": 8, "sword_ang": 175, "cloth_flow": -7,
-         "speed_lines": [(8, 36, 16, (92, 218, 255, 240)), (10, 46, 14, (255, 224, 112, 240))]},
+        # f0-f1: Deep silat focus crouch, golok tip sparking on marble
+        {"ox": -2, "crouch": 10, "lean": 6, "fl_x": 10, "bl_x": -12, "fk_bend": 3,
+         "fa_ang": 136, "fa_len": 9, "ba_ang": 150, "ba_len": 8, "sword_ang": 172, "cloth_flow": -5,
+         "sparks": [(42, 61, 31, 6, 7, 168, 28, (255, 246, 192, 255), (255, 190, 72, 235))]},
+        {"ox": -3, "crouch": 11, "lean": 8, "fl_x": 11, "bl_x": -13, "fk_bend": 3,
+         "fa_ang": 144, "fa_len": 9, "ba_ang": 156, "ba_len": 8, "sword_ang": 176, "cloth_flow": -7,
+         "speed_lines": [(8, 36, 16, (255, 236, 152, 240)), (10, 46, 14, (212, 236, 250, 225))],
+         "sparks": [(45, 61, 32, 7, 8, 165, 22, (255, 252, 224, 255), (255, 194, 78, 240))]},
         # f2-f3: Vanish blink dash
-        {"ox": 8, "crouch": 7, "lean": 12, "fl_x": 14, "bl_x": -13, "fa_ang": 168, "fa_len": 11, "ba_ang": 172, "ba_len": 9, "sword_ang": 178, "cloth_flow": -13,
-         "speed_lines": [(0, 26, 26, (255, 236, 138, 245)), (2, 38, 28, (92, 218, 255, 245))]},
-        {"ox": 10, "crouch": 6, "lean": 12, "fl_x": 14, "bl_x": -12, "fa_ang": 162, "fa_len": 11, "ba_ang": 168, "ba_len": 9, "sword_ang": 165, "cloth_flow": -12,
-         "speed_lines": [(0, 22, 28, (92, 218, 255, 245)), (2, 42, 26, (255, 236, 138, 245))]},
-        # f4-f8: Multi-angle omnislash blitz
-        {"ox": 6, "crouch": 4, "lean": 9, "fl_x": 11, "bl_x": -9, "fa_ang": 0, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": -4, "cloth_flow": -9,
-         "smears": [(32, 36, 25, 14, -95, 55, 11, (255, 224, 110, 245), (255, 255, 255, 255))]},
-        {"ox": 5, "oy": -4, "crouch": 2, "lean": 7, "fl_x": 10, "bl_x": -8, "fa_ang": -68, "fa_len": 12, "ba_ang": 150, "ba_len": 9, "sword_ang": -82, "cloth_flow": -7,
-         "smears": [(32, 33, 24, 20, 75, -95, 11, (78, 212, 255, 245), (255, 255, 255, 255))]},
-        {"ox": 7, "oy": -2, "crouch": 4, "lean": 10, "fl_x": 12, "bl_x": -10, "fa_ang": 38, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 45, "cloth_flow": -9,
-         "smears": [(34, 37, 25, 18, -115, 65, 11, (255, 224, 110, 245), (255, 255, 255, 255))]},
-        {"ox": 4, "oy": -6, "crouch": 1, "lean": 4, "fl_x": 8, "bl_x": -7, "fa_ang": -85, "fa_len": 12, "ba_ang": 144, "ba_len": 8, "sword_ang": -105, "cloth_flow": -6,
-         "smears": [(31, 32, 24, 22, 85, -110, 11, (78, 212, 255, 245), (255, 255, 255, 255))]},
-        {"ox": 8, "crouch": 4, "lean": 11, "fl_x": 13, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 0, "cloth_flow": -10,
-         "smears": [(35, 37, 25, 10, -35, 35, 10, (255, 228, 122, 245), (255, 255, 255, 255))]},
+        {"ox": 8, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 168, "fa_len": 11, "ba_ang": 172, "ba_len": 9, "sword_ang": 178, "cloth_flow": -13,
+         "speed_lines": [(0, 26, 28, (255, 238, 162, 245)), (2, 38, 30, (255, 255, 255, 245))]},
+        {"ox": 10, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -12, "fa_ang": 162, "fa_len": 11, "ba_ang": 168, "ba_len": 9, "sword_ang": 165, "cloth_flow": -12,
+         "speed_lines": [(0, 22, 30, (255, 255, 255, 245)), (2, 42, 28, (255, 236, 152, 245))]},
+        # f4-f8: Multi-angle omnislash blitz (white-gold wind pressure)
+        {"ox": 6, "crouch": 4, "lean": 9, "fl_x": 12, "bl_x": -9, "fa_ang": 0, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": -4, "cloth_flow": -9,
+         "smears": [(32, 36, 26, 14, -95, 55, 11, (255, 228, 138, 248), (255, 255, 255, 255))]},
+        {"ox": 5, "oy": -4, "crouch": 2, "lean": 7, "fl_x": 11, "bl_x": -8, "fa_ang": -68, "fa_len": 12, "ba_ang": 150, "ba_len": 9, "sword_ang": -82, "cloth_flow": -7,
+         "smears": [(32, 33, 25, 20, 75, -95, 11, (255, 218, 116, 248), (255, 255, 255, 255))]},
+        {"ox": 7, "oy": -2, "crouch": 4, "lean": 10, "fl_x": 13, "bl_x": -10, "fa_ang": 38, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 45, "cloth_flow": -9,
+         "smears": [(34, 37, 26, 18, -115, 65, 11, (255, 230, 142, 248), (255, 255, 255, 255))]},
+        {"ox": 4, "oy": -6, "crouch": 1, "lean": 4, "fl_x": 9, "bl_x": -7, "fa_ang": -85, "fa_len": 12, "ba_ang": 144, "ba_len": 8, "sword_ang": -105, "cloth_flow": -6,
+         "smears": [(31, 32, 25, 22, 85, -110, 11, (255, 216, 112, 248), (255, 255, 255, 255))]},
+        {"ox": 8, "crouch": 4, "lean": 11, "fl_x": 14, "bl_x": -10, "fa_ang": 0, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 0, "cloth_flow": -10,
+         "smears": [(35, 37, 26, 10, -35, 35, 10, (255, 238, 162, 248), (255, 255, 255, 255))]},
         # f9-f11: High apex & Surya Pungkasan finisher cleave
         {"ox": 2, "oy": -9, "crouch": 0, "lean": -2, "fl_x": 6, "bl_x": -6, "fa_ang": -112, "fa_len": 12, "ba_ang": 70, "ba_len": 8, "sword_ang": -138, "cloth_flow": 3},
-        {"ox": 9, "oy": 0, "crouch": 8, "lean": 11, "fl_x": 13, "bl_x": -11, "fa_ang": 36, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 42, "cloth_flow": -11,
+        {"ox": 9, "oy": 0, "crouch": 9, "lean": 11, "fl_x": 14, "bl_x": -12, "fk_bend": 3,
+         "fa_ang": 36, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 42, "cloth_flow": -11,
          "smears": [
-             (33, 35, 26, 25, -140, 70, 14, (255, 214, 92, 250), (255, 255, 255, 255)),
-             (33, 36, 21, 19, -125, 55, 8, (76, 212, 255, 235), (240, 254, 255, 250)),
-         ]},
-        {"ox": 9, "oy": 0, "crouch": 8, "lean": 9, "fl_x": 12, "bl_x": -10, "fa_ang": 48, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 56, "cloth_flow": -9,
-         "smears": [(35, 38, 22, 18, -50, 75, 6, (255, 214, 92, 150), (255, 255, 255, 190))]},
+             (33, 35, 27, 26, -140, 70, 14, (255, 222, 116, 252), (255, 255, 255, 255)),
+             (33, 36, 22, 19, -125, 55, 8, (255, 244, 192, 238), (255, 255, 255, 250)),
+         ],
+         "sparks": [(50, 61, 33, 6, 8, 150, 25, (255, 252, 224, 255), (255, 196, 80, 240))]},
+        {"ox": 9, "oy": 0, "crouch": 8, "lean": 9, "fl_x": 13, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 48, "fa_len": 12, "ba_ang": 160, "ba_len": 9, "sword_ang": 56, "cloth_flow": -9,
+         "smears": [(35, 38, 23, 18, -50, 75, 6, (255, 222, 122, 160), (255, 255, 255, 200))]},
         # f12-f13: Sheathe & heroic rise
         {"ox": 6, "crouch": 6, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 40, "fa_len": 11, "ba_ang": 146, "ba_len": 8, "sword_ang": 28, "cloth_flow": -5},
         {"ox": 3, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7, "fa_ang": 26, "fa_len": 10, "ba_ang": 136, "ba_len": 8, "sword_ang": -22, "cloth_flow": -2},
@@ -2317,68 +2445,126 @@ def build_raphael_sheets():
     ]
     save_sheet("raphael_p3_frenzy", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_frenzy])
 
-    # 21f-2. raphael_skill_crescent (8 frames): Skill 1 — Gelombang Sabit Merah (Blood Blade crescent wave)
+    # 21f-2. raphael_skill_crescent (8 frames): Skill 1 — Gelombang Sabit Merah (Marble-scooping crescent)
     r_crescent = [
-        {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 7, "bl_x": -10, "fa_ang": 148, "fa_len": 11, "ba_ang": 76, "ba_len": 11, "sword_ang": 158, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
-        {"ox": -5, "crouch": 6, "lean": -5, "fl_x": 7, "bl_x": -11, "fa_ang": 162, "fa_len": 11, "ba_ang": 68, "ba_len": 11, "sword_ang": 170, "cape_billow": -10, "cape_lift": 6, "crimson_blade": True},
-        {"ox": -3, "crouch": 5, "lean": -2, "fl_x": 8, "bl_x": -10, "fa_ang": 135, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": 138, "cape_billow": -12, "cape_lift": 7, "crimson_blade": True},
-        # f3-f5: Sweeping crimson crescent wave release
-        {"ox": 8, "crouch": 4, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": -15, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": -20, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
-         "smears": [(46, 37, 32, 24, 95, -95, 13, (198, 20, 42, 245), (255, 224, 228, 255))]},
-        {"ox": 10, "crouch": 3, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": -52, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": -64, "cape_billow": -22, "cape_lift": 9, "crimson_blade": True,
-         "smears": [(48, 35, 30, 22, 55, -105, 10, (176, 14, 34, 210), (255, 212, 218, 235))]},
-        {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -32, "fa_len": 12, "ba_ang": 154, "ba_len": 12, "sword_ang": -40, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 0, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 38, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 22, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        # f0-f2: Blade tip driven low, scooping under the marble floor with scraping sparks
+        {"ox": -4, "crouch": 7, "lean": -4, "fl_x": 8, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 152, "fa_len": 11, "ba_ang": 76, "ba_len": 11, "sword_ang": 164, "cape_billow": -9, "cape_lift": 4, "crimson_blade": True,
+         "sparks": [(50, 61, 41, 6, 8, 165, 28, (255, 226, 210, 255), (236, 96, 74, 235))]},
+        {"ox": -5, "crouch": 8, "lean": -5, "fl_x": 8, "bl_x": -12, "fk_bend": 3,
+         "fa_ang": 164, "fa_len": 11, "ba_ang": 68, "ba_len": 11, "sword_ang": 174, "cape_billow": -11, "cape_lift": 6, "crimson_blade": True,
+         "sparks": [(52, 61, 42, 7, 9, 160, 22, (255, 236, 224, 255), (236, 92, 70, 240))]},
+        {"ox": -3, "crouch": 6, "lean": -2, "fl_x": 9, "bl_x": -11, "fk_bend": 2,
+         "fa_ang": 132, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": 142, "cape_billow": -13, "cape_lift": 7, "crimson_blade": True,
+         "sparks": [(49, 60, 43, 5, 7, 150, 18, (255, 232, 218, 255), (230, 88, 66, 230))]},
+        # f3-f5: Scooping arc tears out a sweeping crimson crescent wave
+        {"ox": 8, "crouch": 5, "lean": 9, "fl_x": 14, "bl_x": -11,
+         "fa_ang": -15, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": -20, "cape_billow": -21, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(46, 36, 33, 25, 96, -96, 13, (212, 26, 44, 248), (255, 226, 228, 255))],
+         "debris": [(46, 60, 44, 4, 8, 6, (206, 196, 214, 235), (150, 140, 168, 220))]},
+        {"ox": 10, "crouch": 4, "lean": 10, "fl_x": 15, "bl_x": -10,
+         "fa_ang": -52, "fa_len": 13, "ba_ang": 168, "ba_len": 12, "sword_ang": -64, "cape_billow": -23, "cape_lift": 9, "crimson_blade": True,
+         "smears": [(48, 34, 31, 23, 55, -105, 10, (186, 16, 36, 225), (255, 214, 218, 240))]},
+        {"ox": 8, "crouch": 5, "lean": 7, "fl_x": 13, "bl_x": -9,
+         "fa_ang": -32, "fa_len": 12, "ba_ang": 154, "ba_len": 12, "sword_ang": -40, "cape_billow": -18, "cape_lift": 6, "crimson_blade": True},
+        # f6-f7: Heavy recovery, cape settling
+        {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8,
+         "fa_ang": 12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 0, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8,
+         "fa_ang": 38, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 22, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
     ]
     save_sheet("raphael_skill_crescent", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_crescent])
 
-    # 21f-3. raphael_skill_eruption (10 frames): Skill 2 — Ledakan Pilar Gelap (Plunge sword into marble to trigger dark pillars)
+    # 21f-3. raphael_skill_eruption (10 frames): Skill 2 — Ledakan Pilar Gelap (Two-handed greatsword driven down to shatter marble)
     r_eruption = [
-        {"ox": -2, "crouch": 3, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": -120, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -145, "cape_billow": -8, "cape_lift": 5, "crimson_blade": True},
-        {"ox": -3, "oy": -3, "crouch": 1, "lean": -4, "fl_x": 7, "bl_x": -9, "fa_ang": -105, "fa_len": 13, "ba_ang": 64, "ba_len": 11, "sword_ang": -125, "cape_billow": -6, "cape_lift": 8, "crimson_blade": True},
-        {"ox": -1, "oy": -4, "crouch": 0, "lean": -2, "fl_x": 8, "bl_x": -8, "fa_ang": -92, "fa_len": 13, "ba_ang": 78, "ba_len": 11, "sword_ang": -96, "cape_billow": -10, "cape_lift": 10, "crimson_blade": True},
-        # f3-f5: Driving greatsword straight down into the floor
-        {"ox": 3, "oy": 0, "crouch": 8, "lean": 6, "fl_x": 11, "bl_x": -10, "fa_ang": 68, "fa_len": 13, "ba_ang": 148, "ba_len": 12, "sword_ang": 86, "cape_billow": -18, "cape_lift": 12, "crimson_blade": True,
-         "smears": [(40, 38, 22, 28, -110, 80, 12, (168, 12, 32, 245), (255, 198, 206, 255))]},
-        {"ox": 4, "oy": 0, "crouch": 10, "lean": 7, "fl_x": 12, "bl_x": -10, "fa_ang": 78, "fa_len": 13, "ba_ang": 152, "ba_len": 12, "sword_ang": 90, "cape_billow": -22, "cape_lift": 13, "crimson_blade": True,
-         "smears": [(40, 42, 26, 18, -160, -20, 9, (168, 12, 32, 210), (255, 198, 206, 230))]},
-        {"ox": 4, "oy": 0, "crouch": 10, "lean": 7, "fl_x": 12, "bl_x": -10, "fa_ang": 78, "fa_len": 13, "ba_ang": 150, "ba_len": 12, "sword_ang": 90, "cape_billow": -20, "cape_lift": 11, "crimson_blade": True},
-        # f6-f9: Holding planted blade while pillars erupt, then pulling free
-        {"ox": 4, "oy": 0, "crouch": 9, "lean": 6, "fl_x": 11, "bl_x": -10, "fa_ang": 74, "fa_len": 12, "ba_ang": 144, "ba_len": 12, "sword_ang": 84, "cape_billow": -18, "cape_lift": 8, "crimson_blade": True},
-        {"ox": 3, "oy": 0, "crouch": 7, "lean": 5, "fl_x": 10, "bl_x": -9, "fa_ang": 64, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 68, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
-        {"ox": 2, "oy": 0, "crouch": 5, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 52, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 44, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 1, "oy": 0, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 126, "ba_len": 12, "sword_ang": 26, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        # f0-f2: Raising the greatsword high, both gauntlets locking the grip
+        {"ox": -2, "crouch": 3, "lean": -3, "fl_x": 8, "bl_x": -10,
+         "fa_ang": -120, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -145, "cape_billow": -9, "cape_lift": 5, "crimson_blade": True, "two_hand": True},
+        {"ox": -3, "oy": -3, "crouch": 1, "lean": -4, "fl_x": 8, "bl_x": -10,
+         "fa_ang": -105, "fa_len": 13, "ba_ang": 64, "ba_len": 11, "sword_ang": -125, "cape_billow": -7, "cape_lift": 8, "crimson_blade": True, "two_hand": True},
+        {"ox": -1, "oy": -5, "crouch": 0, "lean": -2, "fl_x": 9, "bl_x": -9,
+         "fa_ang": -92, "fa_len": 13, "ba_ang": 78, "ba_len": 11, "sword_ang": -96, "cape_billow": -11, "cape_lift": 11, "crimson_blade": True, "two_hand": True},
+        # f3-f5: Driving greatsword straight down into the floor (marble shatter)
+        {"ox": 3, "oy": 0, "crouch": 10, "lean": 6, "fl_x": 12, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 68, "fa_len": 13, "ba_ang": 148, "ba_len": 12, "sword_ang": 86, "cape_billow": -19, "cape_lift": 12, "crimson_blade": True, "two_hand": True,
+         "smears": [(40, 38, 23, 28, -110, 80, 12, (182, 16, 34, 245), (255, 202, 208, 255))],
+         "sparks": [(50, 61, 51, 7, 9, 155, 25, (255, 240, 226, 255), (232, 90, 68, 240))]},
+        {"ox": 4, "oy": 0, "crouch": 12, "lean": 7, "fl_x": 13, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 78, "fa_len": 13, "ba_ang": 152, "ba_len": 12, "sword_ang": 90, "cape_billow": -23, "cape_lift": 13, "crimson_blade": True, "two_hand": True,
+         "smears": [(40, 42, 27, 18, -160, -20, 9, (182, 16, 34, 215), (255, 202, 208, 235))],
+         "debris": [(50, 59, 52, 6, 11, 9, (210, 200, 218, 240), (152, 142, 170, 225))]},
+        {"ox": 4, "oy": 0, "crouch": 12, "lean": 7, "fl_x": 13, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 78, "fa_len": 13, "ba_ang": 150, "ba_len": 12, "sword_ang": 90, "cape_billow": -21, "cape_lift": 11, "crimson_blade": True, "two_hand": True,
+         "sparks": [(50, 61, 53, 6, 8, 150, 30, (255, 244, 232, 255), (228, 86, 64, 235))]},
+        # f6-f9: Holding planted blade while pillars erupt, then wrenching free
+        {"ox": 4, "oy": 0, "crouch": 11, "lean": 6, "fl_x": 12, "bl_x": -11, "fk_bend": 3,
+         "fa_ang": 74, "fa_len": 12, "ba_ang": 144, "ba_len": 12, "sword_ang": 84, "cape_billow": -19, "cape_lift": 8, "crimson_blade": True, "two_hand": True,
+         "debris": [(50, 60, 54, 5, 9, 8, (206, 196, 214, 235), (148, 138, 166, 220))]},
+        {"ox": 3, "oy": 0, "crouch": 8, "lean": 5, "fl_x": 11, "bl_x": -10,
+         "fa_ang": 64, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 68, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True, "two_hand": True},
+        {"ox": 2, "oy": 0, "crouch": 6, "lean": 4, "fl_x": 10, "bl_x": -9,
+         "fa_ang": 52, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 44, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 1, "oy": 0, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 46, "fa_len": 12, "ba_ang": 126, "ba_len": 12, "sword_ang": 26, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
     ]
     save_sheet("raphael_skill_eruption", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eruption])
 
-    # 21f-4. raphael_ult_eclipse (14 frames): Ultimate — Gerhana Darah (Dark Aura gather -> Boss Storm multi-slash -> shockwave slam)
+    # 21f-4. raphael_ult_eclipse (14 frames): Ultimate — Gerhana Darah (Sword-drag charge -> 2 heavy swings -> Earthshatter Slam)
     r_eclipse = [
-        # f0-f3: Dark Aura gather & menacing coil
-        {"ox": -3, "crouch": 6, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -132, "cape_billow": -14, "cape_lift": 10, "crimson_blade": True},
-        {"ox": -4, "oy": -2, "crouch": 4, "lean": -5, "fl_x": 7, "bl_x": -10, "fa_ang": -105, "fa_len": 12, "ba_ang": 68, "ba_len": 11, "sword_ang": -118, "cape_billow": -18, "cape_lift": 13, "crimson_blade": True},
-        {"ox": -5, "oy": -3, "crouch": 3, "lean": -6, "fl_x": 7, "bl_x": -10, "fa_ang": -96, "fa_len": 13, "ba_ang": 62, "ba_len": 11, "sword_ang": -104, "cape_billow": -22, "cape_lift": 15, "crimson_blade": True},
-        {"ox": -4, "oy": -2, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -10, "fa_ang": -86, "fa_len": 13, "ba_ang": 74, "ba_len": 11, "sword_ang": -92, "cape_billow": -24, "cape_lift": 16, "crimson_blade": True},
-        # f4-f9: Boss Storm relentless crimson-black flurry
-        {"ox": 10, "crouch": 5, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 8, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": 8, "cape_billow": -24, "cape_lift": 12, "crimson_blade": True,
-         "smears": [(48, 38, 32, 16, -90, 55, 13, (196, 16, 36, 245), (255, 224, 228, 255))]},
-        {"ox": 11, "oy": -2, "crouch": 3, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": -64, "fa_len": 14, "ba_ang": 162, "ba_len": 12, "sword_ang": -76, "cape_billow": -22, "cape_lift": 11, "crimson_blade": True,
-         "smears": [(47, 35, 31, 24, 72, -98, 13, (176, 14, 34, 245), (255, 218, 222, 255))]},
-        {"ox": 12, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -12, "fa_ang": 34, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 40, "cape_billow": -25, "cape_lift": 12, "crimson_blade": True,
-         "smears": [(49, 37, 33, 24, -135, 65, 14, (214, 22, 42, 250), (255, 228, 232, 255))]},
-        {"ox": 9, "oy": -3, "crouch": 2, "lean": 8, "fl_x": 12, "bl_x": -9, "fa_ang": -78, "fa_len": 14, "ba_ang": 158, "ba_len": 12, "sword_ang": -90, "cape_billow": -21, "cape_lift": 10, "crimson_blade": True,
-         "smears": [(46, 34, 30, 23, 80, -102, 13, (186, 14, 36, 245), (255, 218, 222, 255))]},
-        {"ox": 12, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -12, "fa_ang": 0, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 0, "cape_billow": -25, "cape_lift": 11, "crimson_blade": True,
-         "smears": [(51, 39, 32, 10, -28, 28, 12, (224, 24, 44, 250), (255, 232, 236, 255))]},
-        {"ox": 4, "oy": -6, "crouch": 0, "lean": -2, "fl_x": 8, "bl_x": -9, "fa_ang": -108, "fa_len": 13, "ba_ang": 72, "ba_len": 11, "sword_ang": -132, "cape_billow": -14, "cape_lift": 13, "crimson_blade": True},
-        # f10-f12: Massive final eclipse slam & shockwave
-        {"ox": 11, "oy": 0, "crouch": 9, "lean": 12, "fl_x": 15, "bl_x": -12, "fa_ang": 38, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 50, "cape_billow": -26, "cape_lift": 14, "crimson_blade": True,
-         "smears": [(46, 36, 34, 28, -145, 72, 16, (196, 14, 34, 250), (255, 214, 220, 255))]},
-        {"ox": 11, "oy": 0, "crouch": 10, "lean": 11, "fl_x": 14, "bl_x": -11, "fa_ang": 48, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 58, "cape_billow": -23, "cape_lift": 10, "crimson_blade": True,
-         "smears": [(46, 39, 28, 22, -55, 75, 9, (176, 14, 32, 160), (255, 208, 214, 205))]},
-        {"ox": 7, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 46, "fa_len": 12, "ba_ang": 148, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
+        # f0-f3: Loping charge, greatsword dragging the marble and throwing sparks
+        {"ox": -2, "crouch": 5, "lean": 9, "fl_x": 12, "bl_x": -11,
+         "fa_ang": 148, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": 166, "cape_billow": -13, "cape_lift": 7, "crimson_blade": True,
+         "speed_lines": [(4, 32, 18, (182, 16, 34, 225)), (6, 44, 16, (255, 214, 218, 205))],
+         "sparks": [(50, 61, 61, 6, 8, 160, 28, (255, 240, 226, 255), (230, 88, 66, 235))]},
+        {"ox": 2, "crouch": 6, "lean": 11, "fl_x": 14, "bl_x": -12,
+         "fa_ang": 156, "fa_len": 12, "ba_ang": 164, "ba_len": 12, "sword_ang": 172, "cape_billow": -17, "cape_lift": 9, "crimson_blade": True,
+         "speed_lines": [(2, 28, 22, (186, 16, 36, 240)), (4, 42, 20, (255, 218, 222, 220))],
+         "sparks": [(52, 61, 62, 7, 9, 155, 24, (255, 244, 232, 255), (232, 92, 70, 240))]},
+        {"ox": 5, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -12,
+         "fa_ang": 160, "fa_len": 12, "ba_ang": 168, "ba_len": 12, "sword_ang": 174, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
+         "speed_lines": [(1, 26, 24, (190, 18, 38, 245)), (3, 40, 22, (255, 220, 224, 225))],
+         "sparks": [(53, 61, 63, 8, 10, 150, 20, (255, 246, 236, 255), (234, 94, 72, 245))]},
+        # f3: Plant & coil, both gauntlets locking the raised greatsword
+        {"ox": 1, "crouch": 8, "lean": 3, "fl_x": 11, "bl_x": -11,
+         "fa_ang": 118, "fa_len": 12, "ba_ang": 86, "ba_len": 11, "sword_ang": 130, "cape_billow": -14, "cape_lift": 10, "crimson_blade": True, "two_hand": True},
+        # f4-f5: Heavy swing #1 — horizontal marble-rending cleave
+        {"ox": 10, "crouch": 4, "lean": 11, "fl_x": 15, "bl_x": -11,
+         "fa_ang": -8, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": -12, "cape_billow": -25, "cape_lift": 12, "crimson_blade": True, "two_hand": True,
+         "smears": [(48, 36, 34, 18, -92, 55, 14, (216, 24, 46, 250), (255, 228, 232, 255))],
+         "debris": [(50, 60, 64, 4, 8, 6, (208, 198, 216, 240), (150, 140, 168, 225))]},
+        {"ox": 11, "crouch": 4, "lean": 9, "fl_x": 14, "bl_x": -10,
+         "fa_ang": 24, "fa_len": 14, "ba_ang": 166, "ba_len": 12, "sword_ang": 30, "cape_billow": -23, "cape_lift": 10, "crimson_blade": True, "two_hand": True,
+         "smears": [(49, 39, 30, 23, -45, 70, 8, (196, 18, 38, 175), (255, 226, 230, 215))]},
+        # f6-f8: Heavy swing #2 — reverse rising/overhead cleave and follow-through
+        {"ox": 5, "oy": -4, "crouch": 1, "lean": 6, "fl_x": 11, "bl_x": -9,
+         "fa_ang": -80, "fa_len": 14, "ba_ang": 156, "ba_len": 12, "sword_ang": -96, "cape_billow": -21, "cape_lift": 14, "crimson_blade": True, "two_hand": True,
+         "smears": [(47, 32, 34, 26, 82, -102, 14, (216, 24, 46, 250), (255, 224, 228, 255))]},
+        {"ox": 8, "crouch": 6, "lean": 11, "fl_x": 14, "bl_x": -12,
+         "fa_ang": 40, "fa_len": 14, "ba_ang": 168, "ba_len": 12, "sword_ang": 50, "cape_billow": -25, "cape_lift": 12, "crimson_blade": True, "two_hand": True,
+         "smears": [(47, 36, 35, 28, -138, 68, 15, (208, 20, 40, 250), (255, 226, 230, 255))],
+         "sparks": [(52, 61, 65, 5, 7, 150, 28, (255, 240, 226, 255), (230, 90, 68, 240))]},
+        {"ox": 11, "crouch": 6, "lean": 10, "fl_x": 15, "bl_x": -12,
+         "fa_ang": 54, "fa_len": 13, "ba_ang": 160, "ba_len": 12, "sword_ang": 64, "cape_billow": -23, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(48, 40, 30, 22, -55, 76, 9, (188, 17, 37, 170), (255, 222, 226, 215))]},
+        # f9-f11: Crouch load, airborne Earthshatter leap, then the slam
+        {"ox": 2, "oy": 0, "crouch": 12, "lean": 4, "fl_x": 12, "bl_x": -12,
+         "fa_ang": 116, "fa_len": 12, "ba_ang": 84, "ba_len": 11, "sword_ang": 132, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True, "two_hand": True},
+        {"ox": 3, "oy": -11, "crouch": 0, "lean": 1, "fl_x": 9, "bl_x": -10,
+         "fa_ang": -92, "fa_len": 14, "ba_ang": 78, "ba_len": 11, "sword_ang": -112, "cape_billow": -25, "cape_lift": 18, "crimson_blade": True, "two_hand": True,
+         "smears": [(46, 24, 22, 16, -150, -30, 8, (200, 20, 40, 215), (255, 212, 218, 240))]},
+        {"ox": 11, "crouch": 13, "lean": 12, "fl_x": 15, "bl_x": -13, "fk_bend": 3,
+         "fa_ang": 40, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 52, "cape_billow": -27, "cape_lift": 14, "crimson_blade": True, "two_hand": True,
+         "smears": [(46, 36, 36, 31, -145, 72, 16, (216, 22, 44, 252), (255, 220, 226, 255))],
+         "sparks": [(52, 61, 66, 9, 11, 130, 50, (255, 246, 236, 255), (234, 96, 74, 245))],
+         "debris": [(52, 59, 67, 9, 16, 13, (212, 202, 220, 245), (154, 144, 172, 230))]},
+        # f12: Shockwave settles under the planted blade
+        {"ox": 11, "crouch": 12, "lean": 11, "fl_x": 14, "bl_x": -12, "fk_bend": 3,
+         "fa_ang": 48, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 58, "cape_billow": -24, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(46, 39, 29, 22, -55, 75, 9, (192, 17, 35, 170), (255, 214, 220, 215))],
+         "debris": [(48, 60, 68, 5, 14, 8, (200, 190, 208, 235), (144, 134, 162, 220))]},
         # f13: Heavy exhale recovery
-        {"ox": 3, "crouch": 4, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 26, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 3, "crouch": 4, "lean": 4, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 48, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 26, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_ult_eclipse", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eclipse])
 
