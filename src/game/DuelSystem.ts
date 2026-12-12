@@ -161,6 +161,7 @@ export type DuelFx =
   | { type: 'ult_start'; fromX: number; toX: number; dir: number; armorBreak: boolean }
   | { type: 'ult_hit'; hitNum: number; x: number; dir: number; damage: number }
   | { type: 'ult_finisher'; x: number; hitX: number; dir: number; damage: number }
+  | { type: 'ult_clash'; x: number; dir: number; asepX: number; raphaelX: number }
   | { type: 'projectile_parry'; x: number; dir: number }
   | { type: 'raphael_crescent'; x: number; dir: number }
   | { type: 'raphael_eruption'; x: number; pillarXs: number[] }
@@ -202,6 +203,12 @@ export interface AsepFighter {
   skillTargetX: number;
   skillHitsDone: number;
   skillFinisherDone: boolean;
+  /** True once the rage-art opening slash has physically connected with Raphael. */
+  ultConfirmed: boolean;
+  /** True once the opening lunge has resolved its hit-confirm / clash check. */
+  ultClashResolved: boolean;
+  /** Alternating cross-up side (-1 / +1) relative to Raphael during the ult flurry. */
+  ultCrossSide: number;
 }
 
 export interface RaphaelFighter {
@@ -292,7 +299,10 @@ export class DuelSystem {
       skillStartX: x,
       skillTargetX: x,
       skillHitsDone: 0,
-      skillFinisherDone: false
+      skillFinisherDone: false,
+      ultConfirmed: false,
+      ultClashResolved: false,
+      ultCrossSide: -1
     };
   }
 
@@ -451,7 +461,7 @@ export class DuelSystem {
     const r = this.raphael;
     const fromX = a.x;
     const dir = fromX <= r.x ? 1 : -1;
-    const targetX = this.clampArenaX(r.x - dir * 28);
+    const targetX = this.clampArenaX(r.x - dir * 30);
     const armorBreak = r.state === 'windup' || r.state === 'strike';
 
     // The merged ULTIMATE is powered by the Tekad meter: spend it to unleash the rage art.
@@ -466,15 +476,57 @@ export class DuelSystem {
     a.skillTargetX = targetX;
     a.skillHitsDone = 0;
     a.skillFinisherDone = false;
+    a.ultConfirmed = false;
+    a.ultClashResolved = false;
+    a.ultCrossSide = -dir;
 
+    // Raphael is NOT auto-staggered from across the arena: the opening slash
+    // must physically connect (or CLASH with his greatsword charge) first.
+    this.emit({ type: 'ult_start', fromX, toX: targetX, dir, armorBreak });
+  }
+
+  /** Detects the steel CLASH between Asep's opening lunge and Raphael's Dragging Greatsword. */
+  private tryUltClash(): boolean {
+    const a = this.asep;
+    const r = this.raphael;
+    const eclipseCharge =
+      this.mode === 'boss' &&
+      r.skillKind === 'p3_eclipse' &&
+      (r.state === 'windup' || r.state === 'strike');
+
+    if (!eclipseCharge || Math.abs(r.x - a.x) > 132) {
+      return false;
+    }
+
+    const dir = r.x >= a.x ? 1 : -1;
+    const midX = (a.x + r.x) / 2;
+
+    // Asep's rage art is broken by the clash: he is flung back but recovers some Tekad.
+    a.x = this.clampArenaX(midX - dir * 30);
+    a.facing = dir;
+    a.kbVx = -dir * 165;
+    a.state = 'idle';
+    a.t = 0;
+    a.invuln = 0.45;
+    a.skillHitsDone = 0;
+    a.skillFinisherDone = true;
+    a.ultConfirmed = false;
+    a.resolve = Math.max(a.resolve, 42);
+
+    // Raphael's ultimate is shattered: greatsword charge breaks and he is left wide open.
+    r.x = this.clampArenaX(midX + dir * 22);
+    r.facing = -dir;
+    r.skillKind = 'none';
     r.state = 'stagger';
     r.t = 0;
-    r.kbVx = 0;
-    r.staggerDur = ULT_TIME + 0.55;
+    r.staggerDur = 1.7;
+    r.kbVx = dir * 150;
     r.hitDone = true;
-    r.skillKind = 'none';
+    r.eclipseHitsDone = 0;
+    r.eclipseCd = Math.max(r.eclipseCd, 8.0);
 
-    this.emit({ type: 'ult_start', fromX, toX: targetX, dir, armorBreak });
+    this.emit({ type: 'ult_clash', x: midX, dir, asepX: a.x, raphaelX: r.x });
+    return true;
   }
 
   public performSpecial(): void {
@@ -812,14 +864,46 @@ export class DuelSystem {
       }
 
       case 'ult': {
-        // Tebasan Surya Pungkasan: vanish blink -> 5-hit multi-angle omnislash -> Surya finisher
+        // Tebasan Surya Pungkasan: opening lunge -> physical hit-confirm -> cross-up
+        // flurry -> heavy slam. Raphael only locks up the instant the first slash lands.
         if (a.t <= ULT_BLINK_END) {
           const u = Math.min(1, a.t / ULT_BLINK_END);
           const eased = 1 - Math.pow(1 - u, 3);
           a.x = this.clampArenaX(a.skillStartX + (a.skillTargetX - a.skillStartX) * eased);
-        } else if (!a.skillFinisherDone) {
-          const desiredX = this.clampArenaX(r.x - a.facing * 28);
-          a.x += (desiredX - a.x) * Math.min(1, dt * 20);
+        } else if (!a.ultConfirmed) {
+          // The steel CLASH can trigger the instant the lunges meet, or in the short
+          // window right after the blink if Raphael commits to his greatsword charge.
+          if (this.tryUltClash()) {
+            break;
+          }
+          if (!a.ultClashResolved) {
+            a.ultClashResolved = true;
+            const reach = (r.x - a.x) * a.facing;
+            if (reach >= -24 && reach <= 118) {
+              // Hit-confirm: the opening slash physically connects and locks the combo.
+              a.ultConfirmed = true;
+              r.state = 'stagger';
+              r.t = 0;
+              r.kbVx = 0;
+              r.staggerDur = ULT_TIME + 0.55;
+              r.hitDone = true;
+              r.skillKind = 'none';
+            }
+          }
+        }
+
+        if (!a.ultConfirmed) {
+          // Whiffed the opening strike: recover without locking the boss.
+          if (a.t >= ULT_BLINK_END + 0.18) {
+            a.state = 'idle';
+            a.t = 0;
+          }
+          break;
+        }
+
+        if (!a.skillFinisherDone && a.skillHitsDone > 0) {
+          const desiredX = this.clampArenaX(r.x + a.ultCrossSide * 27);
+          a.x += (desiredX - a.x) * Math.min(1, dt * 22);
         }
 
         while (
@@ -827,6 +911,10 @@ export class DuelSystem {
           a.t >= ULT_HIT_TIMES[a.skillHitsDone]
         ) {
           a.skillHitsDone += 1;
+          // Cross-up: shear through the body, alternating front and back.
+          a.ultCrossSide = -a.ultCrossSide;
+          a.x = this.clampArenaX(r.x + a.ultCrossSide * 28);
+          a.facing = r.x >= a.x ? 1 : -1;
           const dmg = 5;
           const floorHp =
             this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
@@ -834,7 +922,7 @@ export class DuelSystem {
           if (applied > 0) {
             r.hp -= applied;
           }
-          r.kbVx = a.facing * 22;
+          r.kbVx = a.facing * 20;
           this.emit({
             type: 'ult_hit',
             hitNum: a.skillHitsDone,
@@ -846,7 +934,8 @@ export class DuelSystem {
 
         if (!a.skillFinisherDone && a.t >= ULT_FINISHER_AT) {
           a.skillFinisherDone = true;
-          a.x = this.clampArenaX(a.x + a.facing * 12);
+          a.facing = r.x >= a.x ? 1 : -1;
+          a.x = this.clampArenaX(r.x - a.facing * 30);
           const finisherDmg = 20;
           this.emit({
             type: 'ult_finisher',
@@ -1136,13 +1225,13 @@ export class DuelSystem {
               owner: 'raphael',
               kind: 'raphael_crescent',
               x: r.x + r.facing * 24,
-              y: 196,
-              vx: r.facing * 205,
+              y: 214,
+              vx: r.facing * 190,
               dir: r.facing,
-              radius: 20,
+              radius: 22,
               damage: 13,
-              life: 1.45,
-              maxLife: 1.45
+              life: 1.6,
+              maxLife: 1.6
             });
             this.emit({ type: 'raphael_crescent', x: r.x + r.facing * 24, dir: r.facing });
           }
@@ -1157,20 +1246,23 @@ export class DuelSystem {
           const active = 0.26;
           if (!r.hitDone) {
             r.hitDone = true;
+            const dir = a.x >= r.x ? 1 : -1;
             const pillarXs = [
-              this.clampArenaX(r.x - 56),
-              this.clampArenaX(r.x),
-              this.clampArenaX(r.x + 56)
+              this.clampArenaX(r.x + dir * 10),
+              this.clampArenaX(r.x + dir * 52),
+              this.clampArenaX(r.x + dir * 94)
             ];
-            for (const px of pillarXs) {
+            for (let i = 0; i < pillarXs.length; i++) {
+              const px = pillarXs[i];
+              const delay = 0.16 + i * 0.17;
               this.hazards.push({
                 id: this.nextEntityId++,
                 kind: 'dark_pillar',
                 x: px,
-                radius: 22,
-                telegraph: 0.44,
-                maxTelegraph: 0.44,
-                active: 0.28,
+                radius: 24,
+                telegraph: delay,
+                maxTelegraph: delay,
+                active: 0.26,
                 damage: 14,
                 hitDone: false
               });
@@ -1186,8 +1278,9 @@ export class DuelSystem {
 
         if (r.skillKind === 'p3_eclipse') {
           const active = 0.96;
-          const slashTimes = [0.14, 0.38, 0.62];
-          if (r.t < 0.72) {
+          const chargeEnd = 0.62;
+          const slashTimes = [0.14, 0.38];
+          if (r.t < chargeEnd) {
             r.facing = dx >= 0 ? 1 : -1;
             r.x = this.clampArenaX(r.x + r.facing * 95 * dt);
           }
@@ -1199,19 +1292,20 @@ export class DuelSystem {
               x: r.x,
               dir: r.facing
             });
-            this.resolveRaphaelMeleeCheck(62, 10);
+            this.resolveRaphaelMeleeCheck(64, 11);
           }
-          if (!r.hitDone && r.t >= 0.84) {
+          if (!r.hitDone && r.t >= 0.72) {
+            // Earthshatter Slam: a wide marble shockwave erupts to both sides.
             r.hitDone = true;
             this.hazards.push({
               id: this.nextEntityId++,
               kind: 'eclipse_shockwave',
               x: r.x,
-              radius: 66,
-              telegraph: 0.05,
-              maxTelegraph: 0.05,
-              active: 0.22,
-              damage: 16,
+              radius: 88,
+              telegraph: 0.06,
+              maxTelegraph: 0.06,
+              active: 0.26,
+              damage: 18,
               hitDone: false
             });
             this.emit({ type: 'raphael_eclipse_slam', x: r.x });

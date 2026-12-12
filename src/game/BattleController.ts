@@ -124,6 +124,7 @@ type BattlePhase =
   | 'fight_banner'
   | 'fight'
   | 'cutin_ult'
+  | 'cutin_boss_ult'
   | 'cutin_helm'
   | 'unmask_act'
   | 'unmask_dialogue'
@@ -192,6 +193,8 @@ interface CutInSpec {
   shout: string;
   side: 'left' | 'right';
   theme: 'azure' | 'gold' | 'crimson';
+  /** Optional snappy presentation mode: fighter super-freeze or boss super-freeze. */
+  mood?: 'freeze' | 'boss';
 }
 
 const SURNI_X = 645;
@@ -200,7 +203,8 @@ const FINAL_ASEP_X = 415;
 const FINAL_RAPHAEL_X = 468;
 const FINAL_RAPHAEL_KNEEL_X = 498;
 const BALAIRUNG_FLOOR_Y = 230;
-const CUTIN_SPECIAL_TIME = 2.25;
+const CUTIN_SPECIAL_TIME = 0.85;
+const CUTIN_BOSS_TIME = 0.85;
 const CUTIN_HELM_TIME = 3.45;
 const APPROACH_TIME = 1.35;
 const DRAW_SWORD_TIME = 0.65;
@@ -404,6 +408,7 @@ export class BattleController {
   private lastParryAlert = false;
   private qteTouchOnly = false;
   private chargeSparkAccum = 0;
+  private bossDragAccum = 0;
   private skillVfxAccum = 0;
 
   private asepActor!: CutsceneActor;
@@ -712,6 +717,7 @@ export class BattleController {
     this.els.endingCrawl.track.style.transform = '';
     this.hideEndingAHugPanel();
     this.hideCutIn();
+    this.els.cutin.overlay.removeAttribute('data-mood');
     this.hideCg();
     for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
       if (actor) {
@@ -1130,6 +1136,15 @@ export class BattleController {
         if (this.phaseTimer >= CUTIN_SPECIAL_TIME) {
           this.hideCutIn();
           this.executeUlt();
+        }
+        break;
+      }
+
+      case 'cutin_boss_ult': {
+        this.phaseTimer += dt;
+        if (this.phaseTimer >= CUTIN_BOSS_TIME) {
+          this.hideCutIn();
+          this.resumeFromBossSuperFreeze();
         }
         break;
       }
@@ -2050,9 +2065,14 @@ export class BattleController {
     this.phase = 'cutin_ult';
     this.phaseTimer = 0;
     this.setHudVisible(false);
-    this.vfx.speedlinesAlpha = 0.9;
-    this.vfx.flashAlpha = 0.8;
+    // Snappy Super-Freeze: the arena freezes under a hard spotlight on Asep's stance.
+    this.vfx.spotlightAlpha = 0.78;
+    this.vfx.spotlightX = this.duel.asep.x;
+    this.vfx.speedlinesAlpha = 0.95;
+    this.vfx.flashAlpha = 0.85;
     this.vfx.flashColor = '#ffd875';
+    this.spawnRing(this.duel.asep.x, 190 + this.floorYOffset, 8, 50, '#fff3c4', 4, 0.6);
+    this.spawnSparks(this.duel.asep.x, 196 + this.floorYOffset, '#ffe9a8', 18);
     this.audio.playCutInDrop();
     this.audio.playQteSuccess();
     this.audio.playSwordClash();
@@ -2061,7 +2081,8 @@ export class BattleController {
       title: 'TEBASAN SURYA PUNGKASAN',
       shout: 'KILAT SURYA MEMBELAH GELAP!!',
       side: 'left',
-      theme: 'azure'
+      theme: 'gold',
+      mood: 'freeze'
     });
   }
 
@@ -2069,10 +2090,47 @@ export class BattleController {
     this.duel.performUlt();
     this.phase = 'fight';
     this.setHudVisible(true);
-    this.vfx.speedlinesAlpha = 0.65;
-    this.vfx.spotlightAlpha = 0.68;
-    this.vfx.spotlightX = this.duel.raphael.x;
+    this.vfx.speedlinesAlpha = 0.55;
+    this.vfx.spotlightAlpha = 0.42;
+    this.vfx.spotlightX = (this.duel.asep.x + this.duel.raphael.x) * 0.5;
     this.camera.pulseZoom(1.14, 1.35);
+    this.syncActors();
+    this.updateHud();
+  }
+
+  private startBossSuperFreeze(): void {
+    this.phase = 'cutin_boss_ult';
+    this.phaseTimer = 0;
+    this.setHudVisible(false);
+    // Boss Super-Freeze: red-black freeze that warns the player to Dash / Parry / CLASH.
+    this.vfx.spotlightAlpha = 0.82;
+    this.vfx.spotlightX = this.duel.raphael.x;
+    this.vfx.speedlinesAlpha = 0.95;
+    this.vfx.flashAlpha = 0.7;
+    this.vfx.flashColor = '#ff2b40';
+    this.spawnRing(this.duel.raphael.x, 190 + this.floorYOffset, 10, 58, '#ff5b5b', 4.5, 0.6);
+    this.spawnDirectionalSparks(this.duel.raphael.x, 194 + this.floorYOffset, -1, '#ff4d5a', 20);
+    this.audio.playTelegraphGlint(true);
+    this.audio.playQtePrompt();
+    this.audio.playHelmetClang();
+    this.showCutIn({
+      cg: 'raphael_berserk',
+      title: 'GERHANA DARAH',
+      shout: 'BERSIAPLAH... BADAI BAJA DATANG!',
+      side: 'right',
+      theme: 'crimson',
+      mood: 'boss'
+    });
+  }
+
+  private resumeFromBossSuperFreeze(): void {
+    this.phase = 'fight';
+    this.setHudVisible(true);
+    this.clearBuffered();
+    this.vfx.spotlightAlpha = 0.6;
+    this.vfx.speedlinesAlpha = 0.3;
+    this.camera.pulseZoom(1.08, 0.32);
+    this.popBanner('AWAS! DASH / TANGKIS / CLASH', 'miss');
     this.syncActors();
     this.updateHud();
   }
@@ -2995,7 +3053,7 @@ export class BattleController {
         this.spawnAfterimage(this.asepActor, tint, 0.68, 0.24);
       } else if (a.state === 'ult') {
         this.afterimageAccum = 0;
-        const tint = a.t > 0.95 ? '#ffd875' : '#64d2ff';
+        const tint = a.t > 0.95 ? '#ffe9a8' : '#dfe9ff';
         this.spawnAfterimage(this.asepActor, tint, 0.65, 0.24);
       } else if (a.state === 'special') {
         this.afterimageAccum = 0;
@@ -3019,20 +3077,26 @@ export class BattleController {
           this.spawnArcSlash(proj.x, proj.y + dy, 16, 22, -1.25, 1.25, '#fff3c4', '#ffd875', 6, proj.dir, 0.09);
           this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ffd875', 2);
         } else {
-          this.spawnArcSlash(proj.x, proj.y + dy, 16, 20, -1.25, 1.25, '#b81024', '#ffd6db', 6.5, proj.dir, 0.09);
-          this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ff4d5a', 2);
+          // Cungkilan Gelombang Batu Tanah: low marble shard wave crawling on the floor.
+          this.spawnArcSlash(proj.x, proj.y + dy, 14, 10, -0.55, 0.6, '#d4c9b8', '#fff3d6', 5.5, proj.dir, 0.09);
+          this.spawnGroundCrack(proj.x, 221 + dy, 16, '#c9b79a', 0.09);
+          this.spawnDust(proj.x, proj.y + dy, -proj.dir, 1, '#d4c9b8');
+          this.spawnSparks(proj.x - proj.dir * 6, proj.y + dy, '#e8dcc8', 2);
         }
       }
       for (const haz of this.duel.hazards) {
         if (haz.kind === 'dark_pillar') {
           if (haz.telegraph > 0) {
-            this.spawnRing(haz.x, 220 + dy, 4, haz.radius, '#ff4d5a', 1.6, 0.1);
-            this.spawnSparks(haz.x, 218 + dy, '#ff4d5a', 2);
+            this.spawnRing(haz.x, 220 + dy, 4, haz.radius, '#d4c9b8', 1.6, 0.1);
+            this.spawnSparks(haz.x, 218 + dy, '#e8dcc8', 2);
           } else {
-            this.spawnSlash(haz.x - 5, 220 + dy, haz.x - 5, 128 + dy, '#260912', 7);
-            this.spawnSlash(haz.x, 220 + dy, haz.x, 122 + dy, '#c9182b', 5);
-            this.spawnSlash(haz.x + 5, 220 + dy, haz.x + 5, 134 + dy, '#ff9aa2', 2);
-            this.spawnSparks(haz.x, 180 + dy, '#ff4d5a', 3);
+            // Marble chunk bursts erupting along the crack line.
+            this.spawnSlash(haz.x - 5, 220 + dy, haz.x - 5, 150 + dy, '#b9a98f', 7);
+            this.spawnSlash(haz.x, 220 + dy, haz.x, 144 + dy, '#e8dcc8', 5);
+            this.spawnSlash(haz.x + 5, 220 + dy, haz.x + 5, 156 + dy, '#fff3d6', 2);
+            this.spawnGroundCrack(haz.x, 221 + dy, haz.radius * 1.5, '#d4c9b8', 0.1);
+            this.spawnSparks(haz.x, 188 + dy, '#fff3d6', 3);
+            this.spawnDust(haz.x, 220 + dy, 0, 2, '#d4c9b8');
           }
         }
       }
@@ -3049,6 +3113,21 @@ export class BattleController {
       }
     } else {
       this.chargeSparkAccum = 0;
+    }
+
+    // Raphael's Dragging Greatsword Charge: the blade grinds the marble, trailing fire & stone.
+    if (r.state === 'strike' && r.skillKind === 'p3_eclipse' && r.t < 0.62) {
+      this.bossDragAccum += dt;
+      if (this.bossDragAccum >= 0.04) {
+        this.bossDragAccum = 0;
+        const d = r.facing >= 0 ? 1 : -1;
+        this.spawnSparks(r.x - d * 14, 220 + dy, '#ffb45a', 3);
+        this.spawnSparks(r.x - d * 10, 218 + dy, '#ffe9a8', 1);
+        this.spawnDust(r.x - d * 12, 222 + dy, -d, 2, '#d4c9b8');
+        this.spawnGroundCrack(r.x - d * 10, 221 + dy, 22, '#c9b79a', 0.5);
+      }
+    } else {
+      this.bossDragAccum = 0;
     }
 
     // Ground skid dust when fighters slide from heavy knockback or braking dash
@@ -3264,6 +3343,7 @@ export class BattleController {
       this.phase === 'phase2_banner' ||
       this.phase === 'phase3_banner' ||
       this.phase === 'cutin_ult' ||
+      this.phase === 'cutin_boss_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'defeat_panel' ||
       this.phase === 'ending_b_finisher_prompt';
@@ -3576,12 +3656,16 @@ export class BattleController {
         this.audio.playSlash((hitNum % 3) + 1);
         this.audio.playSwordClash();
         const isGold = hitNum % 2 === 1;
-        const color = isGold ? '#ffd875' : '#52d6ff';
+        // White-gold wind pressure & steel sparks (physical silat cross-up, not magic).
+        const color = isGold ? '#ffe9a8' : '#e8f4ff';
         const ox = ((hitNum * 17) % 32) - 16;
         const oy = 178 + dy + ((hitNum * 11) % 24);
-        this.spawnSlash(x - 28 + ox, oy - 18, x + 28 + ox, oy + 18, color, 4);
-        this.spawnSlash(x + 24 + ox, oy - 16, x - 24 + ox, oy + 16, '#ffffff', 2);
-        this.spawnDirectionalSparks(x, 192 + dy, dir, color, 14);
+        // Cross-up: the streak slashes through the body from the opposite side each hit.
+        this.spawnSlash(x - 32 + ox, oy - 20, x + 32 + ox, oy + 20, color, 4);
+        this.spawnSlash(x + 28 - ox, oy - 18, x - 28 - ox, oy + 18, '#ffffff', 2.4);
+        this.spawnDirectionalSparks(x, 192 + dy, dir, '#ffe9a8', 18);
+        this.spawnDirectionalSparks(x, 192 + dy, -dir, '#ffffff', 8);
+        this.spawnSparks(x, 192 + dy, '#dfe9ff', 4);
         this.pushText(x + ox, 158 + dy - hitNum * 3, `-${damage}`, color, 10);
         this.hitStopTimer = 0.032;
         this.camera.kick(dir * 3, hitNum % 2 === 0 ? -1.5 : 1.5);
@@ -3596,23 +3680,58 @@ export class BattleController {
         const { x, hitX, dir, damage } = fx;
         this.audio.playMutualKillImpact();
         this.audio.playHeavyImpact();
-        this.spawnArcSlash(hitX - dir * 4, 190 + dy, 56, 36, -1.6, 0.95, '#ffd875', '#ffffff', 12, dir, 0.38);
-        this.spawnArcSlash(hitX, 190 + dy, 46, 28, -1.4, 0.85, '#52d6ff', '#ffffff', 7, dir, 0.32);
-        this.spawnDirectionalSparks(hitX, 192 + dy, dir, '#ffd875', 52);
-        this.spawnDust(hitX, 220 + dy, dir, 14, '#f0e4d0');
-        this.spawnDust(x, 220 + dy, -dir, 6, '#cfd8ff');
-        this.spawnRing(hitX, 192 + dy, 8, 68, '#fff3c4', 4.5, 0.38);
-        this.spawnGroundCrack(hitX, 221 + dy, 64, '#ffd875', 2.8);
+        this.audio.playHelmetClang();
+        // Heavy Slam Finisher: the great blade drags Raphael back, splitting the marble.
+        this.spawnArcSlash(hitX - dir * 4, 190 + dy, 58, 38, -1.6, 0.95, '#ffe9a8', '#ffffff', 12, dir, 0.38);
+        this.spawnArcSlash(hitX, 190 + dy, 46, 28, -1.4, 0.85, '#dfe9ff', '#ffffff', 7, dir, 0.32);
+        this.spawnDirectionalSparks(hitX, 192 + dy, dir, '#ffe9a8', 52);
+        this.spawnDust(hitX, 220 + dy, dir, 16, '#f0e4d0');
+        this.spawnDust(x, 220 + dy, -dir, 6, '#dfe9ff');
+        this.spawnRing(hitX, 192 + dy, 8, 72, '#fff3c4', 4.5, 0.38);
+        // Long drag furrow carved across the marble from the impact point.
+        for (let i = 1; i <= 5; i++) {
+          const dx = hitX + dir * i * 16;
+          this.spawnGroundCrack(dx, 221 + dy, 64 - i * 6, '#e2d7c5', 2.4);
+          this.spawnDust(dx, 222 + dy, dir, 2, '#efe6c8');
+        }
         this.pushText(hitX, 148 + dy, `-${damage}!!`, '#ffe08a', 14);
         this.vfx.sakugaInvertFrames = 3;
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#fff7e0';
         this.vfx.flashAlpha = 0.92;
         this.vfx.flashColor = '#fff7d6';
-        this.hitStopTimer = 0.22;
+        this.hitStopTimer = 0.24;
         this.camera.pulseZoom(1.16, 0.34);
         this.camera.kick(dir * 11, 3);
-        this.camera.shake(10, 0.48);
+        this.camera.shake(10.5, 0.5);
+        break;
+      }
+
+      case 'ult_clash': {
+        // CLASH BENTURAN BAJA: both great blades meet in a heavy, air-shattering lock.
+        this.audio.playMutualKillImpact();
+        this.audio.playSwordClash();
+        this.audio.playHelmetClang();
+        this.spawnArcSlash(fx.x, 192 + dy, 54, 34, -1.5, 0.9, '#fff7d6', '#ffffff', 12, fx.dir, 0.42);
+        this.spawnArcSlash(fx.x, 192 + dy, 46, 28, 0.9, -1.3, '#9fe8ff', '#ffffff', 8, -fx.dir, 0.38);
+        this.spawnDirectionalSparks(fx.x, 192 + dy, fx.dir, '#ffe9a8', 58);
+        this.spawnDirectionalSparks(fx.x, 192 + dy, -fx.dir, '#dfe9ff', 40);
+        this.spawnSparks(fx.x, 192 + dy, '#ffffff', 24);
+        this.spawnRing(fx.x, 192 + dy, 8, 44, '#fff7d6', 3, 0.34);
+        this.spawnRing(fx.x, 192 + dy, 8, 82, '#9fe8ff', 3.5, 0.46);
+        this.spawnGroundCrack(fx.x, 221 + dy, 72, '#ffe9a8', 3.0);
+        this.spawnDust(fx.x, 220 + dy, 0, 18, '#d4c9b8');
+        this.vfx.sakugaInvertFrames = 3;
+        this.vfx.impactFlashFrames = 2;
+        this.vfx.impactFlashColor = '#ffffff';
+        this.vfx.flashAlpha = 0.96;
+        this.vfx.flashColor = '#ffffff';
+        this.hitStopTimer = Math.max(this.hitStopTimer, 0.36);
+        this.camera.pulseZoom(1.22, 0.42);
+        this.camera.kick(fx.dir * 6, 0);
+        this.camera.shake(11.5, 0.52);
+        this.pushText(fx.x, 148 + dy, 'CLASH!!', '#ffffff', 15);
+        this.pushText(fx.x, 128 + dy, 'BENTURAN BAJA', '#ffe9a8', 9);
         break;
       }
 
@@ -3628,51 +3747,72 @@ export class BattleController {
       }
 
       case 'raphael_crescent': {
+        // Cungkilan Gelombang Batu Tanah: greatsword gouges the marble, hurling a low shard wave.
         this.audio.playSlash(2);
-        this.spawnArcSlash(fx.x, 194, 32, 24, -1.2, 1.0, '#b81024', '#ffd6db', 7, fx.dir, 0.22);
-        this.spawnDust(fx.x, 220, -fx.dir, 6, '#6e1e29');
-        this.camera.kick(fx.dir * 3, 0);
+        this.audio.playHeavyImpact();
+        this.spawnArcSlash(fx.x, 216 + dy, 30, 12, -0.5, 0.6, '#d4c9b8', '#fff3d6', 6.5, fx.dir, 0.22);
+        this.spawnSlash(fx.x, 218 + dy, fx.x + fx.dir * 42, 216 + dy, '#e8dcc8', 4);
+        this.spawnGroundCrack(fx.x + fx.dir * 14, 221 + dy, 34, '#c9b79a', 1.8);
+        this.spawnDirectionalSparks(fx.x + fx.dir * 18, 214 + dy, fx.dir, '#e8dcc8', 12);
+        this.spawnDust(fx.x, 220 + dy, -fx.dir, 8, '#d4c9b8');
+        this.camera.kick(fx.dir * 3, 2);
+        this.camera.shake(4, 0.2);
         break;
       }
 
       case 'raphael_eruption': {
+        // Tancap Pedang Pecah Marmer: two-handed plunge sends cracks racing out from Raphael.
         this.audio.playHeavyImpact();
-        this.spawnRing(fx.x, 220, 6, 48, '#d92638', 3, 0.28);
-        for (const px of fx.pillarXs) {
-          this.spawnGroundCrack(px, 221, 34, '#ff3b4a', 1.9);
-          this.spawnDust(px, 220, 0, 5, '#7a2c36');
-        }
-        this.camera.shake(6, 0.28);
+        this.audio.playHelmetClang();
+        this.spawnRing(fx.x, 220 + dy, 6, 50, '#d4c9b8', 3, 0.3);
+        this.spawnGroundCrack(fx.x, 221 + dy, 42, '#e8dcc8', 2.2);
+        this.spawnDirectionalSparks(fx.x, 216 + dy, 0, '#e8dcc8', 16);
+        this.spawnDust(fx.x, 220 + dy, 0, 10, '#d4c9b8');
+        this.camera.shake(6.5, 0.3);
+        this.camera.kick(0, 3);
         break;
       }
 
       case 'raphael_eclipse_start': {
-        this.audio.playTelegraphGlint(true);
-        this.audio.playQtePrompt();
-        this.popBanner('PERINGATAN: GERHANA DARAH!', 'big');
-        this.spawnRing(fx.x, 192, 8, 56, '#ff3b4a', 3, 0.36);
+        // Dragging Greatsword Charge begins after the boss super-freeze.
+        this.spawnRing(fx.x, 192 + dy, 8, 58, '#ff3b4a', 3.2, 0.4);
+        this.spawnGroundCrack(fx.x, 221 + dy, 44, '#ff2b40', 1.6);
+        this.startBossSuperFreeze();
         break;
       }
 
       case 'raphael_eclipse_slash': {
         this.audio.playSlash(fx.hitNum);
-        this.spawnArcSlash(fx.x + fx.dir * 16, 192, 48, 28, -1.4, 1.0, '#9e0b1c', '#ffd6db', 9, fx.dir, 0.22);
-        this.spawnDirectionalSparks(fx.x + fx.dir * 22, 192, fx.dir, '#ff4d5a', 14);
-        this.camera.kick(fx.dir * 4, 0);
-        this.camera.shake(4.5, 0.16);
+        this.audio.playHeavyImpact();
+        this.spawnArcSlash(fx.x + fx.dir * 18, 192 + dy, 50, 30, -1.4, 1.0, '#9e0b1c', '#ffd6db', 10, fx.dir, 0.24);
+        this.spawnDirectionalSparks(fx.x + fx.dir * 24, 192 + dy, fx.dir, '#ff4d5a', 16);
+        this.spawnDust(fx.x + fx.dir * 20, 220 + dy, fx.dir, 6, '#6e1e29');
+        this.spawnGroundCrack(fx.x + fx.dir * 22, 221 + dy, 36, '#c9182b', 1.6);
+        this.camera.kick(fx.dir * 5, 2);
+        this.camera.shake(5.5, 0.18);
         break;
       }
 
       case 'raphael_eclipse_slam': {
+        // Earthshatter Slam: the marble splits outward in a wide left-right shockwave.
         this.audio.playMutualKillImpact();
         this.audio.playHeavyImpact();
-        this.spawnRing(fx.x, 212, 10, 74, '#ff2b40', 4.5, 0.36);
-        this.spawnGroundCrack(fx.x, 221, 76, '#ff2b40', 2.8);
-        this.spawnDust(fx.x, 220, 0, 14, '#7a2c36');
+        this.spawnRing(fx.x, 212 + dy, 10, 82, '#ff2b40', 4.5, 0.38);
+        this.spawnRing(fx.x, 218 + dy, 12, 112, '#ff7a5a', 2.5, 0.44);
+        this.spawnGroundCrack(fx.x, 221 + dy, 92, '#ff2b40', 3.0);
+        for (let i = 1; i <= 4; i++) {
+          this.spawnGroundCrack(fx.x - i * 20, 221 + dy, 54 - i * 7, '#d4c9b8', 2.2);
+          this.spawnGroundCrack(fx.x + i * 20, 221 + dy, 54 - i * 7, '#d4c9b8', 2.2);
+        }
+        this.spawnDirectionalSparks(fx.x, 214 + dy, -1, '#e8dcc8', 18);
+        this.spawnDirectionalSparks(fx.x, 214 + dy, 1, '#e8dcc8', 18);
+        this.spawnDust(fx.x, 220 + dy, 0, 16, '#7a2c36');
+        this.spawnDust(fx.x - 24, 220 + dy, -1, 6, '#d4c9b8');
+        this.spawnDust(fx.x + 24, 220 + dy, 1, 6, '#d4c9b8');
         this.vfx.sakugaInvertFrames = 2;
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#ff7380';
-        this.camera.shake(9, 0.4);
+        this.camera.shake(10, 0.44);
         break;
       }
     }
@@ -3798,6 +3938,11 @@ export class BattleController {
     c.shout.textContent = spec.shout;
     c.overlay.dataset.side = spec.side;
     c.overlay.dataset.theme = spec.theme;
+    if (spec.mood) {
+      c.overlay.dataset.mood = spec.mood;
+    } else {
+      c.overlay.removeAttribute('data-mood');
+    }
     c.overlay.hidden = false;
     c.overlay.classList.remove('is-active');
     void c.overlay.offsetWidth;
@@ -6971,6 +7116,7 @@ export class BattleController {
       this.phase === 'draw_sword' ||
       this.phase === 'intro_dialogue' ||
       this.phase === 'cutin_ult' ||
+      this.phase === 'cutin_boss_ult' ||
       this.phase === 'cutin_helm' ||
       this.phase === 'unmask_act' ||
       this.phase === 'unmask_dialogue' ||

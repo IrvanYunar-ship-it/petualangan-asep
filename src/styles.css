@@ -1557,6 +1557,184 @@ img {
   }
 }
 
+/* ===== Snappy Fighter / Boss Super-Freeze (Tahap 2) ===== */
+.cutin-super-ring {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 232, 150, 0.9);
+  box-shadow: 0 0 20px #ffe08a, inset 0 0 14px #fff3c4;
+  opacity: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+#cutin-overlay[data-mood='freeze'] {
+  background: rgba(3, 3, 9, 0.6);
+}
+
+#cutin-overlay[data-mood='boss'] {
+  background: rgba(8, 1, 4, 0.66);
+}
+
+#cutin-overlay.is-active[data-mood='freeze'] .cutin-flash {
+  animation: cutin-freeze-flash 0.5s ease-out forwards;
+}
+
+#cutin-overlay.is-active[data-mood='boss'] .cutin-flash {
+  animation: cutin-freeze-flash 0.55s ease-out forwards;
+}
+
+#cutin-overlay.is-active[data-mood='freeze'] .cutin-super-ring {
+  animation: cutin-super-ring 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+#cutin-overlay.is-active[data-mood='boss'] .cutin-super-ring {
+  animation: cutin-super-ring 0.78s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+#cutin-overlay[data-mood='boss'] .cutin-super-ring {
+  border-color: rgba(255, 91, 91, 0.95);
+  box-shadow: 0 0 24px #ff2b40, inset 0 0 16px #ffd7d2;
+}
+
+#cutin-overlay.is-active[data-mood='freeze'] .cutin-slash-line {
+  animation: cutin-freeze-slash 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#cutin-overlay.is-active[data-mood='boss'] .cutin-slash-line {
+  animation: cutin-slash-sweep 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Compact, razor-sharp ribbon instead of the long cinematic band. */
+#cutin-overlay[data-mood='freeze'] .cutin-band,
+#cutin-overlay[data-mood='boss'] .cutin-band {
+  height: clamp(92px, 34%, 156px);
+  border-top-width: 2px;
+  border-bottom-width: 2px;
+}
+
+#cutin-overlay.is-active[data-mood='freeze'] .cutin-band {
+  animation: cutin-slide-left 0.16s cubic-bezier(0.08, 0.94, 0.2, 1) forwards;
+}
+
+#cutin-overlay.is-active[data-mood='freeze'][data-side='right'] .cutin-band {
+  animation: cutin-slide-right 0.16s cubic-bezier(0.08, 0.94, 0.2, 1) forwards;
+}
+
+#cutin-overlay.is-active[data-mood='boss'] .cutin-band {
+  animation:
+    cutin-slide-left 0.16s cubic-bezier(0.08, 0.94, 0.2, 1) forwards,
+    cutin-freeze-punch 0.5s ease-out 0.12s;
+}
+
+#cutin-overlay.is-active[data-mood='boss'][data-side='right'] .cutin-band {
+  animation:
+    cutin-slide-right 0.16s cubic-bezier(0.08, 0.94, 0.2, 1) forwards,
+    cutin-freeze-punch 0.5s ease-out 0.12s;
+}
+
+#cutin-overlay[data-mood='freeze'] .cutin-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(3, 3, 9, 0.5) 0%,
+    rgba(3, 3, 9, 0.12) 42%,
+    rgba(3, 3, 9, 0.92) 100%
+  );
+}
+
+#cutin-overlay[data-mood='boss'] .cutin-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 1, 5, 0.62) 0%,
+    rgba(12, 1, 5, 0.16) 42%,
+    rgba(12, 1, 5, 0.94) 100%
+  );
+}
+
+#cutin-overlay[data-mood='freeze'] #cutin-portrait {
+  filter: contrast(1.16) saturate(1.06) brightness(1.02);
+}
+
+#cutin-overlay.is-active[data-mood='freeze'] #cutin-portrait {
+  animation: cutin-freeze-zoom 0.85s ease-out forwards;
+}
+
+#cutin-overlay[data-mood='boss'] #cutin-portrait {
+  filter: contrast(1.22) saturate(1.2) brightness(0.96) sepia(0.12) hue-rotate(-18deg);
+}
+
+#cutin-overlay.is-active[data-mood='boss'] #cutin-portrait {
+  animation: cutin-freeze-zoom 0.85s ease-out forwards;
+}
+
+@keyframes cutin-freeze-flash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cutin-freeze-slash {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-9deg) scaleX(0);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-50%) rotate(-9deg) scaleX(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-9deg) scaleX(1.1);
+  }
+}
+
+@keyframes cutin-super-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7.5);
+  }
+}
+
+@keyframes cutin-freeze-zoom {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes cutin-freeze-punch {
+  0%,
+  100% {
+    transform: skewY(3.5deg) translate(0, 0);
+  }
+  14% {
+    transform: skewY(3.5deg) translate(-5px, -3px);
+  }
+  32% {
+    transform: skewY(3.5deg) translate(5px, 3px);
+  }
+  55% {
+    transform: skewY(3.5deg) translate(-3px, 1px);
+  }
+}
+
 /* Duel Defeat Panel */
 #duel-defeat {
   position: absolute;
