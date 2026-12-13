@@ -3487,6 +3487,47 @@ def build_raphael_sheets():
         }), 22, 48, 61))
     save_sheet("raphael_wedding_kneel_stagger", wedding_kneel)
 
+    # 21k5. raphael_wedding_kneel_turn (4 frames): cinematic kneel-twist as Asep runs past —
+    # f0 settle kneel (matches kneel_stagger f5) -> f1 coil/twist (deeper crouch, cape drawn in)
+    # -> f2 cape-whip snap (billow, head snaps across, thin smear marks the flip point) ->
+    # f3 settle kneel facing the new way, ready to ambush.
+    wedding_kneel_turn = [
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
+         "sword_visible": False,
+         "crouch": 16, "lean": -7,
+         "fl_x": 10, "bl_x": -10, "fl_y": 2, "bl_y": 3,
+         "fk_bend": 3, "bk_bend": 3,
+         "fa_ang": 94, "fa_len": 10, "ba_ang": 150, "ba_len": 10,
+         "head_ox": -2, "head_oy": 2,
+         "cape_billow": -6, "cape_lift": 2},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
+         "sword_visible": False,
+         "crouch": 18, "lean": -10,
+         "fl_x": 9, "bl_x": -11, "fl_y": 2, "bl_y": 4,
+         "fk_bend": 4, "bk_bend": 4,
+         "fa_ang": 108, "fa_len": 9, "ba_ang": 138, "ba_len": 9,
+         "head_ox": -5, "head_oy": 4,
+         "cape_billow": -12, "cape_lift": 4, "cape_wave": -3},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
+         "sword_visible": False,
+         "crouch": 17, "lean": -2,
+         "fl_x": 11, "bl_x": -9, "fl_y": 2, "bl_y": 3,
+         "fk_bend": 3, "bk_bend": 3,
+         "fa_ang": 88, "fa_len": 10, "ba_ang": 156, "ba_len": 10,
+         "head_ox": 4, "head_oy": 2,
+         "cape_billow": -20, "cape_lift": 7, "cape_wave": 4,
+         "smears": [(40, 26, 20, 14, -78, 64, 4, (240, 224, 172, 150), (255, 248, 214, 190))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
+         "sword_visible": False,
+         "crouch": 16, "lean": -6,
+         "fl_x": 10, "bl_x": -10, "fl_y": 2, "bl_y": 3,
+         "fk_bend": 3, "bk_bend": 3,
+         "fa_ang": 92, "fa_len": 10, "ba_ang": 150, "ba_len": 10,
+         "head_ox": -1, "head_oy": 2,
+         "cape_billow": -7, "cape_lift": 2},
+    ]
+    save_sheet("raphael_wedding_kneel_turn", [add_ground_shadow(render_raphael_frame(p), 22, 48, 61) for p in wedding_kneel_turn])
+
     # 21l. raphael_wedding_ambush (8 frames): bare-headed bridal Raphael snatches the fallen gold
     # greatsword and drives it into Asep's back, then wrenches it free.
     wedding_ambush = [

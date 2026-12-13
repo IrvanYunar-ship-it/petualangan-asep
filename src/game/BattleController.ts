@@ -570,6 +570,7 @@ export class BattleController {
   private endingDBlackoutSpriteFaded = false;
   private endingDBetrayalImpacted = false;
   private endingDBetrayalWarningShown = false;
+  private endingDRaphaelTurnAccentDone = false;
   private endingDBlackoutSubStep = 0;
   private endingDFailReason: 'qte' | 'duel' = 'qte';
   private endingDFailDustDone = false;
@@ -853,6 +854,7 @@ export class BattleController {
     this.hideEndingDClashMeter();
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
+    this.endingDRaphaelTurnAccentDone = false;
     this.endingDBlackoutSubStep = 0;
     this.endingDFailDustDone = false;
     this.endingDFailGolokDropped = false;
@@ -7868,6 +7870,7 @@ export class BattleController {
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
     this.endingDShockFlashDone = false;
+    this.endingDRaphaelTurnAccentDone = false;
     this.vfx.criticalPulse = 0;
     this.vfx.speedlinesAlpha = 0;
     this.setHudVisible(false);
@@ -7952,9 +7955,31 @@ export class BattleController {
       };
 
       this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-      this.raphaelActor.facing = 'right';
       this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+      const turnStart = 2.28;
+      const turnEnd = 2.70;
+      if (t < turnStart) {
+        this.raphaelActor.facing = 'left';
+        this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+      } else if (t < turnEnd) {
+        const turnP = (t - turnStart) / (turnEnd - turnStart);
+        this.raphaelActor.facing = turnP >= 0.5 ? 'right' : 'left';
+        this.raphaelActor.anim = {
+          sheet: 'raphael_wedding_kneel_turn',
+          frame: Math.min(3, Math.floor(turnP * 4)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        if (!this.endingDRaphaelTurnAccentDone) {
+          this.endingDRaphaelTurnAccentDone = true;
+          this.camera.pulseZoom(1.03, 0.25);
+          this.vfx.speedlinesAlpha = Math.max(this.vfx.speedlinesAlpha, 0.18);
+          this.spawnDust(this.raphaelActor.x, 224, this.raphaelActor.facing === 'right' ? 1 : -1, 6, '#d4c9b8');
+        }
+      } else {
+        this.raphaelActor.facing = 'right';
+        this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+      }
     } else if (t < 3.8) {
       if (!this.endingDBetrayalWarningShown) {
         this.endingDBetrayalWarningShown = true;
@@ -8399,6 +8424,7 @@ export class BattleController {
     this.endingDBlackoutSpriteFaded = false;
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
+    this.endingDRaphaelTurnAccentDone = false;
     this.endingDFailDustDone = false;
     this.endingDFailGolokDropped = false;
     this.endingDFailDialogueStarted = false;

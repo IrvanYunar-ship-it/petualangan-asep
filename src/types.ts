@@ -181,6 +181,7 @@ export type BattleSheetId =
   | 'raphael_wedding_frenzy'
   | 'raphael_wedding_rabid'
   | 'raphael_wedding_kneel_stagger'
+  | 'raphael_wedding_kneel_turn'
   | 'raphael_wedding_ambush'
   | 'raphael_wedding_stomp'
   | 'surni_idle_battle'
