@@ -27,6 +27,7 @@ export type EndingId = 'ending_a' | 'ending_b' | 'ending_c' | 'ending_d';
 export type CustomSceneMode =
   | 'none'
   | 'ending_a_hill'
+  | 'ending_a_hill_gaze'
   | 'ending_a_pan'
   | 'ending_b_tragedy'
   | 'ending_b_pan'
@@ -181,6 +182,10 @@ export type BattleSheetId =
   | 'warga_idle'
   | 'penjaga_idle'
   | 'pelayan_idle'
+  | 'bangsawan_pria_idle'
+  | 'bangsawan_wanita_idle'
+  | 'bangsawan_pria_shock'
+  | 'bangsawan_wanita_shock'
   | 'pengawal_elit_idle'
   | 'pengawal_elit_windup'
   | 'pengawal_elit_thrust'
@@ -490,4 +495,9 @@ export interface BattleVfxState {
   endingBAsepX?: number;
   endingBSurniX?: number;
   endingBRaphaelX?: number;
+  /** Ending A misty-hill choreography: 'walk' loops up the path, 'gaze' stops to look at the
+   * distant palace while the wedding bell rings; 'accept'/'descend' are the two choice responses. */
+  endingAHillMode?: 'walk' | 'gaze' | 'accept' | 'descend';
+  /** Seconds elapsed inside the current 'accept'/'descend' response beat. */
+  endingAHillResponseT?: number;
 }

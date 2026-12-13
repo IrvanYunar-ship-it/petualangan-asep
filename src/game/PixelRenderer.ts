@@ -77,8 +77,8 @@ export class PixelRenderer {
     }
 
     const vfx = data.vfx;
-    if (vfx && vfx.customScene === 'ending_a_hill') {
-      this.drawEndingAHillScene(data.time);
+    if (vfx && (vfx.customScene === 'ending_a_hill' || vfx.customScene === 'ending_a_hill_gaze')) {
+      this.drawEndingAHillScene(data.time, vfx);
     } else if (vfx && vfx.customScene === 'ending_a_pan') {
       this.drawEndingAVerticalPanScene(data.time, vfx);
     } else if (vfx && vfx.customScene === 'ending_b_tragedy') {
@@ -2002,8 +2002,14 @@ export class PixelRenderer {
     }
   }
 
-  private drawEndingAHillScene(time: number): void {
+  private drawEndingAHillScene(time: number, vfx?: BattleVfxState): void {
     const { ctx } = this;
+    const hillMode = vfx?.endingAHillMode ?? 'walk';
+    const responseT = vfx?.endingAHillResponseT ?? 0;
+    const gazing =
+      hillMode === 'gaze' ||
+      (hillMode === 'accept' && responseT < 0.5) ||
+      (hillMode === 'descend' && responseT < 0.35);
 
     // Overcast misty mountain sky matching cg_ending_a
     const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
@@ -2074,6 +2080,17 @@ export class PixelRenderer {
     ctx.beginPath();
     ctx.arc(cx + 65, cy - 64, bellRadius, 0, Math.PI * 2);
     ctx.stroke();
+    // When Asep stops to gaze at the palace, the bell tolls with a fuller, slower golden halo.
+    if (gazing) {
+      const gazeCycle = (time * 0.55) % 1;
+      const gazeRadius = 9 + gazeCycle * 30;
+      ctx.strokeStyle = `rgba(255, 232, 168, ${(0.34 * (1 - gazeCycle)).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx + 65, cy - 64, gazeRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
     ctx.fillStyle = `rgba(255, 222, 142, ${windowGlow.toFixed(2)})`;
     ctx.fillRect(cx + 63, cy - 68, 4, 7);
     ctx.fillStyle = 'rgba(255, 220, 140, 0.24)';
@@ -2150,14 +2167,60 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Asep walking away (3/4 back view) along the misty path matching cg_ending_a
-    const hillFrame = Math.floor(time * 4.5) % 6;
+    // Asep on the misty path (3/4 back view matching cg_ending_a).
+    // 'walk' loops quietly up the dirt path; 'gaze' stops him so he stares at the distant
+    // palace while the wedding bell tolls before the final choice; the two choice responses
+    // ('accept' resumes walking away, 'descend' squares up toward the palace) ease out of gaze.
+    let asepSheet: BattleSheetId = 'asep_hill_walk';
+    let asepFrame = Math.floor(time * 4.5) % 6;
+    let asepX = 136;
+    let asepY = 194;
+    let asepFacing: 'left' | 'right' = 'right';
+    let asepAlpha = 1;
+
+    if (hillMode === 'gaze') {
+      asepSheet = 'asep_gaze_castle';
+      asepFrame = Math.floor(time * 3.2) % 4;
+      asepX = 150;
+      asepY = 190;
+    } else if (hillMode === 'accept') {
+      if (responseT < 0.5) {
+        asepSheet = 'asep_gaze_castle';
+        asepFrame = Math.floor(time * 3.2) % 4;
+        asepX = 150;
+        asepY = 190;
+      } else {
+        const p = Math.min(1, (responseT - 0.5) / 0.35);
+        asepSheet = 'asep_hill_walk';
+        asepFrame = Math.floor(time * 4.2) % 6;
+        asepX = Math.round(150 + (136 - 150) * p);
+        asepY = Math.round(190 + (194 - 190) * p);
+        asepAlpha = p;
+      }
+    } else if (hillMode === 'descend') {
+      if (responseT < 0.35) {
+        asepSheet = 'asep_gaze_castle';
+        asepFrame = Math.floor(time * 3.2) % 4;
+        asepX = 150;
+        asepY = 190;
+      } else {
+        const p = Math.min(1, (responseT - 0.35) / 0.35);
+        asepSheet = 'asep_hill_walk';
+        asepFrame = Math.floor(time * 5.6) % 6;
+        asepX = Math.round(150 + (136 - 150) * p);
+        asepY = Math.round(190 + (194 - 190) * p);
+        asepAlpha = p;
+      }
+    }
+
+    ctx.globalAlpha = asepAlpha;
     this.drawSpriteFrame(
-      { sheet: 'asep_hill_walk', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
-      136,
-      194,
-      'right'
+      { sheet: asepSheet, frame: asepFrame, frameWidth: 64, frameHeight: 64 },
+      asepX,
+      asepY,
+      asepFacing
     );
+    ctx.globalAlpha = 1;
 
     // Empty scabbard (sarung golok) lying in the foreground grass on the bottom-right
     ctx.fillStyle = '#232834';

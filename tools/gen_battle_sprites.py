@@ -1031,7 +1031,7 @@ def build_asep_sheets():
         {"crouch": 1, "lean": 0, "head_ox": -1, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 70, "ba_ang": 112, "cloth_flow": 0},
         {"crouch": 2, "lean": -1, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 42, "ba_ang": 122, "cloth_flow": 2},
         {"crouch": 2, "lean": -2, "head_ox": -3, "head_oy": 0, "fl_x": 4, "bl_x": -4, "fa_ang": 34, "ba_ang": 128, "cloth_flow": 2},
-        {"crouch": 3, "lean": -2, "head_ox": -3, "head_oy": 1, "fl_x": 4, "bl_x": -4, "fa_ang": 28, "ba_ang": 134, "cloth_flow": 3},
+        {"crouch": 2, "lean": -1, "head_ox": -2, "head_oy": 1, "fl_x": 4, "bl_x": -4, "fa_ang": 32, "ba_ang": 138, "cloth_flow": 2},
     ]
     turn_shock_frames = []
     for p in turn_shock_specs:
@@ -1144,6 +1144,7 @@ def build_asep_sheets():
             "head_bow": 0,
             "profile_face": True,
             "gaze_up": True,
+            "blink": i == 3,
             "fl_x": 4, "bl_x": -4,
             "fa_ang": 88 - breath, "fa_len": 9,
             "ba_ang": 94 + breath, "ba_len": 9,
@@ -2242,25 +2243,28 @@ def render_asep_drop_golok_frame(frame_idx: int) -> Image.Image:
         ]
         return add_ground_shadow(render_asep_frame(specs[frame_idx]), 21, 39, 61)
 
-    bow = {3: 1, 4: 2, 5: 2, 6: 3, 7: 3}[frame_idx]
+    bow = {3: 1, 4: 2, 5: 3, 6: 3, 7: 2}[frame_idx]
+    settle_crouch = {3: 2, 4: 3, 5: 3, 6: 4, 7: 3}[frame_idx]
+    settle_lean = {3: 0, 4: 1, 5: 1, 6: 2, 7: 2}[frame_idx]
     specs = {
         # f3: hand snapped open, blade already falling away
-        3: {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+        3: {"crouch": settle_crouch, "lean": settle_lean, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
             "fl_x": 4, "bl_x": -4, "fa_ang": 100, "fa_len": 9, "ba_ang": 108, "ba_len": 8,
             "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -3},
-        # f4: clenching an empty trembling fist near the waist
-        4: {"crouch": 2, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
-            "fl_x": 4, "bl_x": -4, "fa_ang": 118, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
+        # f4: clenching an empty trembling fist near the waist, shoulders starting to sag
+        4: {"crouch": settle_crouch, "lean": settle_lean, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 116, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
             "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -2},
-        5: {"crouch": 3, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
-            "fl_x": 4, "bl_x": -4, "fa_ang": 122, "fa_len": 7, "ba_ang": 100, "ba_len": 8,
+        5: {"crouch": settle_crouch, "lean": settle_lean, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 120, "fa_len": 7, "ba_ang": 100, "ba_len": 8,
             "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -3},
-        # f6-f7: heavy bowed head, fist trembling against the chest
-        6: {"crouch": 3, "lean": 0, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
-            "fl_x": 4, "bl_x": -4, "fa_ang": 120, "fa_len": 7, "ba_ang": 102, "ba_len": 8,
+        # f6: heaviest bow — head sinks, fist trembling against the chest
+        6: {"crouch": settle_crouch, "lean": settle_lean, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "fl_x": 4, "bl_x": -4, "fa_ang": 118, "fa_len": 7, "ba_ang": 102, "ba_len": 8,
             "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -1},
-        7: {"crouch": 3, "lean": 1, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
-            "fl_x": 4, "bl_x": -4, "fa_ang": 118, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
+        # f7: a slow breath settles the shoulders back up, eyes shut against the ache
+        7: {"crouch": settle_crouch, "lean": settle_lean, "head_ox": 0, "head_oy": 2 + bow, "head_bow": 1,
+            "blink": True, "fl_x": 4, "bl_x": -4, "fa_ang": 116, "fa_len": 7, "ba_ang": 104, "ba_len": 8,
             "sword_visible": False, "sword_sheathed": False, "scabbard_empty": False, "cloth_flow": -2},
     }
     return add_ground_shadow(render_asep_frame(specs[frame_idx]), 21, 39, 61)
@@ -4445,21 +4449,21 @@ def build_surni_sheets():
     save_sheet("surni_down", down_frames)
 
     # 24b. surni_intercept (6 frames): Panicked lunge with arms flung wide open to shield/stop the strike
-    intercept_strides = [(-5, 5), (-1, 2), (4, -4), (6, -6), (5, -5), (4, -4)]
+    intercept_strides = [(-5, 5), (-2, 3), (3, -3), (7, -6), (6, -5), (4, -4)]
+    intercept_leans = [2, 4, 6, 8, 6, 5]
+    intercept_arms = [20, -4, -22, -30, -24, -16]
+    intercept_crouch = [1, 2, 3, 4, 4, 3]
     intercept_frames = []
     for i, (fl, bl) in enumerate(intercept_strides):
-        lean = 2 + (i if i <= 3 else 3)
-        crouch = 1 if i < 3 else 3
-        arm_ang = [15, -5, -18, -22, -12, -8][i]
         intercept_frames.append(render_surni_intercept_frame({
-            "ox": i - 1 if i <= 4 else 3,
+            "ox": i - 1 if i <= 3 else (4 if i == 4 else 3),
             "oy": -1 if i in (1, 2) else 0,
-            "crouch": crouch,
-            "lean": lean,
+            "crouch": intercept_crouch[i],
+            "lean": intercept_leans[i],
             "fl_x": fl, "bl_x": bl,
-            "fa_ang": arm_ang, "fa_len": 8,
+            "fa_ang": intercept_arms[i], "fa_len": 8,
             "flow": -6 - (i % 2) * 2,
-            "skirt_flare": 3,
+            "skirt_flare": 3 + (1 if i >= 3 else 0),
             "skirt_lift": 2 if i < 4 else 1,
         }))
     save_sheet("surni_intercept", intercept_frames)
@@ -4888,6 +4892,32 @@ NPC_PAL = {
     "pelayan_skin_sh": (166, 135, 109, 255),
     "pelayan_hair": (36, 30, 36, 255),
     "pelayan_hair_hi": (61, 52, 64, 255),
+    # Bangsawan (wedding noble guests: beskap/blangkon & kebaya/selendang + gold trim)
+    "noble_skin": (222, 178, 140, 255),
+    "noble_skin_hi": (244, 206, 168, 255),
+    "noble_skin_sh": (182, 138, 104, 255),
+    "noble_pria_beskap": (58, 46, 74, 255),
+    "noble_pria_beskap_hi": (82, 68, 104, 255),
+    "noble_pria_beskap_sh": (38, 30, 50, 255),
+    "noble_pria_batik": (126, 74, 44, 255),
+    "noble_pria_batik_hi": (162, 104, 62, 255),
+    "noble_pria_batik_sh": (88, 48, 28, 255),
+    "noble_pria_blangkon": (46, 36, 60, 255),
+    "noble_pria_blangkon_hi": (74, 60, 92, 255),
+    "noble_gold": (206, 160, 74, 255),
+    "noble_gold_hi": (246, 210, 122, 255),
+    "noble_gold_sh": (150, 108, 42, 255),
+    "noble_wanita_kebaya": (150, 46, 78, 255),
+    "noble_wanita_kebaya_hi": (192, 74, 108, 255),
+    "noble_wanita_kebaya_sh": (104, 30, 54, 255),
+    "noble_wanita_jarik": (74, 52, 70, 255),
+    "noble_wanita_jarik_hi": (108, 78, 98, 255),
+    "noble_wanita_jarik_sh": (50, 34, 48, 255),
+    "noble_wanita_selendang": (222, 180, 96, 255),
+    "noble_wanita_selendang_hi": (248, 216, 140, 255),
+    "noble_wanita_hair": (30, 24, 34, 255),
+    "noble_wanita_hair_hi": (60, 48, 66, 255),
+    "noble_jasmine": (250, 248, 236, 255),
 }
 
 
@@ -5129,6 +5159,145 @@ def render_pelayan_frame(bob: int, sway: int) -> Image.Image:
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, 23, 39, 61)
+
+
+def render_bangsawan_frame(variant: str, bob: int, sway: int, shock: float = 0.0) -> Image.Image:
+    """
+    Renders a 64x64 Nusantara noble wedding guest facing RIGHT (~45px tall).
+    variant 'pria' = beskap + blangkon + batik sarung; 'wanita' = kebaya + selendang + sanggul.
+    shock: 0.0 calm idle -> 1.0 recoiling in alarm (lean back, arms flung up, wide eyes).
+    """
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = NPC_PAL
+    pria = variant == "pria"
+    r = max(0.0, min(1.0, shock))
+
+    cx, cy = 31, 62
+    lean = int(round(-3 * r))
+    crouch = bob + int(round(1 * r))
+    hip_x, hip_y = cx, cy - 17 + crouch
+    sh_x = hip_x + lean
+    sh_y = hip_y - 13
+    hx = sh_x + int(round(-1 * r))
+    hy = sh_y - 8 + int(round(-1 * r))
+
+    skin = P["noble_skin"]
+    skin_hi = P["noble_skin_hi"]
+    skin_sh = P["noble_skin_sh"]
+    if pria:
+        chest, chest_hi, chest_sh = (
+            P["noble_pria_beskap"], P["noble_pria_beskap_hi"], P["noble_pria_beskap_sh"]
+        )
+        lower, lower_hi, lower_sh = (
+            P["noble_pria_batik"], P["noble_pria_batik_hi"], P["noble_pria_batik_sh"]
+        )
+    else:
+        chest, chest_hi, chest_sh = (
+            P["noble_wanita_kebaya"], P["noble_wanita_kebaya_hi"], P["noble_wanita_kebaya_sh"]
+        )
+        lower, lower_hi, lower_sh = (
+            P["noble_wanita_jarik"], P["noble_wanita_jarik_hi"], P["noble_wanita_jarik_sh"]
+        )
+
+    # Legs & sandals
+    draw_poly_limb(d, (hip_x - 2, hip_y), (cx - 4, cy - 2), 3.4, P["pants"])
+    d.rectangle([cx - 6, cy - 3, cx - 1, cy], fill=P["boots"])
+    draw_poly_limb(d, (hip_x + 2, hip_y), (cx + 4, cy - 2), 3.6, P["pants_hi"])
+    d.rectangle([cx + 2, cy - 3, cx + 7, cy], fill=P["boots"])
+
+    # Lower garment: shallow batik sarung (pria) or long jarik (wanita)
+    if pria:
+        d.polygon([
+            (hip_x - 5, hip_y - 1), (hip_x + 5, hip_y - 1),
+            (hip_x + 6, cy - 3), (hip_x - 6 - sway, cy - 3),
+        ], fill=lower)
+        d.line([(hip_x - 5, cy - 8), (hip_x + 6, cy - 8)], fill=lower_hi, width=1)
+        d.line([(hip_x, hip_y), (hip_x, cy - 4)], fill=lower_sh, width=1)
+    else:
+        d.polygon([
+            (hip_x - 5, hip_y - 1), (hip_x + 5, hip_y - 1),
+            (hip_x + 7, cy - 2), (hip_x - 7 - sway, cy - 2),
+        ], fill=lower)
+        d.line([(hip_x - 6, cy - 3), (hip_x + 6, cy - 3)], fill=lower_hi, width=1)
+        d.line([(hip_x - 2, hip_y + 2), (hip_x - 2, cy - 4)], fill=lower_sh, width=1)
+
+    # Back arm: flung upward in alarm, otherwise resting at the side
+    if r > 0.35:
+        b_hand = (sh_x - 6, sh_y - 2 - int(2 * r))
+        draw_poly_limb(d, (sh_x - 3, sh_y + 2), b_hand, 2.8, chest_sh)
+        d.rectangle([b_hand[0] - 1, b_hand[1] - 1, b_hand[0] + 1, b_hand[1] + 1], fill=skin_sh)
+    else:
+        draw_poly_limb(d, (sh_x - 3, sh_y + 2), (sh_x - 5, hip_y + 2), 2.8, chest_sh)
+        d.rectangle([sh_x - 6, hip_y + 1, sh_x - 4, hip_y + 3], fill=skin_sh)
+
+    # Torso: beskap (pria) / kebaya (wanita)
+    d.polygon([
+        (sh_x - 5, sh_y), (sh_x + 5, sh_y),
+        (hip_x + 5, hip_y + 1), (hip_x - 5, hip_y + 1),
+    ], fill=chest)
+    d.line([(sh_x + 2, sh_y + 1), (hip_x + 2, hip_y - 1)], fill=chest_hi, width=2)
+    d.line([(sh_x - 4, sh_y + 1), (hip_x - 4, hip_y - 1)], fill=chest_sh, width=1)
+
+    if pria:
+        for by in range(sh_y + 3, hip_y - 1, 3):
+            d.point((sh_x + 1, by), fill=P["noble_gold_hi"])
+        d.rectangle([hip_x - 5, hip_y - 2, hip_x + 5, hip_y], fill=lower_sh)
+        d.rectangle([hip_x - 1, hip_y - 2, hip_x + 1, hip_y], fill=P["noble_gold_hi"])
+        d.line([(hip_x + 2, hip_y + 1), (hip_x + 5, hip_y + 4)], fill=P["noble_gold"], width=1)
+    else:
+        d.line([(sh_x - 4, sh_y + 1), (hip_x + 3, hip_y - 1)], fill=P["noble_wanita_selendang"], width=2)
+        d.line([(sh_x - 3, sh_y + 1), (hip_x + 4, hip_y - 1)], fill=P["noble_wanita_selendang_hi"], width=1)
+        d.line([(sh_x + 3, sh_y), (hip_x + 3, hip_y)], fill=P["noble_gold"], width=1)
+
+    # Front arm: raised in alarm, resting on hip (pria), or clasped (wanita)
+    if r > 0.35:
+        f_hand = (sh_x + 7, sh_y - 2 - int(3 * r))
+        draw_poly_limb(d, (sh_x + 2, sh_y + 2), f_hand, 3.0, chest_hi)
+        d.rectangle([f_hand[0] - 1, f_hand[1] - 1, f_hand[0] + 1, f_hand[1] + 1], fill=skin)
+    elif pria:
+        f_hand = (sh_x + 4, hip_y - 1 + sway)
+        draw_poly_limb(d, (sh_x + 2, sh_y + 2), f_hand, 3.0, chest_hi)
+        d.rectangle([f_hand[0] - 1, f_hand[1] - 1, f_hand[0] + 1, f_hand[1] + 1], fill=skin)
+    else:
+        f_hand = (sh_x + 4, hip_y - 2 + sway)
+        draw_poly_limb(d, (sh_x + 1, sh_y + 2), f_hand, 2.8, chest_hi)
+        d.rectangle([f_hand[0] - 1, f_hand[1] - 1, f_hand[0] + 1, f_hand[1] + 1], fill=skin)
+
+    # Neck & head
+    d.rectangle([sh_x - 1, sh_y - 2, sh_x + 2, sh_y], fill=skin_sh)
+    d.rectangle([hx - 4, hy - 4, hx + 5, hy + 4], fill=skin)
+    d.rectangle([hx - 4, hy - 1, hx - 2, hy + 4], fill=skin_sh)
+    d.point((hx - 3, hy - 3), fill=skin_hi)
+
+    # Face: wide fear eyes + open mouth when recoiling
+    if r > 0.5:
+        d.rectangle([hx + 1, hy - 2, hx + 3, hy], fill=P["outline"])
+        d.rectangle([hx + 5, hy - 2, hx + 6, hy], fill=P["outline"])
+        d.rectangle([hx + 2, hy + 2, hx + 4, hy + 3], fill=P["outline"])
+    else:
+        d.rectangle([hx + 1, hy - 1, hx + 2, hy], fill=P["outline"])
+        d.rectangle([hx + 4, hy - 1, hx + 5, hy], fill=P["outline"])
+
+    if pria:
+        # Blangkon headwrap with gold batik folds + rear mondholan knot
+        d.rectangle([hx - 5, hy - 8, hx + 5, hy - 4], fill=P["noble_pria_blangkon"])
+        d.line([(hx - 4, hy - 7), (hx + 4, hy - 7)], fill=P["noble_pria_blangkon_hi"], width=1)
+        d.line([(hx - 3, hy - 5), (hx + 3, hy - 5)], fill=P["noble_gold"], width=1)
+        d.rectangle([hx - 8 - sway, hy - 7, hx - 5, hy - 4], fill=P["noble_pria_blangkon"])
+    else:
+        # Sanggul bun + jasmine garland
+        d.rectangle([hx - 5, hy - 8, hx + 4, hy - 4], fill=P["noble_wanita_hair"])
+        d.rectangle([hx - 5, hy - 6, hx - 3, hy + 1], fill=P["noble_wanita_hair"])
+        d.rectangle([hx - 8, hy - 8, hx - 5, hy - 4], fill=P["noble_wanita_hair"])
+        d.line([(hx - 3, hy - 7), (hx + 3, hy - 7)], fill=P["noble_wanita_hair_hi"], width=1)
+        d.point((hx - 7, hy - 6), fill=P["noble_jasmine"])
+        d.point((hx - 5, hy - 8), fill=P["noble_jasmine"])
+        d.point((hx - 8, hy - 5), fill=P["noble_jasmine"])
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, 21, 41, 61)
 
 
 def render_pengawal_elit_frame(pose: dict) -> Image.Image:
@@ -5806,12 +5975,12 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
         a_tip = (r_cx + 10, chest_y - 1)
         r_tip = (a_cx - 12, chest_y)
     else:
-        # frames 6-7: blades sliding free
-        pull = 6 if frame_idx == 6 else 11
+        # frames 6-7: blades slipping free and angling down as the bodies begin to separate
+        pull = 8 if frame_idx == 6 else 16
         a_hand = (a_sh_x + 6, chest_y + 1)
         r_hand = (r_sh_x - 6, chest_y + 1)
-        a_tip = (a_hand[0] + 24 - pull, chest_y)
-        r_tip = (r_hand[0] - 30 + pull, chest_y)
+        a_tip = (a_hand[0] + 26 - pull, chest_y + 2)
+        r_tip = (r_hand[0] - 32 + pull, chest_y + 2)
 
     draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 3), a_hand, 3.2, AP["tunic_hi"])
     draw_poly_limb(d, (r_sh_x - 2, r_sh_y + 3), r_hand, 3.4, RP["armor_red_hi"])
@@ -5881,6 +6050,23 @@ def build_npc_sheets():
     pelayan_seq = [(0, 0), (0, 0), (1, 0), (1, 1), (1, 1), (1, 0), (0, 0), (0, 0)]
     pelayan_frames = [render_pelayan_frame(b, s) for b, s in pelayan_seq]
     save_sheet("pelayan_idle", pelayan_frames)
+
+    # 27a-27d. Bangsawan Nusantara wedding guests (Ending D witnesses)
+    noble_idle_seq = [(0, 0), (0, 0), (1, 0), (1, 1), (1, 1), (1, 0), (0, 0), (0, -1)]
+    save_sheet("bangsawan_pria_idle", [render_bangsawan_frame("pria", b, s) for b, s in noble_idle_seq])
+    save_sheet("bangsawan_wanita_idle", [render_bangsawan_frame("wanita", b, s) for b, s in noble_idle_seq])
+    noble_shock_seq = [
+        (0.55, 1), (0.75, -1), (0.95, 1), (1.0, 0),
+        (0.9, -1), (1.0, 1), (0.85, -1), (0.7, 0),
+    ]
+    save_sheet(
+        "bangsawan_pria_shock",
+        [render_bangsawan_frame("pria", i % 2, s, r) for i, (r, s) in enumerate(noble_shock_seq)],
+    )
+    save_sheet(
+        "bangsawan_wanita_shock",
+        [render_bangsawan_frame("wanita", i % 2, s, r) for i, (r, s) in enumerate(noble_shock_seq)],
+    )
 
     # 28. asep_surni_reunion (10 frames, 96x64): Ending C True Happy Ending reunion embrace
     save_sheet("asep_surni_reunion", [render_asep_surni_reunion_frame(i) for i in range(10)])

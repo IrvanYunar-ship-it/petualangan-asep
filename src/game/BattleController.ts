@@ -148,6 +148,7 @@ type BattlePhase =
   | 'ending_a_depart'
   | 'ending_a_cg'
   | 'ending_a_hill_dialogue'
+  | 'ending_a_hill_accept'
   | 'ending_a_storm_beat'
   | 'ending_a_cinematic_crawl'
   | 'ending_b_clash_dialogue'
@@ -228,6 +229,7 @@ const CLIMAX_TOTAL_TIME = 3.4;
 const DEFEAT_WAIT_TIME = 1.6;
 const ENDING_A_DROP_GOLOK_TIME = 1.15;
 const ENDING_A_STORM_BEAT_TIME = 2.2;
+const ENDING_A_HILL_ACCEPT_TIME = 1.35;
 const ENDING_A_DEPART_TIME = 12.2;
 const ENDING_B_STRIKE_TIME = 2.45;
 const ENDING_B_COLLAPSE_TIME = 1.35;
@@ -473,6 +475,7 @@ export class BattleController {
   private guestActors: CutsceneActor[] = [];
   private guestBaseX: number[] = [];
   private guestCower = 0;
+  private guestsShocked = false;
   private endingDBreachDustDone = false;
   private endingDBreachPetalsDone = false;
   private qteGuardActors: CutsceneActor[] = [];
@@ -531,7 +534,9 @@ export class BattleController {
     phase3Atmosphere: false,
     endingAPanProgress: 0,
     endingBPanProgress: 0,
-    endingCPanProgress: 0
+    endingCPanProgress: 0,
+    endingAHillMode: 'walk',
+    endingAHillResponseT: 0
   };
 
   constructor(
@@ -634,6 +639,7 @@ export class BattleController {
       this.phase === 'ending_a_depart' ||
       this.phase === 'ending_a_cg' ||
       this.phase === 'ending_a_hill_dialogue' ||
+      this.phase === 'ending_a_hill_accept' ||
       this.phase === 'ending_a_storm_beat' ||
       this.phase === 'ending_a_cinematic_crawl'
     ) {
@@ -827,6 +833,8 @@ export class BattleController {
     this.vfx.endingBAsepX = undefined;
     this.vfx.endingBSurniX = undefined;
     this.vfx.endingBRaphaelX = undefined;
+    this.vfx.endingAHillMode = 'walk';
+    this.vfx.endingAHillResponseT = 0;
     this.invalidateHudCache();
     this.callbacks.onDuelActiveChange(false);
   }
@@ -1273,6 +1281,11 @@ export class BattleController {
 
       case 'ending_a_storm_beat': {
         this.updateEndingAStormBeat(cutsceneDt);
+        break;
+      }
+
+      case 'ending_a_hill_accept': {
+        this.updateEndingAAcceptBeat(dt);
         break;
       }
 
@@ -4410,7 +4423,9 @@ export class BattleController {
       this.els.cg.overlay.classList.add('is-fading-out');
       this.cgFadeOutTimer = 1.1;
       this.cgShown = false;
-      this.vfx.customScene = 'ending_a_hill';
+      this.vfx.customScene = 'ending_a_hill_gaze';
+      this.vfx.endingAHillMode = 'gaze';
+      this.vfx.endingAHillResponseT = 0;
       this.vfx.endingAPanProgress = 0;
       this.vfx.actorOverrides = [];
       this.phase = 'ending_a_hill_dialogue';
@@ -4422,7 +4437,7 @@ export class BattleController {
           if (choseStorm) {
             this.startEndingAStormBeat();
           } else {
-            this.startEndingACinematicCrawl();
+            this.startEndingAAcceptBeat();
           }
         }
       );
@@ -4430,10 +4445,32 @@ export class BattleController {
     }
   }
 
+  private startEndingAAcceptBeat(): void {
+    // "Terima nasib" — Asep holds his gaze a beat, lowers his head, then resumes the quiet
+    // walk away up the misty path before the creator crawl fades in.
+    this.phase = 'ending_a_hill_accept';
+    this.phaseTimer = 0;
+    this.vfx.customScene = 'ending_a_hill_gaze';
+    this.vfx.endingAHillMode = 'accept';
+    this.vfx.endingAHillResponseT = 0;
+    this.vfx.speedlinesAlpha = 0;
+    this.vfx.spotlightAlpha = 0;
+  }
+
+  private updateEndingAAcceptBeat(dt: number): void {
+    this.phaseTimer += dt;
+    this.vfx.endingAHillResponseT = this.phaseTimer;
+    if (this.phaseTimer >= ENDING_A_HILL_ACCEPT_TIME) {
+      this.startEndingACinematicCrawl();
+    }
+  }
+
   private startEndingAStormBeat(): void {
     this.phase = 'ending_a_storm_beat';
     this.phaseTimer = 0;
-    this.vfx.customScene = 'ending_a_hill';
+    this.vfx.customScene = 'ending_a_hill_gaze';
+    this.vfx.endingAHillMode = 'descend';
+    this.vfx.endingAHillResponseT = 0;
     this.vfx.actorOverrides = [];
     this.vfx.spotlightAlpha = 0.5;
     this.vfx.spotlightX = 240;
@@ -4456,6 +4493,7 @@ export class BattleController {
   private updateEndingAStormBeat(dt: number): void {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
+    this.vfx.endingAHillResponseT = t;
     if (t < 0.18) {
       this.vfx.flashAlpha = 0.85 * (1 - t / 0.18);
     } else if (this.vfx.flashAlpha > 0) {
@@ -5559,9 +5597,10 @@ export class BattleController {
       let frame: number;
       let trembleOffset = 0;
       if (t < 3.45) {
-        // 3.07..3.45s: silent sakuga pierce f0..f2
+        // 3.07..3.45s: silent sakuga pierce — take over on the close lunge (f1) and drive
+        // straight through to the impale (f2) so the dual sheet never pops back apart.
         const impaleP = (t - 3.07) / 0.38;
-        frame = Math.min(2, Math.floor(impaleP * 3));
+        frame = Math.min(2, 1 + Math.floor(impaleP * 2));
       } else if (t < 6.2) {
         // 3.45..6.20s: full-screen anime CG mutual_impale
         frame = 4;
@@ -6223,22 +6262,24 @@ export class BattleController {
   }
 
   private buildWeddingGuests(): CutsceneActor[] {
-    const placements: { x: number; visual: 'warga' | 'pelayan' }[] = [
-      { x: 198, visual: 'warga' },
-      { x: 236, visual: 'pelayan' },
-      { x: 274, visual: 'warga' },
-      { x: 306, visual: 'pelayan' },
-      { x: 576, visual: 'warga' },
-      { x: 612, visual: 'pelayan' },
-      { x: 658, visual: 'warga' },
-      { x: 696, visual: 'pelayan' }
+    const placements: { x: number; variant: 'pria' | 'wanita'; visual: 'warga' | 'pelayan' }[] = [
+      { x: 120, variant: 'pria', visual: 'warga' },
+      { x: 146, variant: 'wanita', visual: 'pelayan' },
+      { x: 172, variant: 'pria', visual: 'warga' },
+      { x: 198, variant: 'wanita', visual: 'pelayan' },
+      { x: 660, variant: 'pria', visual: 'warga' },
+      { x: 690, variant: 'wanita', visual: 'pelayan' },
+      { x: 720, variant: 'pria', visual: 'warga' },
+      { x: 750, variant: 'wanita', visual: 'pelayan' }
     ];
     const actors = placements.map((p, i) => ({
       id: `ending_d_guest_${i}`,
       visual: p.visual,
       pose: 'idle' as const,
       anim: {
-        sheet: (p.visual === 'pelayan' ? 'pelayan_idle' : 'warga_idle') as BattleSheetId,
+        sheet: (p.variant === 'pria'
+          ? 'bangsawan_pria_idle'
+          : 'bangsawan_wanita_idle') as BattleSheetId,
         frame: i % 8,
         frameWidth: 64,
         frameHeight: 64
@@ -6246,26 +6287,37 @@ export class BattleController {
       x: p.x,
       yOffset: 0,
       facing: (p.x < 455 ? 'right' : 'left') as Direction,
+      scaleX: 0.95,
+      scaleY: 0.95,
       flash: 0.14,
       flashColor: '#ffd478'
     }));
     this.guestBaseX = placements.map((p) => p.x);
     this.guestCower = 0;
+    this.guestsShocked = false;
     return actors;
   }
 
+  private getGuestSheet(guest: CutsceneActor, alarmed: boolean): BattleSheetId {
+    const wanita = guest.visual === 'pelayan';
+    if (alarmed) {
+      return wanita ? 'bangsawan_wanita_shock' : 'bangsawan_pria_shock';
+    }
+    return wanita ? 'bangsawan_wanita_idle' : 'bangsawan_pria_idle';
+  }
+
   private animateGuests(tremble: boolean): void {
+    const alarmed = this.guestsShocked || this.guestCower > 0;
     for (let i = 0; i < this.guestActors.length; i++) {
       const guest = this.guestActors[i];
       const baseX = this.guestBaseX[i] ?? guest.x;
       const away = baseX < 447 ? -1 : 1;
-      const cowerX = this.guestCower * 2.6 * away;
+      const cowerX = (this.guestCower * 5.5 + (this.guestsShocked ? 8 : 0)) * away;
       const targetX = baseX + cowerX;
-      guest.x += (targetX - guest.x) * 0.18;
-      const sheet = guest.visual === 'pelayan' ? 'pelayan_idle' : 'warga_idle';
+      guest.x += (targetX - guest.x) * 0.16;
       guest.anim = {
-        sheet,
-        frame: Math.floor(this.elapsed * 5.2 + i * 1.7) % 8,
+        sheet: this.getGuestSheet(guest, alarmed),
+        frame: Math.floor(this.elapsed * (alarmed ? 9.5 : 5.2) + i * 1.7) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
@@ -6281,6 +6333,7 @@ export class BattleController {
   }
 
   private triggerGuestShock(): void {
+    this.guestsShocked = true;
     for (const guest of this.guestActors) {
       guest.flash = Math.max(guest.flash ?? 0, 0.32);
       guest.flashColor = '#ffd478';
@@ -7245,6 +7298,7 @@ export class BattleController {
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
     this.guestCower = 0;
+    this.guestsShocked = false;
     this.endingDDuelIndex = 0;
     this.endingDDuelTimer = 0;
     this.endingDDuelArmDelay = 0;
