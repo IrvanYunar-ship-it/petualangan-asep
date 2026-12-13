@@ -6709,10 +6709,10 @@ export class BattleController {
       this.spawnSparks(this.surniActor.x - 10, 188, '#f6c9d5', 16);
     }
 
-    if (t < 9.65) {
+    if (t < 10.35) {
       const danceT = t - 3.15;
-      const danceFrame = Math.floor(danceT * 14.0) % 16;
-      const swayX = Math.sin(danceT * ((Math.PI * 2) / (16 / 14))) * 2.2;
+      const danceFrame = Math.floor(danceT * 9.0) % 16;
+      const swayX = Math.sin(danceT * ((Math.PI * 2) / (16 / 9))) * 2.2;
       this.asepActor.x = asepTargetX + swayX;
       this.surniActor.x = surniX + swayX;
       this.asepActor.facing = 'right';
@@ -6739,7 +6739,7 @@ export class BattleController {
         this.scubaBubbleActor.scaleX = popScale;
         this.scubaBubbleActor.scaleY = popScale;
         this.scubaBubbleActor.x = (asepTargetX + surniX) * 0.5 + swayX * 0.45;
-        this.scubaBubbleActor.yOffset = -46 + Math.sin(danceT * 10.5) * 1.6;
+        this.scubaBubbleActor.yOffset = -46 + Math.sin(danceT * 7.0) * 1.6;
         this.scubaBubbleActor.facing = 'right';
         this.scubaBubbleActor.anim = {
           sheet: 'cat_scuba_bubble',
@@ -6760,7 +6760,7 @@ export class BattleController {
     }
 
     if (this.scubaBubbleActor) {
-      const fadeP = Math.min(1, (t - 9.65) / 0.3);
+      const fadeP = Math.min(1, (t - 10.35) / 0.3);
       if (fadeP >= 1) {
         this.scubaBubbleActor.hidden = true;
         this.scubaBubbleActor.alpha = 0;
