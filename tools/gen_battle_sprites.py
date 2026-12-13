@@ -1167,6 +1167,11 @@ def build_asep_sheets():
     hill_walk_frames = [render_asep_hill_walk_frame(i) for i in range(6)]
     save_sheet("asep_hill_walk", hill_walk_frames)
 
+    # 1a4f. asep_hill_walk_front (6 frames, 64x64): FRONT-VIEW walking down toward the camera
+    # (Ending A "accept" branch maghrib descent, matching cg_ending_a.png). Same costume,
+    # NO golok/scabbard, with a subtle warm-magenta dusk rim light.
+    save_sheet("asep_hill_walk_front", [render_asep_hill_walk_front_frame(i) for i in range(6)])
+
     # 1a5. asep_sprint_swing (6 frames): Full swinging-arm sprint for Ending B charge (sword arm swings back & forth like normal running)
     sprint_strides = [(-8, 8), (-4, 4), (2, -2), (8, -8), (4, -4), (-2, 2)]
     sprint_fa = [28, 68, 118, 148, 105, 52]
@@ -1951,6 +1956,139 @@ def render_asep_hill_walk_frame(frame_idx: int) -> Image.Image:
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, 21, 41, 61)
+
+
+def render_asep_hill_walk_front_frame(frame_idx: int) -> Image.Image:
+    """
+    Renders a 6-frame 64x64 FRONT-VIEW sprite of Asep walking down toward the camera
+    (Ending A "accept" branch hill descent / vertical-pan band 1):
+    messy black hair, square black-frame glasses, indigo tunic, diagonal brown leather
+    sling strap + waist satchel, dark pants, brown boots, NO golok/scabbard.
+    Subtle warm-magenta dusk rim light keeps him grounded in the maghrib backdrop.
+    """
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = ASEP_PAL
+    RIM = (236, 158, 148, 255)  # warm dusk rim accent (senja hangat-magenta)
+
+    cx = 32
+    cy = 62
+    phase = (frame_idx / 6.0) * math.pi * 2
+    stride = math.sin(phase)
+    bob = -1 if abs(stride) < 0.35 else 0  # rise on passing pose
+    wind = round(math.sin(phase + 0.9) * 1.4)
+    hem_flap = 1 if frame_idx in (1, 2) else (-1 if frame_idx in (4, 5) else 0)
+
+    hip_y = cy - 17 + bob
+    sh_y = hip_y - 13
+    hx, hy = cx, sh_y - 7
+
+    # --- Alternating stride toward the camera (front-view foreshortening) ---
+    left_x = cx - 3 - round(stride * 1.6)
+    right_x = cx + 3 + round(stride * 1.6)
+    left_lift = 2 if stride < -0.45 else 0
+    right_lift = 2 if stride > 0.45 else 0
+    left_knee = (cx - 3 - round(stride * 0.8), (hip_y + cy) // 2 - 1 + (1 if stride < -0.45 else 0))
+    right_knee = (cx + 3 - round(stride * 0.8), (hip_y + cy) // 2 - 1 + (1 if stride > 0.45 else 0))
+
+    # Left (trailing) leg
+    draw_poly_limb(d, (cx - 3, hip_y), left_knee, 3.5, P["pants"])
+    draw_poly_limb(d, left_knee, (left_x, cy - 2 - left_lift), 3.3, P["pants"])
+    d.rectangle([left_x - 2, cy - 3 - left_lift, left_x + 2, cy - left_lift], fill=P["boots"])
+    d.rectangle([left_x - 1, cy - 3 - left_lift, left_x + 1, cy - 2 - left_lift], fill=P["boots_hi"])
+    # Right (leading) leg
+    draw_poly_limb(d, (cx + 3, hip_y), right_knee, 3.7, P["pants_hi"])
+    draw_poly_limb(d, right_knee, (right_x, cy - 2 - right_lift), 3.5, P["pants"])
+    d.rectangle([right_x - 2, cy - 3 - right_lift, right_x + 2, cy - right_lift], fill=P["boots"])
+    d.rectangle([right_x - 1, cy - 3 - right_lift, right_x + 1, cy - 2 - right_lift], fill=P["boots_hi"])
+
+    # Batik waist wrap fluttering below the tunic hem
+    d.polygon([
+        (cx - 5, hip_y - 1), (cx + 5, hip_y - 1),
+        (cx + 5 + hem_flap, hip_y + 5), (cx - 5 + wind, hip_y + 5),
+    ], fill=P["batik"])
+    d.line([(cx - 4, hip_y + 4), (cx + 4 + hem_flap, hip_y + 4)], fill=P["batik_sh"], width=1)
+    for bx in (-3, 0, 3):
+        d.point((cx + bx, hip_y + 2), fill=P["batik_dot"])
+
+    # Front-facing indigo tunic torso + shading & dusk rim
+    d.polygon([
+        (cx - 6, sh_y), (cx + 6, sh_y),
+        (cx + 5, hip_y - 1), (cx - 5, hip_y - 1),
+    ], fill=P["tunic"])
+    d.line([(cx - 5, sh_y + 1), (cx - 5, hip_y - 2)], fill=P["tunic_sh"], width=2)
+    d.line([(cx + 4, sh_y + 1), (cx + 4, hip_y - 2)], fill=P["tunic_hi"], width=2)
+    d.line([(cx + 5, sh_y + 2), (cx + 5, hip_y - 3)], fill=RIM, width=1)
+    # Collar V-neck
+    d.point((cx - 1, sh_y), fill=P["skin_sh"])
+    d.point((cx, sh_y + 1), fill=P["skin_sh"])
+    d.point((cx + 1, sh_y), fill=P["skin_sh"])
+
+    # Diagonal brown leather sling strap (left shoulder -> right hip) + gold buckle
+    d.line([(cx - 5, sh_y + 1), (cx + 4, hip_y - 1)], fill=P["leather_sh"], width=3)
+    d.line([(cx - 5, sh_y + 1), (cx + 4, hip_y - 1)], fill=P["leather"], width=2)
+    d.point((cx, sh_y + 6), fill=P["buckle"])
+
+    # Arms hanging at the sides, swinging subtly in opposition
+    arm_swing = round(stride * 1.5)
+    la_end = (cx - 7, hip_y + 3 + arm_swing)
+    ra_end = (cx + 7, hip_y + 3 - arm_swing)
+    draw_poly_limb(d, (cx - 6, sh_y + 2), la_end, 3.0, P["tunic_sh"])
+    d.rectangle([la_end[0] - 1, la_end[1] - 1, la_end[0] + 1, la_end[1] + 2], fill=P["skin_sh"])
+    draw_poly_limb(d, (cx + 6, sh_y + 2), ra_end, 3.0, P["tunic_hi"])
+    d.rectangle([ra_end[0] - 1, ra_end[1] - 1, ra_end[0] + 1, ra_end[1] + 2], fill=P["skin"])
+
+    # Brown leather waist satchel at the strap end (front layer, above the arm)
+    sat_x = cx + 3
+    sat_y = hip_y + 1
+    d.rectangle([sat_x, sat_y, sat_x + 5, sat_y + 6], fill=P["leather"])
+    d.rectangle([sat_x, sat_y + 3, sat_x + 5, sat_y + 6], fill=P["leather_sh"])
+    d.rectangle([sat_x + 1, sat_y + 1, sat_x + 4, sat_y + 2], fill=P["leather_hi"])
+    d.point((sat_x + 2, sat_y + 4), fill=P["buckle"])
+
+    # Neck & front-view head
+    d.rectangle([cx - 2, sh_y - 3, cx + 1, sh_y], fill=P["skin_sh"])
+    d.rectangle([hx - 4, hy - 5, hx + 4, hy + 4], fill=P["skin"])
+    d.rectangle([hx - 4, hy - 2, hx - 3, hy + 4], fill=P["skin_sh"])
+    d.point((hx + 4, hy - 1), fill=RIM)
+
+    # Messy black hair: crown, side tufts, tousled spikes & wind-blown tuft
+    d.rectangle([hx - 5, hy - 8, hx + 5, hy - 3], fill=P["hair"])
+    d.rectangle([hx - 6, hy - 6, hx - 4, hy + 1], fill=P["hair"])
+    d.rectangle([hx + 4, hy - 6, hx + 6, hy + 1], fill=P["hair"])
+    d.rectangle([hx - 4, hy - 10, hx - 1, hy - 6], fill=P["hair"])
+    d.rectangle([hx + 1, hy - 10, hx + 4, hy - 6], fill=P["hair"])
+    d.line([(hx - 3, hy - 7), (hx + 2, hy - 7)], fill=P["hair_hi"], width=1)
+    d.point((hx - 2, hy - 9), fill=P["hair_hi"])
+    d.point((hx + 2, hy - 9), fill=P["hair_hi"])
+    d.polygon([
+        (hx - 5, hy - 6),
+        (hx - 5 + wind - 2, hy - 4),
+        (hx - 5 + wind, hy - 1),
+        (hx - 4, hy - 3),
+    ], fill=P["hair"])
+    d.point((hx + 5, hy - 7), fill=RIM)
+
+    # Bangs over the forehead
+    d.rectangle([hx - 4, hy - 4, hx + 4, hy - 3], fill=P["hair"])
+
+    # Iconic square black-frame glasses + optional blink
+    blink = frame_idx == 3
+    lens_col = P["skin_sh"] if blink else P["glass_lens"]
+    d.rectangle([hx - 5, hy - 1, hx - 1, hy + 2], fill=P["glass_frame"])
+    d.rectangle([hx + 1, hy - 1, hx + 5, hy + 2], fill=P["glass_frame"])
+    d.line([(hx - 1, hy), (hx + 1, hy)], fill=P["glass_frame"], width=1)
+    d.rectangle([hx - 4, hy, hx - 2, hy + 1], fill=lens_col)
+    d.rectangle([hx + 2, hy, hx + 4, hy + 1], fill=lens_col)
+    if not blink:
+        d.point((hx - 3, hy), fill=P["blade_hi"])
+        d.point((hx + 3, hy), fill=P["blade_hi"])
+    # Faint nose/mouth
+    d.point((hx, hy + 3), fill=P["skin_sh"])
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, 22, 42, 61)
 
 
 def render_asep_p3_clash_frame(pose: dict) -> Image.Image:

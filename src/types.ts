@@ -113,6 +113,7 @@ export type BattleSheetId =
   | 'asep_unarmed_walk_resolve'
   | 'asep_gaze_castle'
   | 'asep_hill_walk'
+  | 'asep_hill_walk_front'
   | 'asep_wedding_guard'
   | 'asep_wedding_breach_slash'
   | 'asep_wedding_clash'
