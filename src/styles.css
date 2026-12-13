@@ -1242,12 +1242,6 @@ img {
   text-shadow: 0 1px 3px #000;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  #duel-clash-hint {
-    display: none;
-  }
-}
-
 #duel-keyhint {
   align-self: center;
   padding: 4px 10px;

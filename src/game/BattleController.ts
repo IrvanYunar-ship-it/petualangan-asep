@@ -261,6 +261,10 @@ const ENDING_D_BETRAYAL_TIME = 4.8;
 const ENDING_D_STOMP_CG_TIME = 4.2;
 const ENDING_D_BLACKOUT_TIME = 7.6;
 const ENDING_D_DEATH_WAIT_TIME = 1.4;
+const ENDING_D_MASH_START = 0.45;
+const ENDING_D_MASH_TAP_GAIN = 0.18;
+const ENDING_D_MASH_HOLD_GAIN = 0.5;
+const ENDING_D_MASH_DECAY = 0.04;
 const CG_TIME = 7.5;
 const SURNI_TRAGEDY_CG_TIME = 4.8;
 const INPUT_BUFFER_WINDOW = 0.26;
@@ -555,9 +559,10 @@ export class BattleController {
   private endingDDuelFromAsepX = 380;
   private endingDDuelFromRaphaelX = 520;
   private endingDDuelSwordDropped = false;
-  private endingDDuelMashProgress = 0.4;
+  private endingDDuelMashProgress = ENDING_D_MASH_START;
   private endingDDuelMashTimer = 0;
   private endingDDuelMashSparkTimer = 0;
+  private endingDMashTapQueue = 0;
   private endingDDuelFinisherDustDone = false;
   private endingDShockFlashDone = false;
   private endingDBlackoutSpriteFaded = false;
@@ -635,6 +640,16 @@ export class BattleController {
       this.acceptDefeat();
     });
     els.cg.overlay.addEventListener('pointerdown', () => this.skipCg());
+    window.addEventListener('pointerdown', () => {
+      if (this.phase !== 'ending_d_duel') {
+        return;
+      }
+      const moment = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex];
+      if (!moment || moment.kind !== 'mash') {
+        return;
+      }
+      this.endingDMashTapQueue += 1;
+    });
 
     const triggerClash = (): void => {
       if (this.phase === 'ending_b_finisher_prompt') {
@@ -826,9 +841,10 @@ export class BattleController {
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
     this.endingDDuelCheckpoint = false;
-    this.endingDDuelMashProgress = 0.4;
+    this.endingDDuelMashProgress = ENDING_D_MASH_START;
     this.endingDDuelMashTimer = 0;
     this.endingDDuelMashSparkTimer = 0;
+    this.endingDMashTapQueue = 0;
     this.endingDDuelFinisherDustDone = false;
     this.hideEndingDClashMeter();
     this.endingDBetrayalImpacted = false;
@@ -1735,9 +1751,10 @@ export class BattleController {
     this.endingDDuelSlowMoTimer = 0;
     this.endingDDuelAnimClock = 0;
     this.endingDDuelSwordDropped = false;
-    this.endingDDuelMashProgress = 0.4;
+    this.endingDDuelMashProgress = ENDING_D_MASH_START;
     this.endingDDuelMashTimer = 0;
     this.endingDDuelMashSparkTimer = 0;
+    this.endingDMashTapQueue = 0;
     this.endingDDuelFinisherDustDone = false;
     this.hideEndingDClashMeter();
     this.asepActor.anim = { sheet: 'asep_wedding_guard', frame: 0, frameWidth: 64, frameHeight: 64 };
@@ -1769,19 +1786,36 @@ export class BattleController {
     }
     this.asepActor.facing = 'right';
     this.raphaelActor.facing = 'left';
-    this.popBanner(`${moment.label} ${moment.keyHint}`, 'big');
+    const hint = moment.kind === 'mash' ? this.endingDMashHint() : moment.keyHint;
+    this.popBanner(`${moment.label} ${hint}`, 'big');
     this.pushText(this.asepActor.x, 148, moment.label, '#ffd875', 11);
     this.audio.playQtePrompt();
     this.camera.pulseZoom(1.1, 0.55);
     this.endingDDuelSlowMoTimer = 0.32;
     if (moment.kind === 'mash') {
-      this.endingDDuelMashProgress = 0.4;
+      this.endingDDuelMashProgress = ENDING_D_MASH_START;
       this.endingDDuelMashTimer = moment.window;
       this.endingDDuelMashSparkTimer = 0;
+      this.endingDMashTapQueue = 0;
+      this.els.duel.clashHint.textContent = this.endingDMashHint();
       this.showEndingDClashMeter();
     } else {
       this.hideEndingDClashMeter();
     }
+  }
+
+  private isTouchUi(): boolean {
+    return (
+      document.documentElement.classList.contains('is-touch-device') ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ||
+      navigator.maxTouchPoints > 0
+    );
+  }
+
+  private endingDMashHint(): string {
+    return this.isTouchUi()
+      ? 'TAP LAYAR ATAU TOMBOL TEBAS SEKUATNYA!'
+      : 'TAP [J / SPASI] SEKUATNYA!';
   }
 
   private updateEndingDDuel(dt: number, input: Readonly<InputState>): void {
@@ -2000,10 +2034,10 @@ export class BattleController {
   }
 
   private updateEndingDClashMeter(): void {
-    const pct = Math.round(Math.max(0, Math.min(1, this.endingDDuelMashProgress)) * 100);
+    const pct = Math.floor(Math.max(0, Math.min(1, this.endingDDuelMashProgress)) * 100);
     this.els.duel.clashFill.style.width = `${pct}%`;
     this.els.duel.clashLabel.textContent = `DORONGAN ASEP ${pct}%`;
-    this.els.duel.clashFill.classList.toggle('is-winning', pct >= 80);
+    this.els.duel.clashFill.classList.toggle('is-winning', pct >= 100);
   }
 
   /** Beat 4 shove-lock: taps feed the meter while Raphael's weight bleeds it away. */
@@ -2072,24 +2106,32 @@ export class BattleController {
       return;
     }
 
-    if (input.attackPressed) {
-      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + 0.13);
+    // Every tap (button, key, or anywhere on screen) counts toward the shove.
+    const taps = (input.attackPressed ? 1 : 0) + this.endingDMashTapQueue;
+    this.endingDMashTapQueue = 0;
+    if (taps > 0) {
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + taps * ENDING_D_MASH_TAP_GAIN);
       this.audio.playBladeHit(true);
       this.camera.pulseZoom(1.05, 0.12);
       this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#fff2b2', 6);
     }
     if (input.attackHeld) {
-      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * 0.26);
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * ENDING_D_MASH_HOLD_GAIN);
     }
-    this.endingDDuelMashProgress = Math.max(0, this.endingDDuelMashProgress - dt * 0.1);
-    this.endingDDuelMashTimer = Math.max(0, this.endingDDuelMashTimer - dt);
-    this.updateEndingDClashMeter();
 
+    // Win the instant the meter is full — checked BEFORE the decay can nibble it back.
     if (this.endingDDuelMashProgress >= 1) {
+      this.endingDDuelMashProgress = 1;
+      this.updateEndingDClashMeter();
       this.vfx.speedlinesAlpha = 0.2;
       this.triggerEndingDCrownSplit(moment.successText);
       return;
     }
+
+    this.endingDDuelMashProgress = Math.max(0, this.endingDDuelMashProgress - dt * ENDING_D_MASH_DECAY);
+    this.endingDDuelMashTimer = Math.max(0, this.endingDDuelMashTimer - dt);
+    this.updateEndingDClashMeter();
+
     if (this.endingDDuelMashTimer <= 0) {
       this.staggerEndingDDuel();
     }
