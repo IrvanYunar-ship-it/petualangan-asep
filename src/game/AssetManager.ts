@@ -22,6 +22,7 @@ import bgTamanIstana from '../assets/backgrounds/bg_taman_istana.png';
 import bgKoridorIstana from '../assets/backgrounds/bg_koridor_istana.png';
 import bgBalairung from '../assets/backgrounds/bg_balairung.png';
 import bgTerasFajar from '../assets/backgrounds/bg_teras_fajar.png';
+import bgEndingAHill from '../assets/backgrounds/bg_ending_a_hill.png';
 
 import cgPrologBayangan from '../assets/cg/cg_prolog_bayangan.png';
 import cgTamanSenja from '../assets/cg/cg_taman_senja.png';
@@ -201,6 +202,7 @@ export class AssetManager implements SpriteRegistry {
   private readonly sprites = new Map<SpriteKey, HTMLImageElement>();
   private readonly battleSheets = new Map<BattleSheetId, HTMLImageElement>();
   private readonly backgrounds = new Map<LocationId, HTMLImageElement>();
+  private endingAHillBackground?: HTMLImageElement;
 
   public async preload(): Promise<void> {
     const tasks: Promise<void>[] = [];
@@ -235,6 +237,14 @@ export class AssetManager implements SpriteRegistry {
       );
     }
 
+    tasks.push(
+      loadImage(bgEndingAHill).then((img) => {
+        if (img) {
+          this.endingAHillBackground = img;
+        }
+      })
+    );
+
     for (const url of Object.values(CG_URLS)) {
       tasks.push(
         loadImage(url).then(() => {
@@ -259,6 +269,10 @@ export class AssetManager implements SpriteRegistry {
 
   public getLocationBackground(locationId: LocationId): HTMLImageElement | undefined {
     return this.backgrounds.get(locationId);
+  }
+
+  public getEndingAHillBackground(): HTMLImageElement | undefined {
+    return this.endingAHillBackground;
   }
 
   public getPortraitUrl(id: PortraitId): string {

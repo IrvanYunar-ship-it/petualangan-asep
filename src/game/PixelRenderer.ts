@@ -23,6 +23,7 @@ export interface SpriteRegistry {
   getCharacterSprite?(visual: CharacterVisualId, pose?: SpritePose): HTMLImageElement | undefined;
   getBattleSheet?(sheetId: BattleSheetId): HTMLImageElement | undefined;
   getLocationBackground?(locationId: LocationId): HTMLImageElement | undefined;
+  getEndingAHillBackground?(): HTMLImageElement | undefined;
 }
 
 export interface RenderContextData {
@@ -2011,6 +2012,189 @@ export class PixelRenderer {
       (hillMode === 'accept' && responseT < 0.5) ||
       (hillMode === 'descend' && responseT < 0.35);
 
+    // Prefer the painted golden-dusk backdrop; fall back to the procedural panorama
+    // when the bundled image has not finished loading.
+    const hillBg = this.spriteRegistry?.getEndingAHillBackground?.();
+    const useHillImage = Boolean(hillBg && hillBg.width > 0);
+    if (useHillImage) {
+      ctx.drawImage(hillBg as HTMLImageElement, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+      this.drawEndingAHillDuskOverlays(time, gazing);
+    } else {
+      this.drawEndingAHillProceduralBase(time, gazing);
+    }
+
+    // Asep on the misty path (3/4 back view matching cg_ending_a).
+    // 'walk' loops quietly up the dirt path; 'gaze' stops him so he stares at the distant
+    // palace while the wedding bell tolls before the final choice; the two choice responses
+    // ('accept' resumes walking away, 'descend' squares up toward the palace) ease out of gaze.
+    let asepSheet: BattleSheetId = 'asep_hill_walk';
+    let asepFrame = Math.floor(time * 4.5) % 6;
+    let asepX = 136;
+    let asepY = 194;
+    let asepFacing: 'left' | 'right' = 'right';
+    let asepAlpha = 1;
+
+    if (hillMode === 'gaze') {
+      asepSheet = 'asep_gaze_castle';
+      asepFrame = Math.floor(time * 3.2) % 4;
+      asepX = 150;
+      asepY = 190;
+    } else if (hillMode === 'accept') {
+      if (responseT < 0.5) {
+        asepSheet = 'asep_gaze_castle';
+        asepFrame = Math.floor(time * 3.2) % 4;
+        asepX = 150;
+        asepY = 190;
+      } else {
+        const p = Math.min(1, (responseT - 0.5) / 0.35);
+        asepSheet = 'asep_hill_walk';
+        asepFrame = Math.floor(time * 4.2) % 6;
+        asepX = Math.round(150 + (136 - 150) * p);
+        asepY = Math.round(190 + (194 - 190) * p);
+        asepAlpha = p;
+      }
+    } else if (hillMode === 'descend') {
+      if (responseT < 0.35) {
+        asepSheet = 'asep_gaze_castle';
+        asepFrame = Math.floor(time * 3.2) % 4;
+        asepX = 150;
+        asepY = 190;
+      } else {
+        const p = Math.min(1, (responseT - 0.35) / 0.35);
+        asepSheet = 'asep_hill_walk';
+        asepFrame = Math.floor(time * 5.6) % 6;
+        asepX = Math.round(150 + (136 - 150) * p);
+        asepY = Math.round(190 + (194 - 190) * p);
+        asepAlpha = p;
+      }
+    }
+
+    ctx.globalAlpha = asepAlpha;
+    this.drawSpriteFrame(
+      { sheet: asepSheet, frame: asepFrame, frameWidth: 64, frameHeight: 64 },
+      asepX,
+      asepY,
+      asepFacing
+    );
+    ctx.globalAlpha = 1;
+
+    // The painted backdrop already contains the foreground grass and the fallen scabbard,
+    // so the procedural versions are only drawn for the fallback panorama.
+    if (!useHillImage) {
+      // Empty scabbard (sarung golok) lying in the foreground grass on the bottom-right
+      ctx.fillStyle = '#232834';
+      ctx.fillRect(256, 238, 72, 6);
+      ctx.fillStyle = '#9a7b38';
+      ctx.fillRect(250, 238, 8, 5);
+      ctx.fillRect(322, 237, 8, 7);
+      ctx.fillStyle = '#5c422c';
+      ctx.fillRect(272, 236, 36, 3);
+
+      // Foreground tall grass blades swaying gently in mountain breeze
+      ctx.fillStyle = '#1e2b1a';
+      for (let i = 0; i < 36; i++) {
+        const gx = (i * 14 + 3) % VIEW_WIDTH;
+        const gh = 10 + ((i * 11) % 14);
+        const sway = Math.round(Math.sin(time * 1.9 + i * 0.7));
+        const topH = Math.ceil(gh * 0.55);
+        const baseH = gh - topH;
+        ctx.fillRect(gx, VIEW_HEIGHT - baseH, 2, baseH);
+        ctx.fillRect(gx + sway, VIEW_HEIGHT - gh, 2, topH);
+        ctx.fillRect(gx + 3, VIEW_HEIGHT - Math.floor(gh * 0.7), 2, Math.floor(gh * 0.7));
+      }
+    }
+
+    // Drifting golden-dusk dust motes & thin floating petals catching the last light
+    for (let i = 0; i < 24; i++) {
+      const mx = (i * 37 + Math.floor(time * (10 + (i % 3) * 3))) % VIEW_WIDTH;
+      const my = 70 + ((i * 23 + Math.floor(time * (4 + (i % 2) * 3) + Math.sin(time * 1.4 + i) * 7)) % 180);
+      const pulse = 0.26 + 0.3 * Math.sin(time * 2.1 + i * 0.8);
+      if (i % 5 === 0) {
+        ctx.fillStyle = `rgba(255, 228, 162, ${pulse.toFixed(2)})`;
+        ctx.fillRect(mx, my, 2, 1);
+      } else if (i % 3 === 0) {
+        ctx.fillStyle = `rgba(214, 170, 96, ${pulse.toFixed(2)})`;
+        ctx.fillRect(mx, my, 2, 2);
+      } else {
+        ctx.fillStyle = `rgba(255, 206, 148, ${(pulse + 0.08).toFixed(2)})`;
+        ctx.fillRect(mx + Math.round(Math.sin(time + i) * 2), my, i % 4 === 0 ? 2 : 1, 1);
+      }
+    }
+  }
+
+  /**
+   * Dynamic golden-dusk overlays layered over the painted bg_ending_a_hill.png backdrop:
+   * soft warm valley mist, a flickering citadel tower light and distant wedding-bell ripples.
+   */
+  private drawEndingAHillDuskOverlays(time: number, gazing: boolean): void {
+    const { ctx } = this;
+
+    // Warm golden-dusk atmospheric wash rising out of the valley
+    const dusk = ctx.createLinearGradient(0, VIEW_HEIGHT * 0.4, 0, VIEW_HEIGHT);
+    dusk.addColorStop(0, 'rgba(255, 198, 122, 0.06)');
+    dusk.addColorStop(0.55, 'rgba(255, 170, 92, 0.05)');
+    dusk.addColorStop(1, 'rgba(118, 68, 38, 0.11)');
+    ctx.fillStyle = dusk;
+    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+    // Soft drifting valley mist bands (gradient edges so there are no hard rectangles)
+    for (let i = 0; i < 4; i++) {
+      const bandY = 148 + i * 18;
+      const drift = Math.sin(time * (0.18 + i * 0.05) + i * 1.7) * 22;
+      const bandH = 26 + (i % 2) * 10;
+      const mist = ctx.createLinearGradient(0, bandY - bandH / 2, 0, bandY + bandH / 2);
+      mist.addColorStop(0, 'rgba(255, 224, 178, 0)');
+      mist.addColorStop(0.5, `rgba(255, 214, 160, ${(0.14 - i * 0.02).toFixed(3)})`);
+      mist.addColorStop(1, 'rgba(255, 224, 178, 0)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(-40 + drift, bandY - bandH / 2, VIEW_WIDTH + 80, bandH);
+    }
+
+    // Bright warm window in the painted citadel (tower no longer clipped by the top edge)
+    const towerX = 382;
+    const towerY = 88;
+
+    // Citadel glow bloom
+    const bloom = ctx.createRadialGradient(towerX, towerY, 2, towerX, towerY, 34);
+    bloom.addColorStop(0, 'rgba(255, 214, 138, 0.34)');
+    bloom.addColorStop(0.45, 'rgba(255, 190, 110, 0.14)');
+    bloom.addColorStop(1, 'rgba(255, 190, 110, 0)');
+    ctx.fillStyle = bloom;
+    ctx.beginPath();
+    ctx.arc(towerX, towerY, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flickering tower window light
+    const windowGlow = 0.82 + Math.sin(time * 2.6) * 0.12 + Math.sin(time * 7.1) * 0.05;
+    ctx.fillStyle = `rgba(255, 224, 150, ${Math.min(1, windowGlow).toFixed(2)})`;
+    ctx.fillRect(towerX - 2, towerY - 3, 4, 6);
+
+    // Distant wedding-bell ripples expanding from the tower
+    const bellCycle = (time * 0.42) % 1;
+    const bellRadius = 6 + bellCycle * 16;
+    ctx.strokeStyle = `rgba(255, 224, 152, ${(Math.max(0, 1 - bellCycle) * 0.3).toFixed(2)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(towerX, towerY, bellRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // When Asep stops to gaze, the bell tolls with a fuller, slower golden halo.
+    if (gazing) {
+      const gazeCycle = (time * 0.55) % 1;
+      const gazeRadius = 8 + gazeCycle * 26;
+      ctx.strokeStyle = `rgba(255, 236, 176, ${(0.34 * (1 - gazeCycle)).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(towerX, towerY, gazeRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+
+  /** Procedural golden-dusk panorama used as a fallback until bg_ending_a_hill.png loads. */
+  private drawEndingAHillProceduralBase(time: number, gazing: boolean): void {
+    const { ctx } = this;
+
     // Overcast misty mountain sky matching cg_ending_a
     const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
     sky.addColorStop(0, '#9aa8ae');
@@ -2166,100 +2350,6 @@ export class PixelRenderer {
     ctx.lineTo(122, 194);
     ctx.closePath();
     ctx.fill();
-
-    // Asep on the misty path (3/4 back view matching cg_ending_a).
-    // 'walk' loops quietly up the dirt path; 'gaze' stops him so he stares at the distant
-    // palace while the wedding bell tolls before the final choice; the two choice responses
-    // ('accept' resumes walking away, 'descend' squares up toward the palace) ease out of gaze.
-    let asepSheet: BattleSheetId = 'asep_hill_walk';
-    let asepFrame = Math.floor(time * 4.5) % 6;
-    let asepX = 136;
-    let asepY = 194;
-    let asepFacing: 'left' | 'right' = 'right';
-    let asepAlpha = 1;
-
-    if (hillMode === 'gaze') {
-      asepSheet = 'asep_gaze_castle';
-      asepFrame = Math.floor(time * 3.2) % 4;
-      asepX = 150;
-      asepY = 190;
-    } else if (hillMode === 'accept') {
-      if (responseT < 0.5) {
-        asepSheet = 'asep_gaze_castle';
-        asepFrame = Math.floor(time * 3.2) % 4;
-        asepX = 150;
-        asepY = 190;
-      } else {
-        const p = Math.min(1, (responseT - 0.5) / 0.35);
-        asepSheet = 'asep_hill_walk';
-        asepFrame = Math.floor(time * 4.2) % 6;
-        asepX = Math.round(150 + (136 - 150) * p);
-        asepY = Math.round(190 + (194 - 190) * p);
-        asepAlpha = p;
-      }
-    } else if (hillMode === 'descend') {
-      if (responseT < 0.35) {
-        asepSheet = 'asep_gaze_castle';
-        asepFrame = Math.floor(time * 3.2) % 4;
-        asepX = 150;
-        asepY = 190;
-      } else {
-        const p = Math.min(1, (responseT - 0.35) / 0.35);
-        asepSheet = 'asep_hill_walk';
-        asepFrame = Math.floor(time * 5.6) % 6;
-        asepX = Math.round(150 + (136 - 150) * p);
-        asepY = Math.round(190 + (194 - 190) * p);
-        asepAlpha = p;
-      }
-    }
-
-    ctx.globalAlpha = asepAlpha;
-    this.drawSpriteFrame(
-      { sheet: asepSheet, frame: asepFrame, frameWidth: 64, frameHeight: 64 },
-      asepX,
-      asepY,
-      asepFacing
-    );
-    ctx.globalAlpha = 1;
-
-    // Empty scabbard (sarung golok) lying in the foreground grass on the bottom-right
-    ctx.fillStyle = '#232834';
-    ctx.fillRect(256, 238, 72, 6);
-    ctx.fillStyle = '#9a7b38';
-    ctx.fillRect(250, 238, 8, 5);
-    ctx.fillRect(322, 237, 8, 7);
-    ctx.fillStyle = '#5c422c';
-    ctx.fillRect(272, 236, 36, 3);
-
-    // Foreground tall grass blades swaying gently in mountain breeze
-    ctx.fillStyle = '#1e2b1a';
-    for (let i = 0; i < 36; i++) {
-      const gx = (i * 14 + 3) % VIEW_WIDTH;
-      const gh = 10 + ((i * 11) % 14);
-      const sway = Math.round(Math.sin(time * 1.9 + i * 0.7));
-      const topH = Math.ceil(gh * 0.55);
-      const baseH = gh - topH;
-      ctx.fillRect(gx, VIEW_HEIGHT - baseH, 2, baseH);
-      ctx.fillRect(gx + sway, VIEW_HEIGHT - gh, 2, topH);
-      ctx.fillRect(gx + 3, VIEW_HEIGHT - Math.floor(gh * 0.7), 2, Math.floor(gh * 0.7));
-    }
-
-    // Drifting hillside leaves, distant ivory petals & evening dew motes
-    for (let i = 0; i < 22; i++) {
-      const mx = (i * 37 + Math.floor(time * (12 + (i % 3) * 3))) % VIEW_WIDTH;
-      const my = 74 + ((i * 23 + Math.floor(time * (4 + (i % 2) * 3) + Math.sin(time * 1.4 + i) * 7)) % 176);
-      const pulse = 0.28 + 0.3 * Math.sin(time * 2.1 + i * 0.8);
-      if (i % 5 === 0) {
-        ctx.fillStyle = `rgba(255, 240, 210, ${pulse.toFixed(2)})`;
-        ctx.fillRect(mx, my, 2, 1);
-      } else if (i % 3 === 0) {
-        ctx.fillStyle = `rgba(176, 168, 108, ${pulse.toFixed(2)})`;
-        ctx.fillRect(mx, my, 2, 2);
-      } else {
-        ctx.fillStyle = `rgba(235, 242, 244, ${(pulse + 0.08).toFixed(2)})`;
-        ctx.fillRect(mx, my, i % 4 === 0 ? 2 : 1, 1);
-      }
-    }
   }
 
   private drawEndingBTragedyScene(time: number): void {
