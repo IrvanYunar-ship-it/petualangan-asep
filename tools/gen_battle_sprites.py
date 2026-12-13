@@ -952,10 +952,10 @@ def build_asep_sheets():
         explore_idle_frames.append(add_ground_shadow(frame, 21, 39, 61))
     save_sheet("asep_explore_idle", explore_idle_frames)
 
-    # 1a1b. asep_scuba_dance (8 frames): Front-facing meme joget — nose pinch + waving free arm.
+    # 1a1b. asep_scuba_dance (16 frames): Smooth symmetrical left-right Cat Scuba / Juke Dance.
     save_sheet(
         "asep_scuba_dance",
-        [render_asep_scuba_dance_frame(i) for i in range(8)],
+        [render_asep_scuba_dance_frame(i) for i in range(16)],
     )
 
     # 1a2. asep_explore_walk (8 frames): True 8-frame contact/down/passing/up patrol walk cycle
@@ -1413,6 +1413,110 @@ def build_asep_sheets():
 
     # 10e. asep_p3_death (8 frames): Stagger clutching chest -> kneel -> reach toward Surni -> flat lifeless
     save_sheet("asep_p3_death", [render_asep_p3_death_frame(i) for i in range(8)])
+
+    # 10e-1. asep_p3_idle (8 frames): Aggressive hunched Amarah-Duka stance, golok gripped low & ready
+    p3_idle = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        bob = round(math.sin(phase) * 1.2 + 1.0)
+        sway = round(math.sin(phase - 0.6) * 1.2)
+        frame = render_asep_frame({
+            "crouch": 6 + bob,
+            "lean": 6 + sway,
+            "fl_x": 9, "bl_x": -9,
+            "fa_ang": 118 + math.sin(phase) * 3.0, "fa_len": 9,
+            "ba_ang": 78 - math.sin(phase) * 4.0, "ba_len": 8,
+            "sword_ang": 152 + math.sin(phase) * 4.0, "sword_len": 15,
+            "cloth_flow": -7 + sway,
+            "blink": i == 5,
+        })
+        p3_idle.append(add_ground_shadow(frame, 19, 41, 61))
+    save_sheet("asep_p3_idle", p3_idle)
+
+    # 10e-2. asep_p3_critical_idle (8 frames): 1 HP last stand, shoulders heaving & body teetering
+    p3_crit = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        heave = round(math.sin(phase) * 1.6 + 1.4)
+        oleng = round(math.sin(phase * 0.5 - 0.4) * 2.0)
+        frame = render_asep_frame({
+            "crouch": 8 + heave,
+            "lean": 4 + oleng,
+            "head_ox": oleng * 0.7,
+            "head_oy": 1 if heave > 2 else 0,
+            "fl_x": 8 + (1 if oleng > 0 else 0), "bl_x": -8,
+            "fa_ang": 132 - math.sin(phase) * 4.0, "fa_len": 9,
+            "ba_ang": 92 + math.sin(phase) * 3.0, "ba_len": 8,
+            "sword_ang": 158 + math.sin(phase) * 5.0, "sword_len": 15,
+            "cloth_flow": -2 + oleng,
+            "blink": i in (3, 7),
+        })
+        p3_crit.append(add_ground_shadow(frame, 19, 41, 61))
+    save_sheet("asep_p3_critical_idle", p3_crit)
+
+    # 10e-3. asep_p3_atk4 (8 frames): Heavy overhead finisher -> floor-crack impact crouch
+    p3_atk4 = [
+        {"ox": -3, "crouch": 7, "lean": -4, "fl_x": 5, "bl_x": -8, "fa_ang": -115, "fa_len": 10, "ba_ang": 84, "ba_len": 8, "sword_ang": -140, "cloth_flow": 2},
+        {"ox": -1, "oy": -4, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -8, "fa_ang": -102, "fa_len": 12, "ba_ang": 66, "ba_len": 8, "sword_ang": -125, "cloth_flow": 3},
+        {"ox": 2, "oy": -6, "crouch": 2, "lean": 1, "fl_x": 8, "bl_x": -8, "fa_ang": -84, "fa_len": 12, "ba_ang": 78, "ba_len": 8, "sword_ang": -104, "cloth_flow": -2},
+        {"ox": 8, "oy": 0, "crouch": 7, "lean": 9, "fl_x": 12, "bl_x": -11, "fa_ang": 32, "fa_len": 13, "ba_ang": 164, "ba_len": 9, "sword_ang": 38, "cloth_flow": -9,
+         "smears": [
+             (33, 35, 26, 25, -135, 55, 13, (255, 188, 92, 240), (255, 255, 255, 255)),
+             (34, 36, 21, 19, -118, 44, 6, (255, 92, 72, 190), (255, 236, 220, 235)),
+         ]},
+        {"ox": 9, "oy": 0, "crouch": 10, "lean": 10, "fl_x": 13, "bl_x": -12, "fk_bend": 3, "fa_ang": 52, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 62, "cloth_flow": -10,
+         "smears": [(35, 40, 24, 18, -55, 72, 7, (255, 196, 96, 175), (255, 255, 255, 220))],
+         "sparks": [(48, 61, 46, 8, 10, 150, 30, (255, 246, 220, 255), (255, 176, 84, 240))]},
+        {"ox": 9, "oy": 0, "crouch": 11, "lean": 9, "fl_x": 12, "bl_x": -12, "fk_bend": 3, "fa_ang": 58, "fa_len": 12, "ba_ang": 162, "ba_len": 9, "sword_ang": 70, "cloth_flow": -8,
+         "sparks": [(47, 61, 48, 6, 8, 140, 22, (255, 240, 208, 255), (240, 150, 70, 230))]},
+        {"ox": 7, "crouch": 8, "lean": 6, "fl_x": 10, "bl_x": -10, "fa_ang": 56, "fa_len": 12, "ba_ang": 150, "ba_len": 9, "sword_ang": 60, "cloth_flow": -6},
+        {"ox": 3, "crouch": 7, "lean": 5, "fl_x": 8, "bl_x": -9, "fa_ang": 112, "fa_len": 9, "ba_ang": 86, "ba_len": 8, "sword_ang": 142, "cloth_flow": -5},
+    ]
+    save_sheet("asep_p3_atk4", [add_ground_shadow(render_asep_frame(p), 19 + p.get("ox", 0), 41 + p.get("ox", 0), 61) for p in p3_atk4])
+
+    # 10e-4. asep_p3_followup (7 frames): Fast double cross-slash / spin follow-up
+    p3_followup = [
+        {"ox": -2, "crouch": 6, "lean": 1, "fl_x": 7, "bl_x": -8, "fa_ang": 128, "fa_len": 9, "ba_ang": 96, "ba_len": 8, "sword_ang": 156, "cloth_flow": -2},
+        {"ox": 7, "crouch": 5, "lean": 9, "fl_x": 12, "bl_x": -10, "fa_ang": 12, "fa_len": 12, "ba_ang": 164, "ba_len": 9, "sword_ang": 8, "cloth_flow": -8,
+         "smears": [(34, 36, 25, 15, -92, 58, 12, (255, 206, 110, 240), (255, 255, 255, 255)),
+                    (36, 37, 20, 11, -70, 48, 6, (255, 92, 96, 190), (255, 236, 224, 235))]},
+        {"ox": 9, "crouch": 5, "lean": 8, "fl_x": 12, "bl_x": -10, "fa_ang": 30, "fa_len": 12, "ba_ang": 158, "ba_len": 9, "sword_ang": 28, "cloth_flow": -6},
+        {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 10, "bl_x": -9, "fa_ang": -52, "fa_len": 12, "ba_ang": 146, "ba_len": 9, "sword_ang": -66, "cloth_flow": -5,
+         "smears": [(35, 34, 24, 22, 72, -100, 12, (255, 196, 96, 235), (255, 255, 255, 255)),
+                    (37, 35, 19, 17, 50, -86, 6, (255, 90, 100, 185), (255, 230, 220, 230))]},
+        {"ox": 6, "crouch": 2, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": -66, "fa_len": 12, "ba_ang": 150, "ba_len": 9, "sword_ang": -82, "cloth_flow": -4,
+         "smears": [(36, 33, 22, 18, 40, -96, 6, (255, 210, 120, 175), (255, 255, 255, 220))]},
+        {"ox": 5, "crouch": 3, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": -30, "fa_len": 11, "ba_ang": 142, "ba_len": 9, "sword_ang": -44, "cloth_flow": -4},
+        {"ox": 3, "crouch": 5, "lean": 5, "fl_x": 8, "bl_x": -9, "fa_ang": 112, "fa_len": 9, "ba_ang": 92, "ba_len": 8, "sword_ang": 144, "cloth_flow": -4},
+    ]
+    save_sheet("asep_p3_followup", [add_ground_shadow(render_asep_frame(p), 19 + p.get("ox", 0), 41 + p.get("ox", 0), 61) for p in p3_followup])
+
+    # 10e-5. asep_p3_ult_duka (10 frames): Uncontrolled grief-fuelled butcher's flurry -> finisher
+    p3_ult = [
+        {"ox": 0, "crouch": 8, "lean": 8, "fl_x": 10, "bl_x": -11, "fa_ang": 142, "fa_len": 10, "ba_ang": 156, "ba_len": 9, "sword_ang": 160, "cloth_flow": -10,
+         "speed_lines": [(3, 33, 16, (255, 196, 96, 210)), (5, 45, 14, (255, 96, 82, 190))]},
+        {"ox": 8, "crouch": 6, "lean": 10, "fl_x": 13, "bl_x": -11, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 9, "sword_ang": 2, "cloth_flow": -11,
+         "smears": [(35, 35, 27, 16, -100, 60, 13, (255, 202, 104, 245), (255, 255, 255, 255)),
+                    (37, 36, 22, 12, -80, 50, 6, (255, 88, 90, 200), (255, 234, 222, 240))]},
+        {"ox": 10, "crouch": 3, "lean": 8, "fl_x": 14, "bl_x": -10, "fa_ang": -58, "fa_len": 13, "ba_ang": 158, "ba_len": 9, "sword_ang": -74, "cloth_flow": -9,
+         "smears": [(36, 33, 25, 23, 76, -104, 13, (255, 188, 92, 240), (255, 255, 255, 255)),
+                    (38, 34, 20, 18, 54, -90, 6, (255, 86, 92, 190), (255, 230, 220, 235))]},
+        {"ox": 2, "oy": -4, "crouch": 3, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": -108, "fa_len": 12, "ba_ang": 70, "ba_len": 8, "sword_ang": -132, "cloth_flow": 2},
+        {"ox": 9, "crouch": 8, "lean": 10, "fl_x": 13, "bl_x": -12, "fa_ang": 40, "fa_len": 13, "ba_ang": 168, "ba_len": 9, "sword_ang": 48, "cloth_flow": -10,
+         "smears": [(34, 37, 26, 24, -128, 64, 13, (255, 200, 100, 240), (255, 255, 255, 255))],
+         "sparks": [(48, 61, 47, 7, 9, 145, 28, (255, 246, 220, 255), (255, 170, 80, 240))]},
+        {"ox": 6, "crouch": 2, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": -70, "fa_len": 13, "ba_ang": 154, "ba_len": 9, "sword_ang": -86, "cloth_flow": -6,
+         "smears": [(36, 32, 23, 20, 60, -100, 12, (255, 196, 96, 230), (255, 255, 255, 250))]},
+        {"ox": 8, "crouch": 5, "lean": 9, "fl_x": 13, "bl_x": -11, "fa_ang": 18, "fa_len": 13, "ba_ang": 164, "ba_len": 9, "sword_ang": 24, "cloth_flow": -10,
+         "smears": [(35, 36, 27, 17, -92, 62, 13, (255, 204, 108, 240), (255, 255, 255, 255))]},
+        {"ox": 1, "oy": -5, "crouch": 2, "lean": -4, "fl_x": 7, "bl_x": -9, "fa_ang": -100, "fa_len": 12, "ba_ang": 68, "ba_len": 8, "sword_ang": -126, "cloth_flow": 3},
+        {"ox": 10, "oy": 0, "crouch": 12, "lean": 11, "fl_x": 14, "bl_x": -13, "fk_bend": 3, "fa_ang": 54, "fa_len": 13, "ba_ang": 170, "ba_len": 9, "sword_ang": 64, "cloth_flow": -12,
+         "smears": [(34, 38, 28, 27, -138, 70, 15, (255, 196, 96, 250), (255, 255, 255, 255)),
+                    (36, 40, 22, 20, -60, 76, 7, (255, 82, 88, 205), (255, 236, 224, 245))],
+         "sparks": [(48, 61, 51, 10, 12, 130, 52, (255, 250, 236, 255), (255, 176, 84, 245))]},
+        {"ox": 3, "crouch": 9, "lean": 3, "head_ox": -2, "head_oy": 1, "fl_x": 8, "bl_x": -9, "fa_ang": 118, "fa_len": 10, "ba_ang": 98, "ba_len": 8, "sword_ang": 150, "cloth_flow": 4, "blink": True},
+    ]
+    save_sheet("asep_p3_ult_duka", [add_ground_shadow(render_asep_frame(p), 19 + p.get("ox", 0), 41 + p.get("ox", 0), 61) for p in p3_ult])
 
     # 10f. asep_skill_kilat (10 frames): Skill 1 — Kilat Golok (Low silat kuda-kuda -> ground-scrape sparks -> lightning dash-through -> white-gold cross-cut -> recovery)
     skill_kilat = [
@@ -2857,6 +2961,93 @@ def build_raphael_sheets():
 
     # 21g. raphael_p3_death (6 frames): Impaled chest recoil -> sword slips -> collapse flat lifeless
     save_sheet("raphael_p3_death", [render_raphael_p3_death_frame(i) for i in range(6)])
+
+    # 21g-1. raphael_p3_idle (8 frames): Berserk hunched stance, crimson eye, greatsword lowered
+    p3_idle = []
+    for i in range(8):
+        phase = (i / 8.0) * math.pi * 2
+        b = round(math.sin(phase) * 1.2 + 1.2)
+        wave = round(math.sin(phase) * 2.4)
+        frame = render_raphael_frame({
+            "crouch": 6 + b, "lean": 7,
+            "fl_x": 9, "bl_x": -9,
+            "fa_ang": 122 + math.sin(phase) * 3, "fa_len": 12,
+            "sword_ang": 150 + math.sin(phase) * 4,
+            "cape_billow": -17 + round(math.sin(phase - 0.5) * 2.5),
+            "cape_lift": 5 + b,
+            "cape_wave": wave,
+            "crimson_blade": True,
+        }, phase2=True)
+        p3_idle.append(add_ground_shadow(frame, 22, 49, 61))
+    save_sheet("raphael_p3_idle", p3_idle)
+
+    # 21g-2. raphael_p3_drag (8 frames): Drag-Slash — greatsword scraping marble -> upward brutal rip
+    p3_drag = [
+        {"ox": -2, "crouch": 7, "lean": 4, "fl_x": 8, "bl_x": -10, "fa_ang": 136, "fa_len": 11, "ba_ang": 96, "ba_len": 11, "sword_ang": 168, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True,
+         "sparks": [(50, 61, 41, 7, 9, 155, 25, (255, 240, 220, 255), (232, 92, 70, 240))]},
+        {"ox": 3, "crouch": 7, "lean": 8, "fl_x": 12, "bl_x": -11, "fa_ang": 152, "fa_len": 11, "ba_ang": 160, "ba_len": 11, "sword_ang": 174, "cape_billow": -16, "cape_lift": 8, "crimson_blade": True,
+         "speed_lines": [(3, 30, 20, (200, 20, 40, 230)), (5, 44, 18, (255, 220, 224, 210))],
+         "sparks": [(52, 61, 43, 8, 10, 150, 22, (255, 244, 230, 255), (234, 96, 72, 245))]},
+        {"ox": 5, "crouch": 6, "lean": 10, "fl_x": 14, "bl_x": -12, "fa_ang": 160, "fa_len": 11, "ba_ang": 168, "ba_len": 11, "sword_ang": 176, "cape_billow": -18, "cape_lift": 9, "crimson_blade": True,
+         "sparks": [(53, 61, 44, 7, 9, 150, 20, (255, 246, 236, 255), (234, 94, 72, 245))]},
+        {"ox": 2, "crouch": 9, "lean": 5, "fl_x": 10, "bl_x": -11, "fa_ang": 118, "fa_len": 12, "ba_ang": 84, "ba_len": 11, "sword_ang": 132, "cape_billow": -14, "cape_lift": 10, "crimson_blade": True, "two_hand": True},
+        {"ox": 9, "crouch": 2, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": -60, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": -78, "cape_billow": -22, "cape_lift": 12, "crimson_blade": True,
+         "smears": [(46, 34, 32, 26, 82, -102, 14, (216, 24, 46, 250), (255, 228, 232, 255))],
+         "sparks": [(48, 58, 46, 6, 9, 70, 120, (255, 240, 226, 255), (232, 90, 68, 240))]},
+        {"ox": 7, "crouch": 1, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": -92, "fa_len": 13, "ba_ang": 156, "ba_len": 12, "sword_ang": -110, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(46, 31, 30, 24, 60, -105, 9, (196, 18, 38, 190), (255, 220, 226, 230))]},
+        {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": -44, "fa_len": 12, "ba_ang": 144, "ba_len": 12, "sword_ang": -58, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True},
+        {"ox": 1, "crouch": 6, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 116, "fa_len": 12, "ba_ang": 96, "ba_len": 11, "sword_ang": 142, "cape_billow": -15, "cape_lift": 5, "crimson_blade": True},
+    ]
+    save_sheet("raphael_p3_drag", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_drag])
+
+    # 21g-3. raphael_p3_slam_chain (8 frames): Leap -> ground-shatter slam -> rebound -> second slam
+    p3_slam = [
+        {"ox": -3, "crouch": 10, "lean": 3, "fl_x": 9, "bl_x": -11, "fa_ang": 130, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": 150, "cape_billow": -12, "cape_lift": 4, "crimson_blade": True, "two_hand": True},
+        {"ox": -1, "oy": -7, "crouch": 3, "lean": -1, "fl_x": 8, "bl_x": -9, "fl_y": -1, "fa_ang": -122, "fa_len": 13, "ba_ang": 64, "ba_len": 11, "sword_ang": -146, "cape_billow": -18, "cape_lift": 13, "crimson_blade": True, "two_hand": True,
+         "smears": [(46, 26, 24, 18, -150, -30, 8, (195, 18, 40, 205), (255, 204, 212, 235))]},
+        {"ox": 3, "oy": -12, "crouch": 0, "lean": 2, "fl_x": 7, "bl_x": -9, "fl_y": -2, "fa_ang": -92, "fa_len": 13, "ba_ang": 76, "ba_len": 11, "sword_ang": -112, "cape_billow": -24, "cape_lift": 17, "crimson_blade": True, "two_hand": True},
+        {"ox": 10, "crouch": 13, "lean": 12, "fl_x": 15, "bl_x": -13, "fk_bend": 3, "fa_ang": 44, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 54, "cape_billow": -28, "cape_lift": 13, "crimson_blade": True, "two_hand": True,
+         "smears": [(46, 36, 37, 31, -145, 72, 16, (216, 22, 44, 252), (255, 220, 226, 255))],
+         "sparks": [(52, 61, 66, 9, 11, 130, 50, (255, 246, 236, 255), (234, 96, 74, 245))],
+         "debris": [(52, 59, 67, 9, 16, 13, (212, 202, 220, 245), (154, 144, 172, 230))]},
+        {"ox": 4, "crouch": 6, "lean": 4, "fl_x": 11, "bl_x": -10, "fa_ang": -70, "fa_len": 13, "ba_ang": 90, "ba_len": 11, "sword_ang": -92, "cape_billow": -18, "cape_lift": 9, "crimson_blade": True, "two_hand": True},
+        {"ox": 11, "crouch": 13, "lean": 11, "fl_x": 15, "bl_x": -13, "fk_bend": 3, "fa_ang": 50, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": 60, "cape_billow": -26, "cape_lift": 11, "crimson_blade": True, "two_hand": True,
+         "smears": [(47, 39, 35, 28, -138, 74, 15, (208, 20, 40, 250), (255, 224, 230, 255))],
+         "sparks": [(52, 61, 69, 8, 10, 135, 50, (255, 244, 232, 255), (232, 92, 70, 240))],
+         "debris": [(50, 59, 70, 8, 14, 11, (204, 194, 212, 240), (150, 140, 168, 225))]},
+        {"ox": 9, "crouch": 10, "lean": 9, "fl_x": 13, "bl_x": -12, "fa_ang": 56, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 66, "cape_billow": -23, "cape_lift": 9, "crimson_blade": True,
+         "debris": [(48, 60, 71, 5, 13, 8, (198, 188, 206, 230), (144, 134, 162, 215))]},
+        {"ox": 2, "crouch": 7, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 118, "fa_len": 12, "ba_ang": 96, "ba_len": 11, "sword_ang": 144, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True},
+    ]
+    save_sheet("raphael_p3_slam_chain", [
+        render_raphael_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
+        for p in p3_slam
+    ])
+
+    # 21g-4. raphael_p3_desperation (10 frames): Roar + double cross-slash escalation (<50% HP)
+    p3_desp = [
+        {"ox": -3, "crouch": 6, "lean": -6, "head_ox": -2, "head_oy": -2, "fl_x": 8, "bl_x": -10, "fa_ang": -66, "fa_len": 13, "ba_ang": 120, "ba_len": 12, "sword_ang": -88, "cape_billow": -10, "cape_lift": 8, "cape_wave": -2, "crimson_blade": True,
+         "speed_lines": [(4, 34, 12, (255, 80, 84, 200)), (2, 46, 10, (255, 210, 214, 180))]},
+        {"ox": -2, "crouch": 4, "lean": -8, "head_ox": -3, "head_oy": -3, "fl_x": 8, "bl_x": -10, "fa_ang": -84, "fa_len": 13, "ba_ang": 134, "ba_len": 12, "sword_ang": -104, "cape_billow": -6, "cape_lift": 10, "cape_wave": 2, "crimson_blade": True,
+         "speed_lines": [(3, 32, 14, (255, 70, 80, 220)), (2, 44, 12, (255, 224, 226, 200)), (6, 52, 10, (255, 70, 80, 180))]},
+        {"ox": 8, "crouch": 6, "lean": 10, "fl_x": 14, "bl_x": -11, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 2, "cape_billow": -22, "cape_lift": 11, "crimson_blade": True,
+         "smears": [(48, 36, 34, 18, -98, 58, 14, (218, 24, 46, 250), (255, 228, 232, 255))]},
+        {"ox": 10, "crouch": 5, "lean": 9, "fl_x": 14, "bl_x": -11, "fa_ang": 24, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 32, "cape_billow": -20, "cape_lift": 9, "crimson_blade": True,
+         "smears": [(49, 39, 30, 13, -38, 68, 7, (204, 20, 42, 165), (255, 224, 226, 205))]},
+        {"ox": 6, "crouch": 3, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": -52, "fa_len": 13, "ba_ang": 154, "ba_len": 12, "sword_ang": -68, "cape_billow": -18, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(47, 34, 32, 25, 78, -94, 13, (216, 24, 46, 250), (255, 226, 230, 255))]},
+        {"ox": 9, "crouch": 1, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": -70, "fa_len": 13, "ba_ang": 160, "ba_len": 12, "sword_ang": -86, "cape_billow": -20, "cape_lift": 9, "crimson_blade": True,
+         "smears": [(48, 33, 28, 21, 44, -100, 7, (196, 18, 38, 165), (255, 222, 226, 210))]},
+        {"ox": 2, "oy": -3, "crouch": 1, "lean": -4, "fl_x": 8, "bl_x": -9, "fa_ang": -110, "fa_len": 13, "ba_ang": 66, "ba_len": 11, "sword_ang": -134, "cape_billow": -12, "cape_lift": 12, "crimson_blade": True, "two_hand": True},
+        {"ox": 4, "oy": -6, "crouch": 0, "lean": 0, "fl_x": 8, "bl_x": -9, "fa_ang": -96, "fa_len": 13, "ba_ang": 76, "ba_len": 11, "sword_ang": -116, "cape_billow": -18, "cape_lift": 15, "crimson_blade": True, "two_hand": True},
+        {"ox": 11, "crouch": 13, "lean": 12, "fl_x": 15, "bl_x": -13, "fk_bend": 3, "fa_ang": 46, "fa_len": 14, "ba_ang": 172, "ba_len": 12, "sword_ang": 56, "cape_billow": -28, "cape_lift": 12, "crimson_blade": True, "two_hand": True,
+         "smears": [(47, 37, 37, 32, -148, 74, 16, (220, 24, 46, 252), (255, 218, 224, 255))],
+         "sparks": [(52, 61, 73, 10, 12, 130, 52, (255, 248, 238, 255), (236, 98, 76, 245))],
+         "debris": [(52, 59, 74, 10, 17, 14, (214, 204, 222, 245), (156, 146, 174, 230))]},
+        {"ox": 6, "crouch": 9, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 108, "fa_len": 12, "ba_ang": 110, "ba_len": 11, "sword_ang": 132, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True},
+    ]
+    save_sheet("raphael_p3_desperation", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_desp])
 
     # 21h. raphael_unarmed_rise (8 frames): Severely injured unmasked Raphael rising from floor WITHOUT sword
     save_sheet("raphael_unarmed_rise", [render_raphael_unarmed_rise_frame(i) for i in range(8)])
@@ -4431,10 +4622,16 @@ def build_surni_sheets():
         }))
     save_sheet("surni_idle_battle", idle_frames)
 
-    # 22b. surni_scuba_dance (8 frames): Front-facing meme joget — nose pinch + waving free arm.
+    # 22b. surni_scuba_dance (16 frames): Smooth symmetrical left-right Cat Scuba / Juke Dance.
     save_sheet(
         "surni_scuba_dance",
-        [render_surni_scuba_dance_frame(i) for i in range(8)],
+        [render_surni_scuba_dance_frame(i) for i in range(16)],
+    )
+
+    # 22c. cat_scuba_bubble (16 frames, 80x64): Merged cloud thought bubble with dancing grey-white kitten.
+    save_sheet(
+        "cat_scuba_bubble",
+        [render_cat_scuba_bubble_frame(i) for i in range(16)],
     )
 
     # 23. surni_run (8 frames): Graceful hurried run w/ billowing pastel shawl & trailing hair (ref_surni.png)
@@ -6039,13 +6236,13 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
 #   D (6): Rebound & pull-in across chest/chin.
 #   D->A (7): Snap back toward high-guard crouch for seamless loop.
 
-_SCUBA_DIPS = [3, 2, 0, 1, 3, 2, 0, 2]
-_SCUBA_SWAYS = [-1, 0, 1, 0, -2, -1, 1, 0]
-_SCUBA_TILTS = [1, 0, 0, -1, -1, 0, 1, 1]
-_SCUBA_HEAD_BOBS = [1, 0, 0, 0, 1, 1, 0, 1]
+_SCUBA_DIPS_HALF = [3, 2, 0, 1, 3, 2, 0, 2]
+_SCUBA_SWAYS_HALF = [-1, 0, 1, 0, -2, -1, 1, 0]
+_SCUBA_TILTS_HALF = [1, 0, 0, -1, -1, 0, 1, 1]
+_SCUBA_HEAD_BOBS_HALF = [1, 0, 0, 0, 1, 1, 0, 1]
 
 # Viewer-left arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx - 7, sh_y + 2)
-_SCUBA_ARM_L = [
+_SCUBA_ARM_L_HALF = [
     (-2, 3, 3, -6),     # 0: tucked high near cheek/eye (Pose A)
     (-3, 4, 4, -2),     # 1: lowering toward chest center
     (-3, 4, 5, 1),      # 2: cross-chest pump (Pose B)
@@ -6057,7 +6254,7 @@ _SCUBA_ARM_L = [
 ]
 
 # Viewer-right arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx + 7, sh_y + 2)
-_SCUBA_ARM_R = [
+_SCUBA_ARM_R_HALF = [
     (2, 4, -4, 3),      # 0: low across chest/belly (Pose A)
     (3, 4, -5, 1),      # 1: lifting slightly across torso
     (3, 3, -6, -1),     # 2: cross-chest pump (Pose B)
@@ -6068,8 +6265,18 @@ _SCUBA_ARM_R = [
     (2, 4, -4, 2),      # 7: lowering back toward Pose A
 ]
 
-_SCUBA_FOOT_L_LIFT = [0, 0, 1, 0, 0, 1, 0, 0]
-_SCUBA_FOOT_R_LIFT = [0, 1, 0, 0, 1, 0, 0, 1]
+_SCUBA_FOOT_L_LIFT_HALF = [0, 0, 1, 0, 0, 1, 0, 0]
+_SCUBA_FOOT_R_LIFT_HALF = [0, 1, 0, 0, 1, 0, 0, 1]
+
+# 16-frame smooth symmetrical left (0..7) + mirrored right (8..15) cycle
+_SCUBA_DIPS = _SCUBA_DIPS_HALF + _SCUBA_DIPS_HALF
+_SCUBA_SWAYS = _SCUBA_SWAYS_HALF + [-v for v in _SCUBA_SWAYS_HALF]
+_SCUBA_TILTS = _SCUBA_TILTS_HALF + [-v for v in _SCUBA_TILTS_HALF]
+_SCUBA_HEAD_BOBS = _SCUBA_HEAD_BOBS_HALF + _SCUBA_HEAD_BOBS_HALF
+_SCUBA_ARM_L = _SCUBA_ARM_L_HALF + [(-ex, ey, -wx, wy) for (ex, ey, wx, wy) in _SCUBA_ARM_R_HALF]
+_SCUBA_ARM_R = _SCUBA_ARM_R_HALF + [(-ex, ey, -wx, wy) for (ex, ey, wx, wy) in _SCUBA_ARM_L_HALF]
+_SCUBA_FOOT_L_LIFT = _SCUBA_FOOT_L_LIFT_HALF + _SCUBA_FOOT_R_LIFT_HALF
+_SCUBA_FOOT_R_LIFT = _SCUBA_FOOT_R_LIFT_HALF + _SCUBA_FOOT_L_LIFT_HALF
 
 
 def _draw_scuba_arm(
@@ -6184,7 +6391,7 @@ def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["glass_lens"])
     d.rectangle([hx + 2, head_cy - 1, hx + 3, head_cy], fill=P["glass_lens"])
     d.line([(hx - 1, head_cy - 1), (hx + 1, head_cy - 1)], fill=P["glass_frame"], width=1)
-    if frame_idx in (0, 4):
+    if frame_idx in (0, 4, 8, 12):
         d.point((hx - 3, head_cy - 1), fill=P["blade_hi"])
         d.point((hx + 2, head_cy - 1), fill=P["blade_hi"])
     d.point((hx, head_cy + 3), fill=P["skin_sh"])
@@ -6230,7 +6437,7 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
     sway = _SCUBA_SWAYS[frame_idx]
     tilt = _SCUBA_TILTS[frame_idx]
     bob = _SCUBA_HEAD_BOBS[frame_idx]
-    flow = _SCUBA_SWAYS[(frame_idx - 1) % 8]
+    flow = _SCUBA_SWAYS[(frame_idx - 1) % 16]
 
     cx = 32 + sway
     hip_y = 48 + dip
@@ -6333,7 +6540,7 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
 
     d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["outline"])
     d.rectangle([hx + 1, head_cy - 1, hx + 2, head_cy], fill=P["outline"])
-    if frame_idx in (0, 4):
+    if frame_idx in (0, 4, 8, 12):
         d.point((hx - 3, head_cy - 1), fill=P["kebaya_hi"])
         d.point((hx + 1, head_cy - 1), fill=P["kebaya_hi"])
     d.rectangle([hx - 4, head_cy + 1, hx - 3, head_cy + 2], fill=P["blush"])
@@ -6379,7 +6586,7 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
         P["skin"],
         P["skin_hi"],
     )
-    # Trailing ribbon of selendang on the swinging arm
+    # Trailing ribbon of selendang on whichever arm is jabbing outward
     if frame_idx in (3, 4, 5):
         d.polygon(
             [
@@ -6390,9 +6597,161 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
             ],
             fill=P["shawl"],
         )
+    elif frame_idx in (11, 12, 13):
+        wr_pos = (sh_r[0] + wrx, sh_r[1] + wry)
+        d.polygon(
+            [
+                (wr_pos[0] - 1, wr_pos[1] + 1),
+                (wr_pos[0] + 1, wr_pos[1] + 1),
+                (wr_pos[0] + 2 + flow, wr_pos[1] + 5),
+                (wr_pos[0] - 2 + flow, wr_pos[1] + 6),
+            ],
+            fill=P["shawl"],
+        )
 
     outlined = add_outline(body, P["outline"])
     return add_ground_shadow(outlined, cx - 11, cx + 11, 61)
+
+
+# ------------------------------------------------------------------ Cat Scuba Bubble (80x64, 16 frames)
+
+CAT_BUBBLE_PAL = {
+    "outline": (34, 32, 44, 255),
+    "cloud": (255, 253, 248, 255),
+    "cloud_sh": (220, 228, 240, 255),
+    "fur": (95, 102, 114, 255),
+    "fur_sh": (65, 70, 82, 255),
+    "fur_hi": (138, 146, 160, 255),
+    "white": (244, 241, 234, 255),
+    "white_sh": (215, 209, 199, 255),
+    "pink": (217, 164, 168, 255),
+    "note_gold": (232, 184, 75, 255),
+    "note_blue": (92, 104, 184, 255),
+}
+
+
+def _draw_pixel_note(d: ImageDraw.ImageDraw, x: int, y: int, color, double: bool = False) -> None:
+    d.rectangle([x, y + 3, x + 2, y + 4], fill=color)
+    d.line([(x + 2, y), (x + 2, y + 3)], fill=color, width=1)
+    if double:
+        d.rectangle([x + 4, y + 2, x + 6, y + 3], fill=color)
+        d.line([(x + 6, y - 1), (x + 6, y + 2)], fill=color, width=1)
+        d.line([(x + 2, y), (x + 6, y - 1)], fill=color, width=1)
+    else:
+        d.point((x + 3, y), fill=color)
+        d.point((x + 4, y + 1), fill=color)
+
+
+def render_cat_scuba_bubble_frame(frame_idx: int) -> Image.Image:
+    """80x64 merged cloud thought bubble with a tiny grey-and-white kitten dancing in sync."""
+    W, H = 80, 64
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    P = CAT_BUBBLE_PAL
+
+    # 1. Cloud body (drawn as puffs then outlined cleanly)
+    cloud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(cloud)
+    puffs = [
+        (13, 14, 34, 36),
+        (26, 7, 54, 34),
+        (46, 13, 67, 36),
+        (18, 22, 42, 42),
+        (38, 22, 62, 42),
+    ]
+    for box in puffs:
+        cd.ellipse(box, fill=P["cloud"])
+    # Soft bottom shadow inside cloud
+    cd.ellipse([18, 34, 62, 41], fill=P["cloud_sh"])
+    cd.rectangle([20, 18, 60, 36], fill=P["cloud"])
+    cloud = add_outline(cloud, P["outline"])
+    img.alpha_composite(cloud)
+
+    # 2. Two dotted thought-bubble trails pointing down toward Asep & Surni's heads
+    dots = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(dots)
+    for dx_mid, dx_sm in ((28, 26), (52, 54)):
+        dd.ellipse([dx_mid - 3, 45, dx_mid + 3, 51], fill=P["cloud"])
+        dd.ellipse([dx_sm - 2, 54, dx_sm + 2, 58], fill=P["cloud"])
+    dots = add_outline(dots, P["outline"])
+    img.alpha_composite(dots)
+
+    # 3. Tiny grey-and-white kitten dancing in sync 1:1 with _SCUBA_*
+    dip = round(_SCUBA_DIPS[frame_idx] * 0.65)
+    sway = _SCUBA_SWAYS[frame_idx]
+    tilt = _SCUBA_TILTS[frame_idx]
+    bob = _SCUBA_HEAD_BOBS[frame_idx]
+    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
+    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
+
+    cx = 40 + sway
+    hip_y = 32 + dip
+    sh_y = 25 + dip
+    head_cy = 18 + dip + bob
+    hx = cx + tilt
+
+    cat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    kd = ImageDraw.Draw(cat)
+
+    # Little bouncy hind legs
+    for side in (-1, 1):
+        stance = 4 if dip >= 1 else 3
+        anklex = cx + side * stance
+        ankley = 39 - (left_lift if side < 0 else right_lift)
+        draw_poly_limb(kd, (cx + side * 2, hip_y), (anklex, ankley), 2.4, P["white"])
+        kd.rectangle([anklex - 1, ankley - 1, anklex + 1, ankley + 1], fill=P["white"])
+
+    # Round chubby torso (grey back + white belly)
+    kd.ellipse([cx - 6, sh_y - 1, cx + 6, hip_y + 4], fill=P["fur"])
+    kd.ellipse([cx - 3, sh_y + 1, cx + 3, hip_y + 3], fill=P["white"])
+
+    # Head with cute ears that tilt slightly with the beat
+    kd.ellipse([hx - 6, head_cy - 5, hx + 6, head_cy + 5], fill=P["white"])
+    kd.chord([hx - 6, head_cy - 5, hx + 6, head_cy + 3], start=180, end=360, fill=P["fur"])
+    # Grey cheek patches for authentic grey-white kitten look
+    kd.rectangle([hx - 6, head_cy - 2, hx - 3, head_cy + 1], fill=P["fur"])
+    kd.rectangle([hx + 3, head_cy - 2, hx + 6, head_cy + 1], fill=P["fur"])
+    # White forehead blaze
+    kd.polygon([(hx - 1, head_cy - 3), (hx + 1, head_cy - 3), (hx + 2, head_cy + 1), (hx - 2, head_cy + 1)], fill=P["white"])
+
+    # Ears
+    kd.polygon([(hx - 6, head_cy - 2), (hx - 7, head_cy - 7), (hx - 2, head_cy - 4)], fill=P["fur"])
+    kd.point((hx - 5, head_cy - 5), fill=P["pink"])
+    kd.polygon([(hx + 6, head_cy - 2), (hx + 7, head_cy - 7), (hx + 2, head_cy - 4)], fill=P["fur"])
+    kd.point((hx + 5, head_cy - 5), fill=P["pink"])
+
+    # Eyes & tiny nose
+    kd.rectangle([hx - 3, head_cy, hx - 2, head_cy + 1], fill=P["outline"])
+    kd.rectangle([hx + 2, head_cy, hx + 3, head_cy + 1], fill=P["outline"])
+    kd.point((hx, head_cy + 2), fill=P["pink"])
+
+    # Paws synced to _SCUBA_ARM_L / _SCUBA_ARM_R scaled down ~0.6x
+    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
+    sh_r = (cx + 4, sh_y + 1)
+    el_r = (sh_r[0] + round(erx * 0.55), sh_r[1] + round(ery * 0.55))
+    wr_r = (sh_r[0] + round(wrx * 0.55), sh_r[1] + round(wry * 0.55))
+    draw_poly_limb(kd, sh_r, el_r, 2.2, P["fur_hi"])
+    draw_poly_limb(kd, el_r, wr_r, 2.0, P["white"])
+    kd.rectangle([wr_r[0] - 1, wr_r[1] - 1, wr_r[0] + 1, wr_r[1] + 1], fill=P["white"])
+
+    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
+    sh_l = (cx - 4, sh_y + 1)
+    el_l = (sh_l[0] + round(elx * 0.55), sh_l[1] + round(ely * 0.55))
+    wr_l = (sh_l[0] + round(wlx * 0.55), sh_l[1] + round(wly * 0.55))
+    draw_poly_limb(kd, sh_l, el_l, 2.2, P["fur_hi"])
+    draw_poly_limb(kd, el_l, wr_l, 2.0, P["white"])
+    kd.rectangle([wr_l[0] - 1, wr_l[1] - 1, wr_l[0] + 1, wr_l[1] + 1], fill=P["white"])
+
+    cat = add_outline(cat, P["outline"])
+    img.alpha_composite(cat)
+
+    # 4. Tiny floating pixel music notes
+    nd = ImageDraw.Draw(img)
+    note_dy = [0, -1, -2, -1, 0, -1, -2, -1][frame_idx % 8]
+    note_dy2 = [-2, -1, 0, -1, -2, -1, 0, -1][frame_idx % 8]
+    _draw_pixel_note(nd, 18, 17 + note_dy, P["note_gold"], double=(frame_idx % 16 < 8))
+    _draw_pixel_note(nd, 57, 16 + note_dy2, P["note_blue"], double=(frame_idx % 16 >= 8))
+
+    return img
 
 
 def build_npc_sheets():

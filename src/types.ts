@@ -134,6 +134,11 @@ export type BattleSheetId =
   | 'asep_pickup_parry'
   | 'asep_p3_clash'
   | 'asep_p3_death'
+  | 'asep_p3_idle'
+  | 'asep_p3_critical_idle'
+  | 'asep_p3_atk4'
+  | 'asep_p3_followup'
+  | 'asep_p3_ult_duka'
   | 'asep_skill_kilat'
   | 'asep_skill_wave'
   | 'asep_ult_surya'
@@ -154,6 +159,10 @@ export type BattleSheetId =
   | 'raphael_p3_leap'
   | 'raphael_p3_frenzy'
   | 'raphael_p3_death'
+  | 'raphael_p3_idle'
+  | 'raphael_p3_drag'
+  | 'raphael_p3_slam_chain'
+  | 'raphael_p3_desperation'
   | 'raphael_skill_crescent'
   | 'raphael_skill_eruption'
   | 'raphael_ult_eclipse'
@@ -198,6 +207,7 @@ export type BattleSheetId =
   | 'asep_surni_dawn_romance'
   | 'asep_scuba_dance'
   | 'surni_scuba_dance'
+  | 'cat_scuba_bubble'
   | 'mutual_impale_clash';
 
 export interface SpriteAnimFrame {
