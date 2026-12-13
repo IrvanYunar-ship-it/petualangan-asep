@@ -548,6 +548,7 @@ export class BattleController {
   private qteAnimClock = 0;
   private qteSlashFromX = 300;
   private qteSlashTargetX = 300;
+  private qteSlashLaunchDustDone = false;
   private endingDDuelCheckpoint = false;
   private endingDDuelIndex = 0;
   private endingDDuelTimer = 0;
@@ -564,6 +565,7 @@ export class BattleController {
   private endingDDuelMashSparkTimer = 0;
   private endingDMashTapQueue = 0;
   private endingDDuelFinisherDustDone = false;
+  private endingDDuelRushFxDone = false;
   private endingDShockFlashDone = false;
   private endingDBlackoutSpriteFaded = false;
   private endingDBetrayalImpacted = false;
@@ -840,12 +842,14 @@ export class BattleController {
     this.qteStaggerTimer = 0;
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
+    this.qteSlashLaunchDustDone = false;
     this.endingDDuelCheckpoint = false;
     this.endingDDuelMashProgress = ENDING_D_MASH_START;
     this.endingDDuelMashTimer = 0;
     this.endingDDuelMashSparkTimer = 0;
     this.endingDMashTapQueue = 0;
     this.endingDDuelFinisherDustDone = false;
+    this.endingDDuelRushFxDone = false;
     this.hideEndingDClashMeter();
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
@@ -1948,6 +1952,7 @@ export class BattleController {
     this.endingDDuelFromAsepX = this.asepActor.x;
     this.endingDDuelFromRaphaelX = this.raphaelActor.x;
     this.endingDDuelSwordDropped = false;
+    this.endingDDuelRushFxDone = false;
 
     if (moment.kind === 'parry') {
       this.audio.playParryDeflect();
@@ -1960,6 +1965,8 @@ export class BattleController {
     } else {
       this.audio.playSlash(3);
       this.audio.playBladeHit(true);
+      this.audio.playDashWhoosh();
+      this.spawnDust(this.asepActor.x - 4, 224, -1, 7, '#d4c9b8');
       this.spawnArcSlash(this.raphaelActor.x - 10, 190, 42, 28, -1.3, 0.9, '#ffd875', '#ffffff', 7, 1, 0.3);
       this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#ffd875', 28);
     }
@@ -2204,6 +2211,32 @@ export class BattleController {
         this.audio.playWeaponDrop();
         this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 36, -120, 10);
       }
+    } else if (moment.kind === 'attack') {
+      // Reckless rush: a real lunge that closes the gap to Raphael instead of shuffling in place.
+      const dashEase = this.easeOutCubic(Math.min(1, p / 0.6));
+      const rushTargetX = this.raphaelActor.x - 54;
+      this.asepActor.x = this.endingDDuelFromAsepX + (rushTargetX - this.endingDDuelFromAsepX) * dashEase;
+      this.asepActor.yOffset = -Math.sin(Math.min(1, p / 0.7) * Math.PI) * 10;
+      const rushSpan = Math.min(1, p / 0.55);
+      this.asepActor.anim = {
+        sheet: moment.asepSheet,
+        frame: asepStart + Math.min(asepSpan - 1, Math.floor(rushSpan * asepSpan)),
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      if (!this.endingDDuelRushFxDone) {
+        this.endingDDuelRushFxDone = true;
+        this.spawnDust(this.asepActor.x - 4, 224, -1, 7, '#d4c9b8');
+        this.camera.pulseZoom(1.08, 0.3);
+      }
+      this.vfx.speedlinesAlpha = Math.max(this.vfx.speedlinesAlpha, 0.32 * (1 - p * 0.6));
+      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
+      this.raphaelActor.anim = {
+        sheet: moment.raphaelSheet,
+        frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * raphSpan)),
+        frameWidth: 80,
+        frameHeight: 64
+      };
     } else {
       this.asepActor.x = this.endingDDuelFromAsepX + (430 - this.endingDDuelFromAsepX) * Math.sin(ease * Math.PI * 0.5);
       this.asepActor.anim = {
@@ -2222,6 +2255,7 @@ export class BattleController {
     }
 
     if (p >= 1) {
+      this.asepActor.yOffset = 0;
       this.raphaelActor.flash = 0;
       if (moment.finisher) {
         // Hang on the killing blow for a beat before the tableau settles.
@@ -7716,6 +7750,8 @@ export class BattleController {
     this.asepActor.facing = dir >= 0 ? 'right' : 'left';
     this.qteSlashFromX = this.asepActor.x;
     this.qteSlashTargetX = guard.x - dir * 22;
+    this.qteSlashLaunchDustDone = false;
+    this.asepActor.yOffset = 0;
 
     guard.alert = false;
     guard.glint = undefined;
@@ -7766,13 +7802,19 @@ export class BattleController {
     };
 
     const moveEase = this.easeOutCubic(Math.min(1, p / 0.45));
+    const moveDir = this.qteSlashTargetX >= this.qteSlashFromX ? 1 : -1;
     this.asepActor.x = this.qteSlashFromX + (this.qteSlashTargetX - this.qteSlashFromX) * moveEase;
+    this.asepActor.yOffset = -Math.sin(Math.min(1, p / 0.45) * Math.PI) * 8;
     this.asepActor.anim = {
       sheet: 'asep_wedding_rush',
       frame: Math.min(7, Math.floor(p * 8)),
       frameWidth: 64,
       frameHeight: 64
     };
+    if (!this.qteSlashLaunchDustDone) {
+      this.qteSlashLaunchDustDone = true;
+      this.spawnDust(this.asepActor.x, 224, -moveDir, 6, '#d4c9b8');
+    }
 
     if (guard) {
       guard.flash = Math.max(0, 0.65 * (1 - p * 2.2));
@@ -7785,6 +7827,7 @@ export class BattleController {
     }
 
     if (p >= 1) {
+      this.asepActor.yOffset = 0;
       if (guard) {
         guard.flash = 0;
         guard.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
@@ -8340,6 +8383,7 @@ export class BattleController {
     this.qteStaggerTimer = 0;
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
+    this.qteSlashLaunchDustDone = false;
     this.guestCower = 0;
     this.guestsShocked = false;
     this.endingDDuelIndex = 0;
@@ -8350,6 +8394,7 @@ export class BattleController {
     this.endingDDuelSlowMoTimer = 0;
     this.endingDDuelAnimClock = 0;
     this.endingDDuelSwordDropped = false;
+    this.endingDDuelRushFxDone = false;
     this.endingDShockFlashDone = false;
     this.endingDBlackoutSpriteFaded = false;
     this.endingDBetrayalImpacted = false;

@@ -1725,40 +1725,41 @@ def build_asep_sheets():
     # 10i2. asep_wedding_rush (8 frames): reckless leaping breach across the altar, golok
     # whipped from a deep coil into a flying diagonal sabetan and a hard landing.
     wedding_rush = [
-        # f0: deep coil, golok drawn far back, weight loading
-        {"wedding": True, "ox": -3, "crouch": 8, "lean": -2, "fl_x": 8, "bl_x": -11,
-         "fk_bend": 3, "bk_bend": 3, "fa_ang": 156, "fa_len": 9, "ba_ang": 64, "ba_len": 8,
-         "sword_ang": 172, "cloth_flow": 2,
-         "speed_lines": [(4, 34, 10, (180, 224, 255, 150))]},
-        # f1: explosive launch, front knee driving up
-        {"wedding": True, "ox": 0, "oy": -4, "crouch": 1, "lean": 7, "fl_x": 13, "bl_x": -12,
-         "fk_bend": 4, "bk_bend": 2, "fa_ang": 120, "fa_len": 10, "ba_ang": 78, "ba_len": 9,
-         "sword_ang": 150, "cloth_flow": -8,
-         "speed_lines": [(2, 30, 16, (186, 228, 255, 200))]},
-        # f2: airborne full-body lunge, blade cocked overhead
-        {"wedding": True, "ox": 3, "oy": -7, "crouch": 0, "lean": 10, "fl_x": 15, "bl_x": -13,
-         "fk_bend": 5, "bk_bend": 2, "fa_ang": -92, "fa_len": 11, "ba_ang": 92, "ba_len": 9,
-         "sword_ang": -104, "cloth_flow": -12,
-         "speed_lines": [(1, 28, 18, (186, 228, 255, 190)), (3, 40, 12, (206, 240, 255, 160))]},
-        # f3: descending diagonal sabetan through the altar
-        {"wedding": True, "ox": 8, "oy": -3, "crouch": 2, "lean": 9, "fl_x": 14, "bl_x": -10,
-         "fk_bend": 3, "bk_bend": 2, "fa_ang": 4, "fa_len": 12, "ba_ang": 158, "ba_len": 9,
-         "sword_ang": 14, "cloth_flow": -10,
-         "smears": [(38, 36, 26, 16, -105, 60, 11, (60, 200, 236, 238), (255, 255, 255, 255))]},
-        # f4: low follow-through carve
+        # f0: deep coil — hips loaded low and back, golok drawn far back at the hip,
+        # with a short wind streak hugging the torso's trailing edge (no floating lines).
+        {"wedding": True, "ox": -2, "crouch": 9, "lean": -4, "fl_x": 6, "bl_x": -12,
+         "fk_bend": 4, "bk_bend": 3, "fa_ang": 158, "fa_len": 9, "ba_ang": 40, "ba_len": 8,
+         "sword_ang": 174, "cloth_flow": 4,
+         "smears": [(30, 42, 12, 11, 152, 230, 5, (120, 196, 255, 120), (226, 244, 255, 165))]},
+        # f1: explosive launch — back leg fires, front knee drives up, torso spears forward,
+        # golok whipping up and back while a long streak trails along the rear leg/hip.
+        {"wedding": True, "ox": 2, "oy": -2, "crouch": 2, "lean": 9, "fl_x": 15, "bl_x": -15,
+         "fk_bend": 5, "bk_bend": 1, "fa_ang": 190, "fa_len": 10, "ba_ang": 150, "ba_len": 9,
+         "sword_ang": 218, "cloth_flow": -10,
+         "smears": [(33, 43, 15, 12, 150, 228, 5, (140, 208, 255, 135), (232, 248, 255, 175))]},
+        # f2: airborne full-body lunge apex, blade cocked diagonally overhead
+        {"wedding": True, "ox": 3, "oy": -8, "crouch": 0, "lean": 12, "fl_x": 16, "bl_x": -15,
+         "fk_bend": 5, "bk_bend": 2, "fa_ang": -70, "fa_len": 11, "ba_ang": 100, "ba_len": 9,
+         "sword_ang": -100, "cloth_flow": -13},
+        # f3: descending diagonal sabetan carving through the altar air
+        {"wedding": True, "ox": 7, "oy": -2, "crouch": 3, "lean": 10, "fl_x": 15, "bl_x": -11,
+         "fk_bend": 3, "bk_bend": 2, "fa_ang": 6, "fa_len": 11, "ba_ang": 158, "ba_len": 9,
+         "sword_ang": 20, "cloth_flow": -11,
+         "smears": [(38, 36, 26, 17, -112, 62, 11, (60, 200, 236, 238), (255, 255, 255, 255))]},
+        # f4: low follow-through carve — blade rips down across the marble
         {"wedding": True, "ox": 9, "crouch": 7, "lean": 8, "fl_x": 13, "bl_x": -10,
-         "fk_bend": 3, "bk_bend": 3, "fa_ang": 58, "fa_len": 11, "ba_ang": 150, "ba_len": 9,
-         "sword_ang": 68, "cloth_flow": -8,
-         "smears": [(40, 40, 22, 12, -30, 70, 6, (60, 200, 236, 170), (255, 255, 255, 210))]},
-        # f5: hard landing crouch, blade planted
-        {"wedding": True, "ox": 6, "crouch": 9, "lean": 5, "fl_x": 11, "bl_x": -11,
-         "fk_bend": 3, "bk_bend": 3, "fa_ang": 88, "fa_len": 10, "ba_ang": 130, "ba_len": 8,
-         "sword_ang": 96, "cloth_flow": -4,
-         "sparks": [(52, 61, 28, 6, 7, 150, 20, (255, 252, 224, 255), (255, 196, 80, 235))]},
-        # f6: rise, blade sweeping back to guard
+         "fk_bend": 3, "bk_bend": 3, "fa_ang": 55, "fa_len": 11, "ba_ang": 150, "ba_len": 9,
+         "sword_ang": 64, "cloth_flow": -8,
+         "smears": [(40, 41, 21, 11, -28, 74, 6, (60, 200, 236, 175), (255, 255, 255, 215))]},
+        # f5: hard landing crouch, blade planted into the marble, front-foot landing dust
+        {"wedding": True, "ox": 5, "crouch": 10, "lean": 4, "fl_x": 11, "bl_x": -12,
+         "fk_bend": 4, "bk_bend": 3, "fa_ang": 88, "fa_len": 10, "ba_ang": 130, "ba_len": 8,
+         "sword_ang": 98, "cloth_flow": -3,
+         "sparks": [(50, 61, 28, 7, 6, 150, 20, (255, 252, 224, 255), (255, 196, 80, 235))]},
+        # f6: rise, blade sweeping back toward guard
         {"wedding": True, "ox": 3, "crouch": 5, "lean": 3, "fl_x": 9, "bl_x": -8,
-         "fa_ang": 56, "fa_len": 10, "ba_ang": 128, "ba_len": 8, "sword_ang": 40, "cloth_flow": -3},
-        # f7: settle to guard
+         "fa_ang": 56, "fa_len": 10, "ba_ang": 128, "ba_len": 8, "sword_ang": 42, "cloth_flow": -3},
+        # f7: settle into guard
         {"wedding": True, "ox": 1, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7,
          "fa_ang": 30, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -18, "cloth_flow": -2},
     ]
