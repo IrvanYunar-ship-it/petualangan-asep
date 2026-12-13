@@ -403,6 +403,7 @@ export class AudioEngine {
   private stepIndex = 0;
   private seqTimer: number | null = null;
   private lastBlipTime = 0;
+  private scubaDanceTimer: number | null = null;
 
   private bgmElements = new Map<Exclude<BgmTrack, 'none'>, HTMLAudioElement>();
   private activeBgmEl: HTMLAudioElement | null = null;
@@ -1214,6 +1215,48 @@ export class AudioEngine {
               : 310;
     const jitter = (Math.random() - 0.5) * 28;
     this.playTone(baseFreq + jitter, 0.045, voice === 'raphael' ? 'triangle' : 'sine', 0.032);
+  }
+
+  /** Pop/sparkle chime + bouncy mini-beat loop for the Ending C "Cat Scuba Dance". */
+  public playScubaDanceLoop(): void {
+    if (this.scubaDanceTimer !== null) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      return;
+    }
+
+    this.playTone(783.99, 0.09, 'triangle', 0.05, 0);
+    this.playTone(1174.66, 0.1, 'sine', 0.042, 0.05);
+    this.playTone(1567.98, 0.14, 'sine', 0.034, 0.1);
+
+    const bassNotes = [130.81, 98.0];
+    const arpNotes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.0, 659.25];
+    this.scubaDanceTimer = window.setInterval(() => {
+      this.playFreqSweep(128, 52, 0.1, 'triangle', 0.075, 0);
+      this.playFreqSweep(128, 52, 0.1, 'triangle', 0.065, 0.375);
+      this.playTone(bassNotes[0], 0.1, 'triangle', 0.05, 0);
+      this.playTone(bassNotes[1], 0.1, 'triangle', 0.045, 0.375);
+      for (let step = 0; step < 8; step++) {
+        this.playTone(
+          arpNotes[step],
+          0.07,
+          'sine',
+          step % 2 === 0 ? 0.024 : 0.019,
+          step * 0.09375
+        );
+      }
+    }, 750);
+  }
+
+  public stopScubaDanceLoop(): void {
+    if (this.scubaDanceTimer === null) {
+      return;
+    }
+    window.clearInterval(this.scubaDanceTimer);
+    this.scubaDanceTimer = null;
+    this.playTone(659.25, 0.12, 'sine', 0.03, 0);
   }
 
   public playUiClick(): void {

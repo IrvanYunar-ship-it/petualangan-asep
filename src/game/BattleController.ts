@@ -58,6 +58,7 @@ import {
   getEndingCEmbraceLines,
   getEndingCExposeLines,
   getEndingCReliefLines,
+  getEndingCScubaCooldownLines,
   getEndingDDuelIntroLines,
   getEndingDFailLines,
   getEndingDHumiliationLines,
@@ -168,6 +169,7 @@ type BattlePhase =
   | 'ending_c_arrest'
   | 'ending_c_arrest_cg'
   | 'ending_c_relief'
+  | 'ending_c_scuba_dance'
   | 'ending_c_cg'
   | 'ending_c_dawn_romance'
   | 'ending_c_embrace_cg'
@@ -470,6 +472,9 @@ export class BattleController {
   private arrestRiseDustDone = false;
   private arrestShackled = false;
   private arrestCgStarted = false;
+  private scubaDanceStartTriggered = false;
+  private scubaDanceCooldownTriggered = false;
+  private scubaSparkAccum = 0;
   private dawnRomanceActor: CutsceneActor | null = null;
 
   private guestActors: CutsceneActor[] = [];
@@ -693,6 +698,7 @@ export class BattleController {
     }
     if (
       this.phase === 'ending_c_embrace_cg' ||
+      this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_cinematic_crawl'
     ) {
       return 'ending_c';
@@ -741,6 +747,10 @@ export class BattleController {
     this.arrestRiseDustDone = false;
     this.arrestShackled = false;
     this.arrestCgStarted = false;
+    this.scubaDanceStartTriggered = false;
+    this.scubaDanceCooldownTriggered = false;
+    this.scubaSparkAccum = 0;
+    this.audio.stopScubaDanceLoop();
     this.dawnRomanceActor = null;
     this.callbacks.onSetStageLocation?.(null);
     this.guestActors = [];
@@ -1372,6 +1382,11 @@ export class BattleController {
 
       case 'ending_c_relief': {
         this.updateEndingCRelief(cutsceneDt);
+        break;
+      }
+
+      case 'ending_c_scuba_dance': {
+        this.updateEndingCScubaDance(cutsceneDt);
         break;
       }
 
@@ -3452,6 +3467,12 @@ export class BattleController {
 
     if (this.phase === 'ending_c_relief' && this.asepActor && this.surniActor) {
       this.camera.focusPoint((this.arrestFromAsepX + this.arrestFromSurniX) * 0.5, 860, 1.03, dt);
+      return;
+    }
+
+    if (this.phase === 'ending_c_scuba_dance' && this.asepActor && this.surniActor) {
+      const zoom = 1.03 + Math.min(1, this.phaseTimer / 1.1) * 0.03;
+      this.camera.focusPoint((this.asepActor.x + this.surniActor.x) * 0.5, 860, zoom, dt);
       return;
     }
 
@@ -6021,21 +6042,21 @@ export class BattleController {
     this.surniActor.alpha = undefined;
     this.asepActor.alpha = undefined;
 
-    this.dialogue.start(getEndingCReliefLines(this.flags), () => this.beginEndingCDawn());
+    this.dialogue.start(getEndingCReliefLines(this.flags), () => this.beginEndingCScubaDance());
   }
 
   private updateEndingCRelief(dt: number): void {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
-    const escortP = this.easeInOutSine(Math.min(1, t / 3.0));
+    const escortP = this.easeInOutSine(Math.min(1, t / 6.0));
     const raphX = this.arrestFromRaphaelX + (120 - this.arrestFromRaphaelX) * escortP;
-    const fadeAlpha = t >= 2.3 ? Math.max(0, 1 - (t - 2.3) / 0.9) : 1;
+    const fadeAlpha = t >= 4.8 ? Math.max(0, 1 - (t - 4.8) / 1.4) : 1;
 
     this.raphaelActor.x = raphX;
     this.raphaelActor.alpha = fadeAlpha;
     this.raphaelActor.anim = {
       sheet: 'raphael_injured_walk',
-      frame: Math.floor(t * 5.2) % 6,
+      frame: Math.floor(t * 3.4) % 6,
       frameWidth: 80,
       frameHeight: 64
     };
@@ -6043,7 +6064,7 @@ export class BattleController {
     this.guardLeftActor.alpha = fadeAlpha;
     this.guardLeftActor.anim = {
       sheet: 'penjaga_walk',
-      frame: Math.floor(t * 7.2) % 8,
+      frame: Math.floor(t * 4.4) % 8,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -6051,7 +6072,7 @@ export class BattleController {
     this.guardRightActor.alpha = fadeAlpha;
     this.guardRightActor.anim = {
       sheet: 'pengawal_elit_walk',
-      frame: Math.floor(t * 7.2) % 8,
+      frame: Math.floor(t * 4.4) % 8,
       frameWidth: 80,
       frameHeight: 64
     };
@@ -6079,7 +6100,174 @@ export class BattleController {
     };
   }
 
+  private beginEndingCScubaDance(): void {
+    this.phase = 'ending_c_scuba_dance';
+    this.phaseTimer = 0;
+    this.scubaDanceStartTriggered = false;
+    this.scubaDanceCooldownTriggered = false;
+    this.scubaSparkAccum = 0;
+
+    if (this.raphaelActor) {
+      this.raphaelActor.hidden = true;
+    }
+    if (this.guardLeftActor) {
+      this.guardLeftActor.hidden = true;
+    }
+    if (this.guardRightActor) {
+      this.guardRightActor.hidden = true;
+    }
+
+    this.asepActor.hidden = false;
+    this.asepActor.alpha = undefined;
+    this.asepActor.x = this.arrestFromAsepX;
+    this.asepActor.facing = 'right';
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.asepActor.anim = { sheet: 'asep_unarmed_walk', frame: 0, frameWidth: 64, frameHeight: 64 };
+
+    this.surniActor.hidden = false;
+    this.surniActor.alpha = undefined;
+    this.surniActor.x = this.arrestFromSurniX;
+    this.surniActor.facing = 'left';
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+    this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
+  }
+
+  private updateEndingCScubaDance(dt: number): void {
+    this.phaseTimer += dt;
+    const t = this.phaseTimer;
+
+    if (this.raphaelActor) {
+      this.raphaelActor.hidden = true;
+    }
+    if (this.guardLeftActor) {
+      this.guardLeftActor.hidden = true;
+    }
+    if (this.guardRightActor) {
+      this.guardRightActor.hidden = true;
+    }
+
+    const surniX = this.arrestFromSurniX;
+    const asepTargetX = surniX - 28;
+    const centerX = (this.arrestFromAsepX + surniX) * 0.5;
+
+    this.surniActor.x = surniX;
+    this.asepActor.yOffset = 0;
+    this.asepActor.lean = 0;
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1;
+    this.surniActor.yOffset = 0;
+    this.surniActor.lean = 0;
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1;
+
+    if (t < 2.4) {
+      const p = this.easeInOutSine(Math.min(1, t / 2.4));
+      this.asepActor.x = this.arrestFromAsepX + (asepTargetX - this.arrestFromAsepX) * p;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_walk',
+        frame: Math.floor(t * 5.2) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      return;
+    }
+
+    if (t < 3.15) {
+      this.asepActor.x = asepTargetX;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_idle',
+        frame: Math.floor(this.elapsed * 4.2) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 8,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      return;
+    }
+
+    if (!this.scubaDanceStartTriggered) {
+      this.scubaDanceStartTriggered = true;
+      this.audio.playScubaDanceLoop();
+      this.audio.playBgm('ending_c', { fadeInMs: 600, volumeScale: 0.36 });
+      this.spawnSparks(this.asepActor.x + 10, 188, '#ffd875', 16);
+      this.spawnSparks(this.surniActor.x - 10, 188, '#f6c9d5', 16);
+    }
+
+    if (t < 9.65) {
+      this.asepActor.x = asepTargetX;
+      this.asepActor.facing = 'right';
+      this.surniActor.facing = 'right';
+      const danceFrame = Math.floor((t - 3.15) * 6.0) % 8;
+      this.asepActor.anim = {
+        sheet: 'asep_scuba_dance',
+        frame: danceFrame,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.surniActor.anim = {
+        sheet: 'surni_scuba_dance',
+        frame: danceFrame,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+
+      this.scubaSparkAccum += dt;
+      if (this.scubaSparkAccum >= 0.55) {
+        this.scubaSparkAccum = 0;
+        const px = centerX + (Math.random() - 0.5) * 70;
+        const py = 160 + Math.random() * 40;
+        this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffd875' : '#f6c9d5', 2);
+      }
+      return;
+    }
+
+    if (!this.scubaDanceCooldownTriggered) {
+      this.scubaDanceCooldownTriggered = true;
+      this.audio.stopScubaDanceLoop();
+      this.audio.playBgm('ending_c', { fadeInMs: 900, volumeScale: 0.2 });
+      this.spawnSparks(centerX, 176, '#ffe9a8', 10);
+      this.dialogue.start(getEndingCScubaCooldownLines(), () => this.beginEndingCDawn());
+    }
+
+    this.asepActor.x = asepTargetX;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = {
+      sheet: 'asep_unarmed_idle',
+      frame: Math.floor(this.elapsed * 4.2) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+  }
+
   private beginEndingCDawn(): void {
+    this.audio.stopScubaDanceLoop();
     this.transition.start(
       () => {
         this.callbacks.onSetStageLocation?.('teras_fajar');
@@ -7854,6 +8042,7 @@ export class BattleController {
       this.phase === 'ending_c_arrest' ||
       this.phase === 'ending_c_arrest_cg' ||
       this.phase === 'ending_c_relief' ||
+      this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_dawn_romance' ||
       this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_d_breach' ||

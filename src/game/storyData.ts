@@ -1089,6 +1089,36 @@ export function getEndingCReliefLines(flags: StoryFlags): DialogueLine[] {
   ];
 }
 
+/** Cooldown "Salah Tingkah & Ketawa Lega" tepat setelah joget Cat Scuba Dance di Balairung. */
+export function getEndingCScubaCooldownLines(): DialogueLine[] {
+  return [
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: '...Tunggu. Kita barusan ngapain sih di tengah Balairung?'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: 'Nggak tahu juga, Putri... rasanya kalau nggak gitu, tegang malam ini nggak bakal turun-turun.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Haha... dasar. Yuk keluar ke teras sebentar, langit timur kayaknya sudah mulai terang.'
+    }
+  ];
+}
+
 /** Dialog geraman kejatuhan terakhir Raphael di bawah belenggu (hening dramatis). */
 export function getEndingCArrestLines(): DialogueLine[] {
   return [

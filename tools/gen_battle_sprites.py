@@ -952,6 +952,12 @@ def build_asep_sheets():
         explore_idle_frames.append(add_ground_shadow(frame, 21, 39, 61))
     save_sheet("asep_explore_idle", explore_idle_frames)
 
+    # 1a1b. asep_scuba_dance (8 frames): Front-facing meme joget — nose pinch + waving free arm.
+    save_sheet(
+        "asep_scuba_dance",
+        [render_asep_scuba_dance_frame(i) for i in range(8)],
+    )
+
     # 1a2. asep_explore_walk (8 frames): True 8-frame contact/down/passing/up patrol walk cycle
     explore_strides = [(-6, 6), (-5, 5), (-1, 1), (4, -4), (6, -6), (5, -5), (1, -1), (-4, 4)]
     explore_bobs = [0, 1, -1, -1, 0, 1, -1, -1]
@@ -4425,6 +4431,12 @@ def build_surni_sheets():
         }))
     save_sheet("surni_idle_battle", idle_frames)
 
+    # 22b. surni_scuba_dance (8 frames): Front-facing meme joget — nose pinch + waving free arm.
+    save_sheet(
+        "surni_scuba_dance",
+        [render_surni_scuba_dance_frame(i) for i in range(8)],
+    )
+
     # 23. surni_run (8 frames): Graceful hurried run w/ billowing pastel shawl & trailing hair (ref_surni.png)
     run_strides = [(-6, 6), (-5, 5), (-1, 1), (4, -4), (6, -6), (5, -5), (1, -1), (-4, 4)]
     run_bobs = [0, 0, -1, -1, 0, 0, -1, -1]
@@ -6014,6 +6026,373 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
 
     outlined = add_outline(body, AP["outline"])
     return add_ground_shadow(outlined, 14, 98, 61)
+
+
+# ------------------------------------------------------------------ Cat Scuba Dance (64x64, 8 frames)
+# Authentic "Cat Scuba Dancing / Scuba Juke" loop:
+#   A (0): High-guard crouch — viewer-left paw tucked high near cheek, right paw across lower chest.
+#   A->B (1): Rise & paws converge across chest.
+#   B (2): Mid-bounce cross-chest pump — body springs up & centers.
+#   B->C (3): Viewer-left paw swings outward, right paw pulls low across belly.
+#   C (4): Outward side-jab & sway — lean left, head bob down, wide bouncy stance.
+#   C hold (5): Subtle hop/weight shift to opposite foot while paw holds/rebounds.
+#   D (6): Rebound & pull-in across chest/chin.
+#   D->A (7): Snap back toward high-guard crouch for seamless loop.
+
+_SCUBA_DIPS = [3, 2, 0, 1, 3, 2, 0, 2]
+_SCUBA_SWAYS = [-1, 0, 1, 0, -2, -1, 1, 0]
+_SCUBA_TILTS = [1, 0, 0, -1, -1, 0, 1, 1]
+_SCUBA_HEAD_BOBS = [1, 0, 0, 0, 1, 1, 0, 1]
+
+# Viewer-left arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx - 7, sh_y + 2)
+_SCUBA_ARM_L = [
+    (-2, 3, 3, -6),     # 0: tucked high near cheek/eye (Pose A)
+    (-3, 4, 4, -2),     # 1: lowering toward chest center
+    (-3, 4, 5, 1),      # 2: cross-chest pump (Pose B)
+    (-5, 3, -2, 2),     # 3: starting outward swing
+    (-7, 3, -9, 3),     # 4: outward side-jab (Pose C)
+    (-6, 4, -7, 4),     # 5: side-jab rebound / bounce
+    (-3, 4, 4, 0),      # 6: pull back across chest (Pose D)
+    (-2, 3, 3, -5),     # 7: snapping back to high-guard
+]
+
+# Viewer-right arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx + 7, sh_y + 2)
+_SCUBA_ARM_R = [
+    (2, 4, -4, 3),      # 0: low across chest/belly (Pose A)
+    (3, 4, -5, 1),      # 1: lifting slightly across torso
+    (3, 3, -6, -1),     # 2: cross-chest pump (Pose B)
+    (2, 4, -5, 2),      # 3: pulling down across chest
+    (1, 5, -6, 4),      # 4: tucked inward across lower chest/belly (Pose C)
+    (2, 4, -5, 3),      # 5: slight bounce across belly
+    (3, 3, -5, 0),      # 6: rebound pump across chest (Pose D)
+    (2, 4, -4, 2),      # 7: lowering back toward Pose A
+]
+
+_SCUBA_FOOT_L_LIFT = [0, 0, 1, 0, 0, 1, 0, 0]
+_SCUBA_FOOT_R_LIFT = [0, 1, 0, 0, 1, 0, 0, 1]
+
+
+def _draw_scuba_arm(
+    d: ImageDraw.ImageDraw,
+    shoulder: tuple,
+    elbow: tuple,
+    wrist: tuple,
+    sleeve_color,
+    skin_color,
+    hand_hi=None,
+) -> None:
+    draw_poly_limb(d, shoulder, elbow, 2.7, sleeve_color)
+    draw_poly_limb(d, elbow, wrist, 2.3, skin_color)
+    wx, wy = round(wrist[0]), round(wrist[1])
+    d.rectangle([wx - 2, wy - 1, wx + 1, wy + 2], fill=skin_color)
+    if hand_hi is not None:
+        d.point((wx - 1, wy - 1), fill=hand_hi)
+
+
+def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
+    """Front-facing Asep doing the bouncy 'Cat Scuba / Juke Dance' loop."""
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = ASEP_PAL
+
+    dip = _SCUBA_DIPS[frame_idx]
+    sway = _SCUBA_SWAYS[frame_idx]
+    tilt = _SCUBA_TILTS[frame_idx]
+    bob = _SCUBA_HEAD_BOBS[frame_idx]
+
+    cx = 32 + sway
+    hip_y = 49 + dip
+    sh_y = 36 + dip
+    head_cy = 27 + dip + bob
+    hx = cx + tilt
+
+    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
+    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
+
+    # Wide, springy stance with knee bounce and subtle alternating foot shift
+    for side in (-1, 1):
+        stance_spread = 6 if dip >= 2 else 5
+        hipx = cx + side * 4
+        kneex = cx + side * (stance_spread + 1 + (1 if dip >= 3 else 0))
+        knee_y = round(55 + dip * 0.45)
+        anklex = cx + side * (stance_spread + (1 if side > 0 and frame_idx in (4, 5) else 0))
+        ankle_y = 61 - (left_lift if side < 0 else right_lift)
+        draw_poly_limb(d, (hipx, hip_y), (kneex, knee_y), 3.2, P["pants"])
+        draw_poly_limb(d, (kneex, knee_y), (anklex, ankle_y - 1), 3.0, P["pants"])
+        d.rectangle([round(anklex - 2), ankle_y - 3, round(anklex + 2), ankle_y], fill=P["boots"])
+        d.rectangle([round(anklex - 2), ankle_y - 3, round(anklex + 2), ankle_y - 2], fill=P["boots_hi"])
+
+    d.polygon(
+        [(cx - 8, hip_y - 2), (cx + 8, hip_y - 2), (cx + 9, hip_y + 6), (cx - 9, hip_y + 6)],
+        fill=P["batik"],
+    )
+    d.line([(cx - 8, hip_y + 5), (cx + 8, hip_y + 5)], fill=P["batik_sh"], width=1)
+    d.line([(cx - 2, hip_y - 1), (cx + 1, hip_y + 5)], fill=P["batik_hi"], width=2)
+    for dx, dy in ((-4, 1), (0, 2), (4, 1), (-2, 4), (2, 4)):
+        d.point((cx + dx, hip_y + dy), fill=P["batik_dot"])
+    d.rectangle([cx - 8, hip_y - 2, cx + 8, hip_y], fill=P["sash"])
+    d.line([(cx - 7, hip_y - 2), (cx + 7, hip_y - 2)], fill=P["sash_hi"], width=1)
+    d.polygon(
+        [
+            (cx - 6, hip_y),
+            (cx - 4, hip_y),
+            (cx - 8 + sway, hip_y + 7),
+            (cx - 10 + sway, hip_y + 6),
+        ],
+        fill=P["sash"],
+    )
+
+    d.polygon(
+        [(cx - 8, sh_y), (cx + 8, sh_y), (cx + 6, hip_y - 1), (cx - 6, hip_y - 1)],
+        fill=P["tunic"],
+    )
+    d.line([(cx - 6, sh_y + 1), (cx - 5, hip_y - 2)], fill=P["tunic_sh"], width=2)
+    d.line([(cx + 4, sh_y + 1), (cx + 4, hip_y - 2)], fill=P["tunic_hi"], width=2)
+    d.line([(cx + 7, sh_y + 1), (cx + 6, hip_y - 2)], fill=P["tunic_rim"], width=1)
+    d.line([(cx - 6, sh_y + 2), (cx + 5, hip_y - 4)], fill=P["leather_sh"], width=2)
+    d.line([(cx - 5, sh_y + 2), (cx + 5, hip_y - 5)], fill=P["leather"], width=1)
+    d.rectangle([cx - 1, sh_y + 6, cx + 1, sh_y + 7], fill=P["buckle"])
+
+    d.rectangle([cx - 10, sh_y - 1, cx - 4, sh_y + 3], fill=P["leather"])
+    d.rectangle([cx - 10, sh_y + 2, cx - 4, sh_y + 3], fill=P["leather_sh"])
+    d.rectangle([cx + 4, sh_y - 1, cx + 10, sh_y + 3], fill=P["leather"])
+    d.rectangle([cx + 4, sh_y + 2, cx + 10, sh_y + 3], fill=P["leather_sh"])
+    d.point((cx - 7, sh_y), fill=P["buckle"])
+    d.point((cx + 7, sh_y), fill=P["buckle"])
+
+    d.rectangle([cx - 1, sh_y - 3, cx + 1, sh_y], fill=P["skin_sh"])
+
+    d.rectangle([hx - 4, head_cy - 4, hx + 4, head_cy + 4], fill=P["skin"])
+    if tilt <= 0:
+        d.rectangle([hx + 2, head_cy - 1, hx + 4, head_cy + 4], fill=P["skin_sh"])
+    else:
+        d.rectangle([hx - 4, head_cy - 1, hx - 2, head_cy + 4], fill=P["skin_sh"])
+
+    d.rectangle([hx - 5, head_cy - 9, hx + 5, head_cy - 3], fill=P["hair"])
+    d.rectangle([hx - 6, head_cy - 6, hx - 4, head_cy + 2], fill=P["hair"])
+    d.rectangle([hx + 4, head_cy - 6, hx + 6, head_cy + 1], fill=P["hair"])
+    d.rectangle([hx - 4, head_cy - 11, hx - 2, head_cy - 8], fill=P["hair"])
+    d.rectangle([hx, head_cy - 11, hx + 2, head_cy - 8], fill=P["hair"])
+    d.point((hx - 2, head_cy - 9), fill=P["hair_hi"])
+    d.point((hx + 2, head_cy - 9), fill=P["hair_hi"])
+    d.point((hx + 1, head_cy - 10), fill=P["hair_rim"])
+
+    # Asep's signature glasses
+    d.rectangle([hx - 4, head_cy - 2, hx - 1, head_cy + 1], fill=P["glass_frame"])
+    d.rectangle([hx + 1, head_cy - 2, hx + 4, head_cy + 1], fill=P["glass_frame"])
+    d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["glass_lens"])
+    d.rectangle([hx + 2, head_cy - 1, hx + 3, head_cy], fill=P["glass_lens"])
+    d.line([(hx - 1, head_cy - 1), (hx + 1, head_cy - 1)], fill=P["glass_frame"], width=1)
+    if frame_idx in (0, 4):
+        d.point((hx - 3, head_cy - 1), fill=P["blade_hi"])
+        d.point((hx + 2, head_cy - 1), fill=P["blade_hi"])
+    d.point((hx, head_cy + 3), fill=P["skin_sh"])
+
+    # Right arm (viewer-right, tucked/pumping lower across chest) drawn first
+    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
+    sh_r = (cx + 7, sh_y + 2)
+    _draw_scuba_arm(
+        d,
+        sh_r,
+        (sh_r[0] + erx, sh_r[1] + ery),
+        (sh_r[0] + wrx, sh_r[1] + wry),
+        P["tunic_hi"],
+        P["skin"],
+        P["skin_hi"],
+    )
+
+    # Left arm (viewer-left, high-guard -> cross-chest -> outward side-jab) drawn on top
+    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
+    sh_l = (cx - 7, sh_y + 2)
+    _draw_scuba_arm(
+        d,
+        sh_l,
+        (sh_l[0] + elx, sh_l[1] + ely),
+        (sh_l[0] + wlx, sh_l[1] + wly),
+        P["tunic_hi"],
+        P["skin"],
+        P["skin_hi"],
+    )
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, cx - 11, cx + 11, 61)
+
+
+def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
+    """Front-facing Surni doing the bouncy 'Cat Scuba / Juke Dance' loop."""
+    W, H = 64, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    P = SURNI_PAL
+
+    dip = _SCUBA_DIPS[frame_idx]
+    sway = _SCUBA_SWAYS[frame_idx]
+    tilt = _SCUBA_TILTS[frame_idx]
+    bob = _SCUBA_HEAD_BOBS[frame_idx]
+    flow = _SCUBA_SWAYS[(frame_idx - 1) % 8]
+
+    cx = 32 + sway
+    hip_y = 48 + dip
+    sh_y = 37 + dip
+    head_cy = 29 + dip + bob
+    hx = cx + tilt
+
+    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
+    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
+
+    d.polygon(
+        [
+            (hx - 3, head_cy - 4),
+            (hx - 1, head_cy + 1),
+            (hx - 7 + flow, head_cy + 8),
+            (hx - 11 + round(flow * 1.2), head_cy + 4),
+            (hx - 8 + round(flow * 0.8), head_cy - 1),
+        ],
+        fill=P["hair"],
+    )
+    d.line([(hx - 4, head_cy - 2), (hx - 8 + flow, head_cy + 4)], fill=P["hair_hi"], width=1)
+
+    d.polygon(
+        [
+            (cx - 6, sh_y + 1),
+            (cx - 2, sh_y + 3),
+            (cx - 8 + round(flow * 1.4), hip_y + 8),
+            (cx - 13 + round(flow * 1.8), hip_y + 4),
+            (cx - 9 + flow, hip_y - 1),
+        ],
+        fill=P["shawl"],
+    )
+    d.line(
+        [(cx - 6, sh_y + 2), (cx - 12 + round(flow * 1.6), hip_y + 4)],
+        fill=P["shawl_sh"],
+        width=1,
+    )
+
+    for side in (-1, 1):
+        stance_spread = 6 if dip >= 2 else 5
+        hipx = cx + side * 3
+        kneex = cx + side * (stance_spread + (1 if dip >= 3 else 0))
+        knee_y = round(55 + dip * 0.4)
+        anklex = cx + side * (stance_spread + (1 if side > 0 and frame_idx in (4, 5) else 0))
+        ankle_y = 61 - (left_lift if side < 0 else right_lift)
+        draw_poly_limb(d, (hipx, hip_y + 4), (kneex, knee_y), 2.8, P["skin_sh"])
+        draw_poly_limb(d, (kneex, knee_y), (anklex, ankle_y - 1), 2.6, P["skin"])
+        d.rectangle([round(anklex - 2), ankle_y - 2, round(anklex + 2), ankle_y], fill=P["gold_hi"])
+        d.point((round(anklex), ankle_y), fill=P["gold"])
+
+    skirt_flare = 2 if dip >= 2 else 0
+    hem_y = 58
+    d.polygon(
+        [
+            (cx - 7, hip_y - 2),
+            (cx + 7, hip_y - 2),
+            (cx + 9 + skirt_flare, hem_y),
+            (cx - 9 - skirt_flare + round(flow * 0.5), hem_y),
+        ],
+        fill=P["batik"],
+    )
+    d.line(
+        [(cx - 7, hip_y), (cx - 9 - skirt_flare + round(flow * 0.5), hem_y - 1)],
+        fill=P["batik_sh"],
+        width=2,
+    )
+    d.line([(cx, hip_y), (cx, hem_y - 1)], fill=P["batik_sh"], width=1)
+    d.line([(cx + 3, hip_y), (cx + 5, hem_y - 1)], fill=P["batik_hi"], width=1)
+    d.line(
+        [(cx - 9 - skirt_flare + round(flow * 0.5), hem_y - 1), (cx + 9 + skirt_flare, hem_y - 1)],
+        fill=P["gold"],
+        width=1,
+    )
+    d.line([(cx - 8, hem_y - 2), (cx + 8, hem_y - 2)], fill=P["gold_hi"], width=1)
+    for dx, dy in ((-4, 2), (-1, 3), (2, 2), (4, 4), (0, 5), (-3, 6), (2, 7), (-1, 9)):
+        d.point((cx + dx, hip_y + dy), fill=P["gold_hi"])
+
+    d.polygon(
+        [(cx - 7, sh_y), (cx + 7, sh_y), (cx + 6, hip_y - 1), (cx - 6, hip_y - 1)],
+        fill=P["kebaya"],
+    )
+    d.line([(cx - 6, sh_y + 1), (cx - 5, hip_y - 2)], fill=P["kebaya_sh"], width=1)
+    d.line([(cx + 5, sh_y + 1), (cx + 4, hip_y - 2)], fill=P["kebaya_hi"], width=1)
+    d.line([(cx, sh_y + 1), (cx, hip_y - 2)], fill=P["gold"], width=1)
+    d.line([(cx - 6, hip_y - 1), (cx + 6, hip_y - 1)], fill=P["gold"], width=1)
+    d.rectangle([cx - 2, sh_y + 3, cx + 2, sh_y + 5], fill=P["gold_hi"])
+    d.point((cx, sh_y + 4), fill=P["kebaya_hi"])
+
+    d.rectangle([cx - 7, sh_y, cx + 7, sh_y + 3], fill=P["shawl"])
+    d.line([(cx - 6, sh_y), (cx + 6, sh_y)], fill=P["shawl_hi"], width=1)
+    d.line([(cx - 7, sh_y + 2), (cx + 6, sh_y + 4)], fill=P["shawl_sh"], width=1)
+
+    d.rectangle([cx - 1, sh_y - 2, cx + 1, sh_y], fill=P["skin_sh"])
+    d.rectangle([hx - 4, head_cy - 4, hx + 4, head_cy + 4], fill=P["skin"])
+    if tilt <= 0:
+        d.rectangle([hx + 2, head_cy - 1, hx + 4, head_cy + 3], fill=P["skin_sh"])
+    else:
+        d.rectangle([hx - 4, head_cy - 1, hx - 2, head_cy + 3], fill=P["skin_sh"])
+    d.point((hx + 2, head_cy - 2), fill=P["skin_hi"])
+
+    d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["outline"])
+    d.rectangle([hx + 1, head_cy - 1, hx + 2, head_cy], fill=P["outline"])
+    if frame_idx in (0, 4):
+        d.point((hx - 3, head_cy - 1), fill=P["kebaya_hi"])
+        d.point((hx + 1, head_cy - 1), fill=P["kebaya_hi"])
+    d.rectangle([hx - 4, head_cy + 1, hx - 3, head_cy + 2], fill=P["blush"])
+    d.rectangle([hx + 3, head_cy + 1, hx + 4, head_cy + 2], fill=P["blush"])
+    d.point((hx, head_cy + 3), fill=P["outline"])
+
+    d.rectangle([hx - 5, head_cy - 9, hx + 5, head_cy - 3], fill=P["hair"])
+    d.rectangle([hx - 6, head_cy - 6, hx - 4, head_cy + 2], fill=P["hair"])
+    d.rectangle([hx + 4, head_cy - 6, hx + 6, head_cy + 1], fill=P["hair"])
+    d.line([(hx - 3, head_cy - 8), (hx + 3, head_cy - 8)], fill=P["hair_hi"], width=1)
+    d.rectangle([hx - 3, head_cy - 4, hx - 2, head_cy + 3], fill=P["hair"])
+    d.rectangle([hx + 2, head_cy - 4, hx + 3, head_cy + 3], fill=P["hair"])
+    d.point((hx - 3, head_cy - 2), fill=P["hair_hi"])
+
+    d.rectangle([hx - 6, head_cy - 10, hx - 3, head_cy - 7], fill=P["gold"])
+    d.point((hx - 5, head_cy - 10), fill=P["gold_hi"])
+    d.point((hx - 4, head_cy - 9), fill=P["gold_hi"])
+    d.point((hx - 6, head_cy - 6), fill=P["gold_hi"])
+
+    # Right arm (viewer-right, tucked/pumping lower across chest) drawn first
+    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
+    sh_r = (cx + 7, sh_y + 2)
+    _draw_scuba_arm(
+        d,
+        sh_r,
+        (sh_r[0] + erx, sh_r[1] + ery),
+        (sh_r[0] + wrx, sh_r[1] + wry),
+        P["kebaya_hi"],
+        P["skin"],
+        P["skin_hi"],
+    )
+
+    # Left arm (viewer-left, high-guard -> cross-chest -> outward side-jab) drawn on top
+    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
+    sh_l = (cx - 7, sh_y + 2)
+    wl_pos = (sh_l[0] + wlx, sh_l[1] + wly)
+    _draw_scuba_arm(
+        d,
+        sh_l,
+        (sh_l[0] + elx, sh_l[1] + ely),
+        wl_pos,
+        P["kebaya_hi"],
+        P["skin"],
+        P["skin_hi"],
+    )
+    # Trailing ribbon of selendang on the swinging arm
+    if frame_idx in (3, 4, 5):
+        d.polygon(
+            [
+                (wl_pos[0] - 1, wl_pos[1] + 1),
+                (wl_pos[0] + 1, wl_pos[1] + 1),
+                (wl_pos[0] + 2 + flow, wl_pos[1] + 6),
+                (wl_pos[0] - 2 + flow, wl_pos[1] + 5),
+            ],
+            fill=P["shawl"],
+        )
+
+    outlined = add_outline(body, P["outline"])
+    return add_ground_shadow(outlined, cx - 11, cx + 11, 61)
 
 
 def build_npc_sheets():

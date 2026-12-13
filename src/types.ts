@@ -196,6 +196,8 @@ export type BattleSheetId =
   | 'asep_surni_reunion'
   | 'raphael_arrest_struggle'
   | 'asep_surni_dawn_romance'
+  | 'asep_scuba_dance'
+  | 'surni_scuba_dance'
   | 'mutual_impale_clash';
 
 export interface SpriteAnimFrame {
