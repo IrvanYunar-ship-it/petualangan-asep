@@ -349,7 +349,7 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     kind: 'mash',
     label: 'ADU DORONG!',
     keyHint: '[J / SPASI / TAP TEBAS KERAS!]',
-    window: 2.0,
+    window: 3.0,
     raphaelSheet: 'raphael_wedding_crown_clash',
     asepSheet: 'asep_wedding_clash',
     crownSplit: true,
@@ -360,7 +360,7 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     kind: 'parry',
     label: 'TANGKIS!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
-    window: 1.45,
+    window: 1.7,
     raphaelSheet: 'raphael_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 0,
@@ -373,7 +373,7 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     kind: 'parry',
     label: 'TANGKIS LAGI!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
-    window: 1.1,
+    window: 1.5,
     raphaelSheet: 'raphael_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 2,
@@ -387,7 +387,7 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     kind: 'attack',
     label: 'BALAS!',
     keyHint: '[J / SPASI / TAP TEBAS]',
-    window: 1.3,
+    window: 1.6,
     raphaelSheet: 'raphael_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 4,
@@ -2073,15 +2073,15 @@ export class BattleController {
     }
 
     if (input.attackPressed) {
-      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + 0.1);
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + 0.13);
       this.audio.playBladeHit(true);
       this.camera.pulseZoom(1.05, 0.12);
       this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#fff2b2', 6);
     }
     if (input.attackHeld) {
-      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * 0.14);
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * 0.26);
     }
-    this.endingDDuelMashProgress = Math.max(0, this.endingDDuelMashProgress - dt * 0.12);
+    this.endingDDuelMashProgress = Math.max(0, this.endingDDuelMashProgress - dt * 0.1);
     this.endingDDuelMashTimer = Math.max(0, this.endingDDuelMashTimer - dt);
     this.updateEndingDClashMeter();
 
