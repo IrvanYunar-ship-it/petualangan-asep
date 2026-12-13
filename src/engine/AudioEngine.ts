@@ -12,6 +12,7 @@ import bgmEndingA from '../assets/audio/bgm/ending_a.mp3';
 import bgmEndingB from '../assets/audio/bgm/ending_b.mp3';
 import bgmEndingBRequiem from '../assets/audio/bgm/ending_b_requiem.mp3';
 import bgmEndingC from '../assets/audio/bgm/ending_c.mp3';
+import bgmScuba from '../assets/audio/bgm/scuba.mp3';
 
 import sfxPaperUnroll from '../assets/audio/sfx/sfx_paper_unroll.mp3';
 import sfxArmorMarch from '../assets/audio/sfx/sfx_armor_march.mp3';
@@ -404,6 +405,9 @@ export class AudioEngine {
   private seqTimer: number | null = null;
   private lastBlipTime = 0;
   private scubaDanceTimer: number | null = null;
+  private scubaDanceEl: HTMLAudioElement | null = null;
+  private scubaDanceEnded = false;
+  private scubaDanceActive = false;
 
   private bgmElements = new Map<Exclude<BgmTrack, 'none'>, HTMLAudioElement>();
   private activeBgmEl: HTMLAudioElement | null = null;
@@ -489,6 +493,9 @@ export class AudioEngine {
     if (this.activeAmbientEl) {
       this.activeAmbientEl.volume = this.muted ? 0 : this.activeAmbientTargetVol;
     }
+    if (this.scubaDanceEl) {
+      this.scubaDanceEl.volume = this.muted ? 0 : Math.min(1, 0.44 * this.bgmVolumeScale);
+    }
   }
 
   public setBgmLoop(loop: boolean): void {
@@ -534,6 +541,9 @@ export class AudioEngine {
     }
     if (this.activeAmbientEl && !this.activeAmbientEl.paused) {
       this.activeAmbientEl.pause();
+    }
+    if (this.scubaDanceEl && !this.scubaDanceEl.paused) {
+      this.scubaDanceEl.pause();
     }
     for (const el of this.fadingOut.keys()) {
       if (!el.paused) {
@@ -649,6 +659,10 @@ export class AudioEngine {
     }
     for (const el of this.fadingOut.keys()) {
       el.muted = this.muted;
+    }
+    if (this.scubaDanceEl) {
+      this.scubaDanceEl.muted = this.muted;
+      this.scubaDanceEl.volume = this.muted ? 0 : Math.min(1, 0.44 * this.bgmVolumeScale);
     }
 
     return this.muted;
@@ -1217,46 +1231,125 @@ export class AudioEngine {
     this.playTone(baseFreq + jitter, 0.045, voice === 'raphael' ? 'triangle' : 'sine', 0.032);
   }
 
-  /** Pop/sparkle chime + bouncy mini-beat loop for the Ending C "Cat Scuba Dance". */
+  /** Dramatic bass-drop + sparkle chime right as scuba.mp3 hits. */
+  public playScubaDrop(): void {
+    this.playFreqSweep(150, 38, 0.32, 'triangle', 0.16, 0);
+    this.playTone(783.99, 0.08, 'triangle', 0.05, 0.02);
+    this.playTone(1174.66, 0.09, 'sine', 0.045, 0.07);
+    this.playTone(1567.98, 0.13, 'sine', 0.038, 0.12);
+  }
+
+  /** Classic comedic vinyl record-scratch stop when the dance cuts to cooldown. */
+  public playRecordScratch(): void {
+    this.playBandpassNoiseSweep(3400, 520, 0.24, 0.16);
+    this.playFreqSweep(1180, 210, 0.22, 'sawtooth', 0.065, 0);
+    this.playFreqSweep(420, 140, 0.14, 'triangle', 0.06, 0.08);
+  }
+
+  /** Plays scuba.mp3 (single full play, synced to ~130 BPM) with synth fallback. */
   public playScubaDanceLoop(): void {
+    this.stopScubaDanceLoop(false);
+    this.scubaDanceActive = true;
+    this.scubaDanceEnded = false;
+
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {
+        // Ignore resume errors on restricted browsers.
+      });
+    }
+
+    this.playScubaDrop();
+
+    try {
+      const el = this.scubaDanceEl ?? new Audio(bgmScuba);
+      this.scubaDanceEl = el;
+      el.loop = false;
+      el.currentTime = 0;
+      el.muted = this.muted;
+      el.volume = this.muted ? 0 : Math.min(1, 0.44 * this.bgmVolumeScale);
+      el.onended = () => {
+        this.scubaDanceEnded = true;
+        this.scubaDanceActive = false;
+      };
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          if (this.scubaDanceActive) {
+            this.startScubaSynthFallback();
+          }
+        });
+      }
+    } catch {
+      this.startScubaSynthFallback();
+    }
+  }
+
+  private startScubaSynthFallback(): void {
     if (this.scubaDanceTimer !== null) {
       return;
     }
-    const ctx = this.ensureContext();
-    if (!ctx) {
-      return;
-    }
-
-    this.playTone(783.99, 0.09, 'triangle', 0.05, 0);
-    this.playTone(1174.66, 0.1, 'sine', 0.042, 0.05);
-    this.playTone(1567.98, 0.14, 'sine', 0.034, 0.1);
-
     const bassNotes = [130.81, 98.0];
     const arpNotes = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880.0, 659.25];
     this.scubaDanceTimer = window.setInterval(() => {
       this.playFreqSweep(128, 52, 0.1, 'triangle', 0.075, 0);
-      this.playFreqSweep(128, 52, 0.1, 'triangle', 0.065, 0.375);
+      this.playFreqSweep(128, 52, 0.1, 'triangle', 0.065, 0.4615);
       this.playTone(bassNotes[0], 0.1, 'triangle', 0.05, 0);
-      this.playTone(bassNotes[1], 0.1, 'triangle', 0.045, 0.375);
+      this.playTone(bassNotes[1], 0.1, 'triangle', 0.045, 0.4615);
       for (let step = 0; step < 8; step++) {
         this.playTone(
           arpNotes[step],
           0.07,
           'sine',
           step % 2 === 0 ? 0.024 : 0.019,
-          step * 0.09375
+          step * 0.11538
         );
       }
-    }, 750);
+    }, 923);
   }
 
-  public stopScubaDanceLoop(): void {
-    if (this.scubaDanceTimer === null) {
-      return;
+  public getScubaDanceProgress(): {
+    currentTime: number;
+    duration: number;
+    ended: boolean;
+    isPlaying: boolean;
+  } {
+    const el = this.scubaDanceEl;
+    if (!el) {
+      return { currentTime: 0, duration: 0, ended: this.scubaDanceEnded, isPlaying: false };
     }
-    window.clearInterval(this.scubaDanceTimer);
-    this.scubaDanceTimer = null;
-    this.playTone(659.25, 0.12, 'sine', 0.03, 0);
+    const duration = Number.isFinite(el.duration) ? el.duration : 0;
+    const isPlaying = !el.paused && !el.ended && el.readyState >= 2;
+    return {
+      currentTime: el.currentTime || 0,
+      duration,
+      ended: this.scubaDanceEnded || el.ended,
+      isPlaying
+    };
+  }
+
+  public stopScubaDanceLoop(withScratch = false): void {
+    const wasActive = this.scubaDanceActive || this.scubaDanceTimer !== null;
+    this.scubaDanceActive = false;
+
+    if (this.scubaDanceTimer !== null) {
+      window.clearInterval(this.scubaDanceTimer);
+      this.scubaDanceTimer = null;
+    }
+    if (this.scubaDanceEl) {
+      this.scubaDanceEl.onended = null;
+      if (!this.scubaDanceEl.paused) {
+        this.scubaDanceEl.pause();
+      }
+      try {
+        this.scubaDanceEl.currentTime = 0;
+      } catch {
+        // Ignore seek errors on unloaded media.
+      }
+    }
+    if (withScratch && wasActive) {
+      this.playRecordScratch();
+    }
   }
 
   public playUiClick(): void {

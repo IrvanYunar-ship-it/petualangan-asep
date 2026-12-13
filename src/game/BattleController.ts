@@ -79,6 +79,10 @@ export interface DuelHudElements {
   phaseMark: HTMLElement;
   phaseLabel: HTMLElement;
   banner: HTMLElement;
+  clashMeter: HTMLElement;
+  clashFill: HTMLElement;
+  clashLabel: HTMLElement;
+  clashHint: HTMLElement;
   defeatPanel: HTMLElement;
   retryButton: HTMLButtonElement;
   acceptButton: HTMLButtonElement;
@@ -184,6 +188,7 @@ type BattlePhase =
   | 'ending_d_duel'
   | 'ending_d_duel_action'
   | 'ending_d_duel_helm_cutin'
+  | 'ending_d_duel_finisher_pause'
   | 'ending_d_standoff_cg'
   | 'ending_d_betrayal'
   | 'ending_d_stomp_flash'
@@ -250,6 +255,7 @@ const ENDING_D_CRAWL_DURATION = 58.0;
 const ENDING_D_BREACH_TIME = 1.55;
 const ENDING_D_QTE_SLASH_TIME = 0.55;
 const ENDING_D_DUEL_ACTION_TIME = 0.62;
+const ENDING_D_FINISHER_PAUSE_TIME = 1.15;
 const ENDING_D_HELM_CUTIN_TIME = 1.85;
 const ENDING_D_BETRAYAL_TIME = 4.8;
 const ENDING_D_STOMP_CG_TIME = 4.2;
@@ -274,88 +280,122 @@ const ENDING_D_QTE: readonly QtePrompt[] = [
 ];
 
 interface EndingDDuelMoment {
-  kind: 'parry' | 'dash' | 'attack';
+  kind: 'parry' | 'dash' | 'attack' | 'mash';
   label: string;
   keyHint: string;
   window: number;
   raphaelSheet:
-    | 'raphael_wedding_cleave'
-    | 'raphael_wedding_clash'
-    | 'raphael_wedding_frenzy'
+    | 'raphael_wedding_arrogant'
+    | 'raphael_wedding_crown_clash'
+    | 'raphael_wedding_rabid'
     | 'raphael_wedding_kneel_stagger';
-  asepSheet: 'asep_wedding_guard' | 'asep_wedding_breach_slash' | 'asep_wedding_clash';
+  asepSheet: 'asep_wedding_guard' | 'asep_wedding_rush' | 'asep_wedding_multipary' | 'asep_wedding_clash';
   asepStart?: number;
   asepSpan?: number;
   raphaelStart?: number;
   raphaelSpan?: number;
   successText: string;
+  /** Mash beat success cleaves the bridal crown and fires the crown-split cut-in. */
+  crownSplit?: boolean;
+  /** Final counter-finisher beat, which drops Raphael and eases into a dramatic pause. */
+  finisher?: boolean;
 }
 
 const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
+  // Beat 1 — Asep's reckless leap against Raphael's contemptuous one-hand answer.
+  {
+    kind: 'attack',
+    label: 'TERJANG!',
+    keyHint: '[J / SPASI / TAP TEBAS]',
+    window: 1.9,
+    raphaelSheet: 'raphael_wedding_arrogant',
+    asepSheet: 'asep_wedding_rush',
+    asepStart: 0,
+    asepSpan: 8,
+    raphaelStart: 0,
+    raphaelSpan: 5,
+    successText: 'TERJANG NEKAT!'
+  },
+  // Beat 2 — Asep eats the arrogant counter and snaps a desperate parry.
   {
     kind: 'parry',
     label: 'TANGKIS!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
-    window: 1.95,
-    raphaelSheet: 'raphael_wedding_cleave',
-    asepSheet: 'asep_wedding_clash',
-    asepStart: 0,
-    asepSpan: 3,
-    raphaelStart: 3,
-    raphaelSpan: 4,
-    successText: 'TERTANGKIS!'
-  },
-  {
-    kind: 'dash',
-    label: 'MENGHINDAR!',
-    keyHint: '[L / C / TAP DASH]',
     window: 1.8,
-    raphaelSheet: 'raphael_wedding_clash',
-    asepSheet: 'asep_wedding_breach_slash',
+    raphaelSheet: 'raphael_wedding_arrogant',
+    asepSheet: 'asep_wedding_multipary',
     asepStart: 0,
     asepSpan: 4,
     raphaelStart: 3,
-    raphaelSpan: 4,
-    successText: 'LOLOS!'
+    raphaelSpan: 5,
+    successText: 'TANGKISAN NEKAT!'
   },
+  // Beat 3 — A second bull-rush answers the elegant sabetan.
   {
     kind: 'attack',
-    label: 'TEBAS MAHKOTANYA!',
+    label: 'TERJANG LAGI!',
     keyHint: '[J / SPASI / TAP TEBAS]',
-    window: 1.75,
-    raphaelSheet: 'raphael_wedding_clash',
+    window: 1.7,
+    raphaelSheet: 'raphael_wedding_arrogant',
+    asepSheet: 'asep_wedding_rush',
+    asepStart: 0,
+    asepSpan: 8,
+    raphaelStart: 2,
+    raphaelSpan: 6,
+    successText: 'NEKAT MENEMBUS!'
+  },
+  // Beat 4 — Mash/tap beam lock. Win the shove and the Jamang crown splits.
+  {
+    kind: 'mash',
+    label: 'ADU DORONG!',
+    keyHint: '[J / SPASI / TAP TEBAS KERAS!]',
+    window: 2.0,
+    raphaelSheet: 'raphael_wedding_crown_clash',
     asepSheet: 'asep_wedding_clash',
-    asepStart: 4,
-    asepSpan: 3,
-    raphaelStart: 4,
-    raphaelSpan: 4,
+    crownSplit: true,
     successText: 'MAHKOTA TERBELAH!'
+  },
+  // Beat 5-6 — The rabid multi-parry, each window shorter than the last.
+  {
+    kind: 'parry',
+    label: 'TANGKIS!',
+    keyHint: '[K / SHIFT / TAP TANGKIS]',
+    window: 1.45,
+    raphaelSheet: 'raphael_wedding_rabid',
+    asepSheet: 'asep_wedding_multipary',
+    asepStart: 0,
+    asepSpan: 3,
+    raphaelStart: 0,
+    raphaelSpan: 4,
+    successText: 'TANGKIS PERTAMA!'
   },
   {
     kind: 'parry',
-    label: 'TANGKIS BALIK!',
+    label: 'TANGKIS LAGI!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
-    window: 1.7,
-    raphaelSheet: 'raphael_wedding_frenzy',
-    asepSheet: 'asep_wedding_clash',
-    asepStart: 0,
-    asepSpan: 4,
-    raphaelStart: 3,
+    window: 1.1,
+    raphaelSheet: 'raphael_wedding_rabid',
+    asepSheet: 'asep_wedding_multipary',
+    asepStart: 2,
+    asepSpan: 3,
+    raphaelStart: 2,
     raphaelSpan: 4,
-    successText: 'BALASAN TELAK!'
+    successText: 'TANGKIS KEDUA!'
   },
+  // Beat 7 — Heavy counter-finisher. After this comes the dramatic pause.
   {
     kind: 'attack',
-    label: 'TEBASAN PEMUNGKAS!',
+    label: 'BALAS!',
     keyHint: '[J / SPASI / TAP TEBAS]',
-    window: 1.65,
-    raphaelSheet: 'raphael_wedding_kneel_stagger',
-    asepSheet: 'asep_wedding_clash',
-    asepStart: 6,
+    window: 1.3,
+    raphaelSheet: 'raphael_wedding_rabid',
+    asepSheet: 'asep_wedding_multipary',
+    asepStart: 4,
     asepSpan: 4,
     raphaelStart: 0,
-    raphaelSpan: 6,
-    successText: 'RAPHAEL JATUH!'
+    raphaelSpan: 8,
+    successText: 'BALASAN TELAK!',
+    finisher: true
   }
 ];
 
@@ -483,6 +523,7 @@ export class BattleController {
   private arrestCgStarted = false;
   private scubaDanceStartTriggered = false;
   private scubaDanceCooldownTriggered = false;
+  private scubaDanceCooldownAt = 0;
   private scubaSparkAccum = 0;
   private scubaBubbleActor: CutsceneActor | null = null;
   private dawnRomanceActor: CutsceneActor | null = null;
@@ -514,6 +555,10 @@ export class BattleController {
   private endingDDuelFromAsepX = 380;
   private endingDDuelFromRaphaelX = 520;
   private endingDDuelSwordDropped = false;
+  private endingDDuelMashProgress = 0.4;
+  private endingDDuelMashTimer = 0;
+  private endingDDuelMashSparkTimer = 0;
+  private endingDDuelFinisherDustDone = false;
   private endingDShockFlashDone = false;
   private endingDBlackoutSpriteFaded = false;
   private endingDBetrayalImpacted = false;
@@ -684,7 +729,8 @@ export class BattleController {
     if (
       this.phase === 'ending_d_duel' ||
       this.phase === 'ending_d_duel_action' ||
-      this.phase === 'ending_d_duel_helm_cutin'
+      this.phase === 'ending_d_duel_helm_cutin' ||
+      this.phase === 'ending_d_duel_finisher_pause'
     ) {
       return 'battle_intense';
     }
@@ -761,6 +807,7 @@ export class BattleController {
     this.arrestCgStarted = false;
     this.scubaDanceStartTriggered = false;
     this.scubaDanceCooldownTriggered = false;
+    this.scubaDanceCooldownAt = 0;
     this.scubaSparkAccum = 0;
     this.audio.stopScubaDanceLoop();
     this.dawnRomanceActor = null;
@@ -779,6 +826,11 @@ export class BattleController {
     this.qteSlowMoTimer = 0;
     this.qteAnimClock = 0;
     this.endingDDuelCheckpoint = false;
+    this.endingDDuelMashProgress = 0.4;
+    this.endingDDuelMashTimer = 0;
+    this.endingDDuelMashSparkTimer = 0;
+    this.endingDDuelFinisherDustDone = false;
+    this.hideEndingDClashMeter();
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
     this.endingDBlackoutSubStep = 0;
@@ -1474,6 +1526,11 @@ export class BattleController {
         break;
       }
 
+      case 'ending_d_duel_finisher_pause': {
+        this.updateEndingDDuelFinisherPause(cutsceneDt);
+        break;
+      }
+
       case 'ending_d_standoff_cg': {
         this.animateGuests(true);
         break;
@@ -1678,6 +1735,11 @@ export class BattleController {
     this.endingDDuelSlowMoTimer = 0;
     this.endingDDuelAnimClock = 0;
     this.endingDDuelSwordDropped = false;
+    this.endingDDuelMashProgress = 0.4;
+    this.endingDDuelMashTimer = 0;
+    this.endingDDuelMashSparkTimer = 0;
+    this.endingDDuelFinisherDustDone = false;
+    this.hideEndingDClashMeter();
     this.asepActor.anim = { sheet: 'asep_wedding_guard', frame: 0, frameWidth: 64, frameHeight: 64 };
     this.raphaelActor.anim = { sheet: 'raphael_wedding_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
 
@@ -1712,6 +1774,14 @@ export class BattleController {
     this.audio.playQtePrompt();
     this.camera.pulseZoom(1.1, 0.55);
     this.endingDDuelSlowMoTimer = 0.32;
+    if (moment.kind === 'mash') {
+      this.endingDDuelMashProgress = 0.4;
+      this.endingDDuelMashTimer = moment.window;
+      this.endingDDuelMashSparkTimer = 0;
+      this.showEndingDClashMeter();
+    } else {
+      this.hideEndingDClashMeter();
+    }
   }
 
   private updateEndingDDuel(dt: number, input: Readonly<InputState>): void {
@@ -1744,7 +1814,7 @@ export class BattleController {
       this.raphaelActor.glint = undefined;
       this.raphaelActor.darkAura = false;
       this.raphaelActor.anim = {
-        sheet: this.endingDDuelIndex >= 3 ? 'raphael_wedding_unmasked_idle' : 'raphael_wedding_idle',
+        sheet: this.flags.raphaelUnmasked ? 'raphael_wedding_unmasked_idle' : 'raphael_wedding_idle',
         frame: Math.floor(this.endingDDuelAnimClock * 6) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -1758,10 +1828,18 @@ export class BattleController {
       return;
     }
 
+    // Beat 4 — mash/tap beam lock with a live shove meter.
+    if (moment.kind === 'mash') {
+      this.updateEndingDDuelMash(dt, input, moment);
+      return;
+    }
+
     const progress = 1 - Math.max(0, this.endingDDuelTimer) / Math.max(0.1, moment.window);
+    const asepWindupSheet =
+      moment.asepSheet === 'asep_wedding_rush' ? 'asep_wedding_rush' : 'asep_wedding_multipary';
     this.asepActor.anim = {
-      sheet: 'asep_wedding_guard',
-      frame: Math.floor(this.endingDDuelAnimClock * 8) % 8,
+      sheet: asepWindupSheet,
+      frame: 0,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -1807,6 +1885,7 @@ export class BattleController {
   }
 
   private staggerEndingDDuel(): void {
+    this.hideEndingDClashMeter();
     this.endingDDuelMissCount += 1;
     this.audio.playQteMiss();
     this.camera.shake(5.5, 0.28);
@@ -1851,43 +1930,12 @@ export class BattleController {
       this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#ffd875', 28);
     }
 
-    if (this.endingDDuelIndex === 2) {
-      this.flags.raphaelUnmasked = true;
-      this.raphaelActor.pose = 'unmasked';
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_unmasked_idle',
-        frame: 0,
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      this.vfx.sakugaInvertFrames = 2;
-      this.vfx.impactFlashFrames = 2;
-      this.vfx.impactFlashColor = '#fff0cf';
-      this.audio.playArmorShatter();
-      this.audio.playCutInDrop();
-      this.camera.shake(7, 0.45);
-      this.hitStopTimer = 0.16;
-      this.triggerRgbSplit(180);
-      this.popBanner(moment.successText, 'gold');
-      // Golden jamang shards burst off the cleaved bridal crown
-      this.spawnSparks(this.raphaelActor.x - 2, 168, '#ffd875', 34);
-      this.spawnDirectionalSparks(this.raphaelActor.x - 6, 168, 1, '#fff2b2', 22);
-      this.spawnProp('helmet_shard', this.raphaelActor.x - 4, 196, 46, -150, 22);
-      this.spawnProp('helmet_shard', this.raphaelActor.x + 6, 196, -34, -130, -18);
-      this.phase = 'ending_d_duel_helm_cutin';
-      this.phaseTimer = 0;
-      this.showCutIn({
-        cg: 'cutin_mahkota_pecah',
-        title: 'MAHKOTA TERBELAH!',
-        shout: 'MAHKOTA PERNIKAHANKU... KAU BELAH JUGA?!',
-        side: 'right',
-        theme: 'gold'
-      });
+    if (moment.crownSplit) {
+      this.triggerEndingDCrownSplit(moment.successText);
       return;
     }
 
-    if (this.endingDDuelIndex === ENDING_D_DUEL_MOMENTS.length - 1) {
+    if (moment.finisher) {
       this.vfx.sakugaInvertFrames = 2;
       this.vfx.impactFlashFrames = 2;
       this.vfx.impactFlashColor = '#fff7e0';
@@ -1900,6 +1948,151 @@ export class BattleController {
     this.popBanner(moment.successText, 'gold');
     this.phase = 'ending_d_duel_action';
     this.phaseTimer = 0;
+  }
+
+  /** Mash-beat win: the shove breaks the lock, then the Jamang crown cleaves apart. */
+  private triggerEndingDCrownSplit(successText: string): void {
+    this.hideEndingDClashMeter();
+    this.flags.raphaelUnmasked = true;
+    this.raphaelActor.pose = 'unmasked';
+    this.raphaelActor.alert = false;
+    this.raphaelActor.glint = undefined;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = {
+      sheet: 'raphael_wedding_unmasked_idle',
+      frame: 0,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.asepActor.anim = { sheet: 'asep_wedding_clash', frame: 9, frameWidth: 64, frameHeight: 64 };
+    this.vfx.sakugaInvertFrames = 2;
+    this.vfx.impactFlashFrames = 2;
+    this.vfx.impactFlashColor = '#fff0cf';
+    this.audio.playArmorShatter();
+    this.audio.playCutInDrop();
+    this.camera.shake(7, 0.45);
+    this.hitStopTimer = 0.16;
+    this.triggerRgbSplit(180);
+    this.popBanner(successText, 'gold');
+    // Golden jamang shards burst off the cleaved bridal crown
+    this.spawnSparks(this.raphaelActor.x - 2, 168, '#ffd875', 34);
+    this.spawnDirectionalSparks(this.raphaelActor.x - 6, 168, 1, '#fff2b2', 22);
+    this.spawnProp('helmet_shard', this.raphaelActor.x - 4, 196, 46, -150, 22);
+    this.spawnProp('helmet_shard', this.raphaelActor.x + 6, 196, -34, -130, -18);
+    this.phase = 'ending_d_duel_helm_cutin';
+    this.phaseTimer = 0;
+    this.showCutIn({
+      cg: 'cutin_mahkota_pecah',
+      title: 'MAHKOTA TERBELAH!',
+      shout: 'MAHKOTA PERNIKAHANKU... KAU BELAH JUGA?!',
+      side: 'right',
+      theme: 'gold'
+    });
+  }
+
+  private showEndingDClashMeter(): void {
+    this.els.duel.clashMeter.hidden = false;
+    this.updateEndingDClashMeter();
+  }
+
+  private hideEndingDClashMeter(): void {
+    this.els.duel.clashMeter.hidden = true;
+  }
+
+  private updateEndingDClashMeter(): void {
+    const pct = Math.round(Math.max(0, Math.min(1, this.endingDDuelMashProgress)) * 100);
+    this.els.duel.clashFill.style.width = `${pct}%`;
+    this.els.duel.clashLabel.textContent = `DORONGAN ASEP ${pct}%`;
+    this.els.duel.clashFill.classList.toggle('is-winning', pct >= 80);
+  }
+
+  /** Beat 4 shove-lock: taps feed the meter while Raphael's weight bleeds it away. */
+  private updateEndingDDuelMash(
+    dt: number,
+    input: Readonly<InputState>,
+    moment: EndingDDuelMoment
+  ): void {
+    this.endingDDuelAnimClock += dt;
+    this.asepActor.x = 393;
+    this.raphaelActor.x = 517;
+    this.asepActor.facing = 'right';
+    this.raphaelActor.facing = 'left';
+
+    const f = Math.floor(this.endingDDuelAnimClock * 11) % 8;
+    this.asepActor.anim = {
+      sheet: 'asep_wedding_clash',
+      frame: 2 + (f % 4),
+      frameWidth: 64,
+      frameHeight: 64
+    };
+    this.raphaelActor.anim = {
+      sheet: 'raphael_wedding_crown_clash',
+      frame: f,
+      frameWidth: 80,
+      frameHeight: 64
+    };
+    this.raphaelActor.alert = true;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.glint = {
+      color: '#ffd875',
+      intensity: 0.55 + 0.45 * this.endingDDuelMashProgress,
+      offsetX: -18,
+      offsetY: -34
+    };
+
+    // Relentless lightning sparks pouring off the blade seam.
+    this.endingDDuelMashSparkTimer -= dt;
+    if (this.endingDDuelMashSparkTimer <= 0) {
+      this.endingDDuelMashSparkTimer = 0.065;
+      const seamX = (this.asepActor.x + this.raphaelActor.x) * 0.5 + (Math.random() - 0.5) * 10;
+      const seamY = 186 + (Math.random() - 0.5) * 14;
+      this.spawnSparks(seamX, seamY, Math.random() < 0.4 ? '#ffffff' : '#ffd875', 5 + Math.floor(Math.random() * 5));
+      if (Math.random() < 0.5) {
+        this.spawnArcSlash(
+          seamX,
+          seamY,
+          14 + Math.random() * 10,
+          8 + Math.random() * 6,
+          -1.4,
+          1.2,
+          '#fff2b2',
+          '#ffffff',
+          2.5,
+          1,
+          0.14
+        );
+      }
+    }
+    this.camera.shake(1.6 + 2.4 * this.endingDDuelMashProgress, 0.06);
+    this.vfx.speedlinesAlpha = Math.max(this.vfx.speedlinesAlpha, 0.35);
+
+    if (this.endingDDuelArmDelay > 0) {
+      this.endingDDuelArmDelay = Math.max(0, this.endingDDuelArmDelay - dt);
+      this.updateEndingDClashMeter();
+      return;
+    }
+
+    if (input.attackPressed) {
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + 0.1);
+      this.audio.playBladeHit(true);
+      this.camera.pulseZoom(1.05, 0.12);
+      this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#fff2b2', 6);
+    }
+    if (input.attackHeld) {
+      this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * 0.14);
+    }
+    this.endingDDuelMashProgress = Math.max(0, this.endingDDuelMashProgress - dt * 0.12);
+    this.endingDDuelMashTimer = Math.max(0, this.endingDDuelMashTimer - dt);
+    this.updateEndingDClashMeter();
+
+    if (this.endingDDuelMashProgress >= 1) {
+      this.vfx.speedlinesAlpha = 0.2;
+      this.triggerEndingDCrownSplit(moment.successText);
+      return;
+    }
+    if (this.endingDDuelMashTimer <= 0) {
+      this.staggerEndingDDuel();
+    }
   }
 
   private updateEndingDDuelAction(dt: number): void {
@@ -1938,23 +2131,33 @@ export class BattleController {
         frameWidth: 80,
         frameHeight: 64
       };
-    } else if (this.endingDDuelIndex === ENDING_D_DUEL_MOMENTS.length - 1) {
+    } else if (moment.finisher) {
       this.asepActor.x = this.endingDDuelFromAsepX + (FINAL_ASEP_X - this.endingDDuelFromAsepX) * ease;
       this.asepActor.anim = {
-        sheet: 'asep_wedding_clash',
-        frame: 6 + Math.min(3, Math.floor(p * 4)),
+        sheet: moment.asepSheet,
+        frame: asepStart + Math.min(asepSpan - 1, Math.floor(p * asepSpan)),
         frameWidth: 64,
         frameHeight: 64
       };
       this.raphaelActor.x = this.endingDDuelFromRaphaelX + (FINAL_RAPHAEL_KNEEL_X - this.endingDDuelFromRaphaelX) * ease;
       this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_kneel_stagger',
-        frame: Math.min(5, Math.floor(p * 6)),
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      if (!this.endingDDuelSwordDropped && p >= 0.28) {
+      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 1.6));
+      // The rabid combo is cut short halfway through, then Raphael buckles into the kneel.
+      const raphToppled = p >= 0.5;
+      this.raphaelActor.anim = raphToppled
+        ? {
+            sheet: 'raphael_wedding_kneel_stagger',
+            frame: Math.min(5, Math.floor(((p - 0.5) / 0.5) * 6)),
+            frameWidth: 80,
+            frameHeight: 64
+          }
+        : {
+            sheet: moment.raphaelSheet,
+            frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * 2 * raphSpan)),
+            frameWidth: 80,
+            frameHeight: 64
+          };
+      if (!this.endingDDuelSwordDropped && p >= 0.4) {
         this.endingDDuelSwordDropped = true;
         this.audio.playWeaponDrop();
         this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 36, -120, 10);
@@ -1968,13 +2171,9 @@ export class BattleController {
         frameHeight: 64
       };
       this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
-      const raphSheet =
-        this.endingDDuelIndex === 3 ? 'raphael_wedding_kneel_stagger' : moment.raphaelSheet;
-      const rStart = this.endingDDuelIndex === 3 ? 0 : raphStart;
-      const rSpan = this.endingDDuelIndex === 3 ? 6 : raphSpan;
       this.raphaelActor.anim = {
-        sheet: raphSheet,
-        frame: rStart + Math.min(rSpan - 1, Math.floor(p * rSpan)),
+        sheet: moment.raphaelSheet,
+        frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * raphSpan)),
         frameWidth: 80,
         frameHeight: 64
       };
@@ -1982,6 +2181,17 @@ export class BattleController {
 
     if (p >= 1) {
       this.raphaelActor.flash = 0;
+      if (moment.finisher) {
+        // Hang on the killing blow for a beat before the tableau settles.
+        this.endingDDuelFinisherDustDone = false;
+        this.endingDDuelAnimClock = 0;
+        this.phase = 'ending_d_duel_finisher_pause';
+        this.phaseTimer = 0;
+        this.vfx.speedlinesAlpha = 0.35;
+        this.camera.pulseZoom(1.12, 0.9);
+        this.audio.playHeartbeat();
+        return;
+      }
       this.endingDDuelIndex += 1;
       if (this.endingDDuelIndex >= ENDING_D_DUEL_MOMENTS.length) {
         this.startEndingDStandoffCg();
@@ -1993,6 +2203,42 @@ export class BattleController {
         this.endingDDuelArmDelay = 0.14;
         this.presentEndingDDuelPrompt();
       }
+    }
+  }
+
+  private updateEndingDDuelFinisherPause(dt: number): void {
+    this.phaseTimer += dt;
+    this.endingDDuelAnimClock += dt;
+    this.animateGuests(true);
+
+    this.asepActor.x = FINAL_ASEP_X;
+    this.asepActor.facing = 'right';
+    this.asepActor.anim = { sheet: 'asep_wedding_multipary', frame: 7, frameWidth: 64, frameHeight: 64 };
+    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
+    this.raphaelActor.facing = 'left';
+    this.raphaelActor.alert = false;
+    this.raphaelActor.glint = undefined;
+    this.raphaelActor.darkAura = false;
+    this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+    this.surniActor.x = SURNI_CLIMAX_X;
+    this.surniActor.facing = 'left';
+    this.surniActor.anim = {
+      sheet: 'surni_wedding_idle',
+      frame: Math.floor(this.endingDDuelAnimClock * 7) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    if (!this.endingDDuelFinisherDustDone && this.phaseTimer >= 0.3) {
+      this.endingDDuelFinisherDustDone = true;
+      this.audio.playHeavyImpact();
+      this.camera.shake(4.5, 0.35);
+      this.spawnDust(this.raphaelActor.x, 224, -1, 10, '#d4c9b8');
+      this.spawnRing(this.raphaelActor.x, 218, 6, 46, '#fff2b2', 3, 0.4);
+    }
+
+    if (this.phaseTimer >= ENDING_D_FINISHER_PAUSE_TIME) {
+      this.startEndingDStandoffCg();
     }
   }
 
@@ -3685,6 +3931,8 @@ export class BattleController {
       case 'ending_d_qte_slash':
       case 'ending_d_duel_action':
         return 0.7;
+      case 'ending_d_duel_finisher_pause':
+        return 0.55;
       case 'ending_d_betrayal':
         return this.phaseTimer >= 3.5 ? 0.44 : 0.75;
       case 'ending_d_blackout':
@@ -3757,7 +4005,18 @@ export class BattleController {
     }
 
     if (this.phase === 'ending_c_scuba_dance' && this.asepActor && this.surniActor) {
-      const zoom = 1.03 + Math.min(1, this.phaseTimer / 1.1) * 0.03;
+      let zoom = 1.03 + Math.min(1, this.phaseTimer / 2.4) * 0.04;
+      if (this.scubaDanceStartTriggered && !this.scubaDanceCooldownTriggered) {
+        const audioProg = this.audio.getScubaDanceProgress();
+        const beatTime = audioProg.isPlaying
+          ? audioProg.currentTime
+          : Math.max(0, this.phaseTimer - 3.15);
+        const beatPhase = (beatTime * (130 / 60)) % 1;
+        const beatPulse = Math.pow(Math.max(0, Math.cos(beatPhase * Math.PI * 2)), 4) * 0.035;
+        zoom = 1.2 + beatPulse;
+      } else if (this.scubaDanceCooldownTriggered) {
+        zoom = 1.04;
+      }
       this.camera.focusPoint((this.asepActor.x + this.surniActor.x) * 0.5, 860, zoom, dt);
       return;
     }
@@ -6578,6 +6837,7 @@ export class BattleController {
     this.phaseTimer = 0;
     this.scubaDanceStartTriggered = false;
     this.scubaDanceCooldownTriggered = false;
+    this.scubaDanceCooldownAt = 0;
     this.scubaSparkAccum = 0;
 
     if (this.raphaelActor) {
@@ -6650,7 +6910,6 @@ export class BattleController {
 
     const surniX = this.arrestFromSurniX;
     const asepTargetX = surniX - 28;
-    const centerX = (this.arrestFromAsepX + surniX) * 0.5;
 
     this.surniActor.x = surniX;
     this.asepActor.yOffset = 0;
@@ -6703,16 +6962,30 @@ export class BattleController {
 
     if (!this.scubaDanceStartTriggered) {
       this.scubaDanceStartTriggered = true;
+      // Cut BGM cleanly so scuba.mp3 drops with full comedic impact + camera zoom & shake
+      this.audio.stopBgm();
       this.audio.playScubaDanceLoop();
-      this.audio.playBgm('ending_c', { fadeInMs: 600, volumeScale: 0.36 });
-      this.spawnSparks(this.asepActor.x + 10, 188, '#ffd875', 16);
-      this.spawnSparks(this.surniActor.x - 10, 188, '#f6c9d5', 16);
+      this.camera.shake(3.4, 0.28);
+      this.vfx.flashColor = '#fff7df';
+      this.vfx.flashAlpha = 0.26;
+      this.spawnSparks(this.asepActor.x + 10, 188, '#ffd875', 18);
+      this.spawnSparks(this.surniActor.x - 10, 188, '#f6c9d5', 18);
     }
 
-    if (t < 10.35) {
-      const danceT = t - 3.15;
-      const danceFrame = Math.floor(danceT * 9.0) % 16;
-      const swayX = Math.sin(danceT * ((Math.PI * 2) / (16 / 9))) * 2.2;
+    const SCUBA_BEAT_SEC = 60 / 130; // ~130 BPM
+    const SCUBA_BAR_SEC = SCUBA_BEAT_SEC * 4; // 4 beats = 1 full 16-frame left+right cycle (~8.67 fps)
+    const audioProg = this.audio.getScubaDanceProgress();
+    const fallbackDanceT = t - 3.15;
+    const beatTime = audioProg.isPlaying ? audioProg.currentTime : fallbackDanceT;
+    const isDanceDone =
+      this.scubaDanceCooldownTriggered ||
+      audioProg.ended ||
+      (audioProg.duration > 1 && audioProg.currentTime >= audioProg.duration - 0.12) ||
+      fallbackDanceT >= 11.2;
+
+    if (!isDanceDone) {
+      const danceFrame = Math.floor((beatTime / SCUBA_BAR_SEC) * 16) % 16;
+      const swayX = Math.sin((beatTime / SCUBA_BAR_SEC) * Math.PI * 2) * 2.4;
       this.asepActor.x = asepTargetX + swayX;
       this.surniActor.x = surniX + swayX;
       this.asepActor.facing = 'right';
@@ -6731,7 +7004,7 @@ export class BattleController {
       };
 
       if (this.scubaBubbleActor) {
-        const popP = Math.min(1, danceT / 0.28);
+        const popP = Math.min(1, fallbackDanceT / 0.28);
         const popScale =
           popP < 0.7 ? 0.45 + (popP / 0.7) * 0.65 : 1.1 - ((popP - 0.7) / 0.3) * 0.1;
         this.scubaBubbleActor.hidden = false;
@@ -6739,7 +7012,8 @@ export class BattleController {
         this.scubaBubbleActor.scaleX = popScale;
         this.scubaBubbleActor.scaleY = popScale;
         this.scubaBubbleActor.x = (asepTargetX + surniX) * 0.5 + swayX * 0.45;
-        this.scubaBubbleActor.yOffset = -46 + Math.sin(danceT * 7.0) * 1.6;
+        this.scubaBubbleActor.yOffset =
+          -46 + Math.sin((beatTime / SCUBA_BEAT_SEC) * Math.PI * 2) * 1.8;
         this.scubaBubbleActor.facing = 'right';
         this.scubaBubbleActor.anim = {
           sheet: 'cat_scuba_bubble',
@@ -6750,17 +7024,27 @@ export class BattleController {
       }
 
       this.scubaSparkAccum += dt;
-      if (this.scubaSparkAccum >= 0.55) {
-        this.scubaSparkAccum = 0;
-        const px = centerX + (Math.random() - 0.5) * 70;
-        const py = 160 + Math.random() * 40;
-        this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffd875' : '#f6c9d5', 2);
+      if (this.scubaSparkAccum >= SCUBA_BEAT_SEC) {
+        this.scubaSparkAccum -= SCUBA_BEAT_SEC;
+        const px = (asepTargetX + surniX) * 0.5 + (Math.random() - 0.5) * 70;
+        const py = 156 + Math.random() * 44;
+        this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffd875' : '#f6c9d5', 3);
       }
       return;
     }
 
+    if (!this.scubaDanceCooldownTriggered) {
+      this.scubaDanceCooldownTriggered = true;
+      this.scubaDanceCooldownAt = t;
+      this.audio.stopScubaDanceLoop(true);
+      this.camera.shake(2.2, 0.2);
+      this.audio.playBgm('ending_c', { fadeInMs: 1100, volumeScale: 0.24 });
+      this.spawnSparks((asepTargetX + surniX) * 0.5, 176, '#ffe9a8', 10);
+      this.dialogue.start(getEndingCScubaCooldownLines(), () => this.beginEndingCDawn());
+    }
+
     if (this.scubaBubbleActor) {
-      const fadeP = Math.min(1, (t - 10.35) / 0.3);
+      const fadeP = Math.min(1, (t - this.scubaDanceCooldownAt) / 0.3);
       if (fadeP >= 1) {
         this.scubaBubbleActor.hidden = true;
         this.scubaBubbleActor.alpha = 0;
@@ -6770,14 +7054,6 @@ export class BattleController {
         this.scubaBubbleActor.scaleX = 1 - fadeP * 0.25;
         this.scubaBubbleActor.scaleY = 1 - fadeP * 0.25;
       }
-    }
-
-    if (!this.scubaDanceCooldownTriggered) {
-      this.scubaDanceCooldownTriggered = true;
-      this.audio.stopScubaDanceLoop();
-      this.audio.playBgm('ending_c', { fadeInMs: 900, volumeScale: 0.2 });
-      this.spawnSparks(centerX, 176, '#ffe9a8', 10);
-      this.dialogue.start(getEndingCScubaCooldownLines(), () => this.beginEndingCDawn());
     }
 
     this.asepActor.x = asepTargetX;
@@ -7100,7 +7376,7 @@ export class BattleController {
     this.asepActor.facing = 'right';
     this.asepActor.yOffset = -Math.abs(Math.sin(this.elapsed * 13)) * 1.2;
     this.asepActor.anim = {
-      sheet: 'asep_wedding_breach_slash',
+      sheet: 'asep_wedding_rush',
       frame: Math.max(0, Math.min(2, Math.floor(t * 7) % 3)),
       frameWidth: 64,
       frameHeight: 64
@@ -7169,7 +7445,7 @@ export class BattleController {
         this.guestActors = this.buildWeddingGuests();
         // Breach entrance: Asep bursts in from the left door, off-screen at first.
         this.asepActor.x = 168;
-        this.asepActor.anim = { sheet: 'asep_wedding_breach_slash', frame: 0, frameWidth: 64, frameHeight: 64 };
+        this.asepActor.anim = { sheet: 'asep_wedding_rush', frame: 0, frameWidth: 64, frameHeight: 64 };
         for (const g of this.guestActors) {
           g.facing = 'left';
         }
@@ -7269,6 +7545,7 @@ export class BattleController {
     this.pushText(this.asepActor.x, 152, prompt.label, '#ffd875', 11);
     this.audio.playQtePrompt();
     this.camera.pulseZoom(1.08, 0.6);
+    this.spawnWeddingPetals(this.asepActor.x, 196, 10);
     this.qteSlowMoTimer = 0.35;
   }
 
@@ -7415,6 +7692,8 @@ export class BattleController {
     this.spawnArcSlash(guard.x, 192, 38, 26, -1.35, 0.85, '#ffd875', '#ffffff', 7, dir, 0.28);
     this.spawnDirectionalSparks(guard.x, 192, dir, '#ffd875', 22);
     this.spawnDust(guard.x, 224, dir, 6, '#d4c9b8');
+    // Altar petals erupt around the breach of each guard.
+    this.spawnWeddingPetals(guard.x, 205, 16);
     this.camera.shake(4.5, 0.22);
     this.hitStopTimer = 0.14;
     this.camera.pulseZoom(1.14, 0.35);
@@ -7447,7 +7726,7 @@ export class BattleController {
     const moveEase = this.easeOutCubic(Math.min(1, p / 0.45));
     this.asepActor.x = this.qteSlashFromX + (this.qteSlashTargetX - this.qteSlashFromX) * moveEase;
     this.asepActor.anim = {
-      sheet: 'asep_wedding_breach_slash',
+      sheet: 'asep_wedding_rush',
       frame: Math.min(7, Math.floor(p * 8)),
       frameWidth: 64,
       frameHeight: 64
@@ -8598,6 +8877,7 @@ export class BattleController {
       this.phase === 'ending_d_duel' ||
       this.phase === 'ending_d_duel_action' ||
       this.phase === 'ending_d_duel_helm_cutin' ||
+      this.phase === 'ending_d_duel_finisher_pause' ||
       this.phase === 'ending_d_betrayal' ||
       this.phase === 'ending_d_stomp_flash' ||
       this.phase === 'ending_d_blackout' ||

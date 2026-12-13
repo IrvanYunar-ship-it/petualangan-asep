@@ -1717,6 +1717,86 @@ def build_asep_sheets():
     ]
     save_sheet("asep_wedding_clash", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_clash])
 
+    # 10i2. asep_wedding_rush (8 frames): reckless leaping breach across the altar, golok
+    # whipped from a deep coil into a flying diagonal sabetan and a hard landing.
+    wedding_rush = [
+        # f0: deep coil, golok drawn far back, weight loading
+        {"wedding": True, "ox": -3, "crouch": 8, "lean": -2, "fl_x": 8, "bl_x": -11,
+         "fk_bend": 3, "bk_bend": 3, "fa_ang": 156, "fa_len": 9, "ba_ang": 64, "ba_len": 8,
+         "sword_ang": 172, "cloth_flow": 2,
+         "speed_lines": [(4, 34, 10, (180, 224, 255, 150))]},
+        # f1: explosive launch, front knee driving up
+        {"wedding": True, "ox": 0, "oy": -4, "crouch": 1, "lean": 7, "fl_x": 13, "bl_x": -12,
+         "fk_bend": 4, "bk_bend": 2, "fa_ang": 120, "fa_len": 10, "ba_ang": 78, "ba_len": 9,
+         "sword_ang": 150, "cloth_flow": -8,
+         "speed_lines": [(2, 30, 16, (186, 228, 255, 200))]},
+        # f2: airborne full-body lunge, blade cocked overhead
+        {"wedding": True, "ox": 3, "oy": -7, "crouch": 0, "lean": 10, "fl_x": 15, "bl_x": -13,
+         "fk_bend": 5, "bk_bend": 2, "fa_ang": -92, "fa_len": 11, "ba_ang": 92, "ba_len": 9,
+         "sword_ang": -104, "cloth_flow": -12,
+         "speed_lines": [(1, 28, 18, (186, 228, 255, 190)), (3, 40, 12, (206, 240, 255, 160))]},
+        # f3: descending diagonal sabetan through the altar
+        {"wedding": True, "ox": 8, "oy": -3, "crouch": 2, "lean": 9, "fl_x": 14, "bl_x": -10,
+         "fk_bend": 3, "bk_bend": 2, "fa_ang": 4, "fa_len": 12, "ba_ang": 158, "ba_len": 9,
+         "sword_ang": 14, "cloth_flow": -10,
+         "smears": [(38, 36, 26, 16, -105, 60, 11, (60, 200, 236, 238), (255, 255, 255, 255))]},
+        # f4: low follow-through carve
+        {"wedding": True, "ox": 9, "crouch": 7, "lean": 8, "fl_x": 13, "bl_x": -10,
+         "fk_bend": 3, "bk_bend": 3, "fa_ang": 58, "fa_len": 11, "ba_ang": 150, "ba_len": 9,
+         "sword_ang": 68, "cloth_flow": -8,
+         "smears": [(40, 40, 22, 12, -30, 70, 6, (60, 200, 236, 170), (255, 255, 255, 210))]},
+        # f5: hard landing crouch, blade planted
+        {"wedding": True, "ox": 6, "crouch": 9, "lean": 5, "fl_x": 11, "bl_x": -11,
+         "fk_bend": 3, "bk_bend": 3, "fa_ang": 88, "fa_len": 10, "ba_ang": 130, "ba_len": 8,
+         "sword_ang": 96, "cloth_flow": -4,
+         "sparks": [(52, 61, 28, 6, 7, 150, 20, (255, 252, 224, 255), (255, 196, 80, 235))]},
+        # f6: rise, blade sweeping back to guard
+        {"wedding": True, "ox": 3, "crouch": 5, "lean": 3, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 56, "fa_len": 10, "ba_ang": 128, "ba_len": 8, "sword_ang": 40, "cloth_flow": -3},
+        # f7: settle to guard
+        {"wedding": True, "ox": 1, "crouch": 3, "lean": 3, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 30, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -18, "cloth_flow": -2},
+    ]
+    save_sheet("asep_wedding_rush", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_rush])
+
+    # 10i3. asep_wedding_multipary (8 frames): rapid consecutive tangkisan (f0-f3) flowing
+    # straight into a heavy counter-finisher (f4-f6) and a settle (f7).
+    wedding_multipary = [
+        # f0: high deflection, sparks screaming off the blade
+        {"wedding": True, "ox": -2, "crouch": 5, "lean": -3, "fl_x": 6, "bl_x": -8,
+         "fa_ang": -60, "fa_len": 10, "ba_ang": 60, "ba_len": 8, "sword_ang": -78, "cloth_flow": 1,
+         "sparks": [(44, 26, 7, 6, 8, 150, 16, (255, 250, 214, 255), (255, 196, 80, 235))]},
+        # f1: cross-body tangkis
+        {"wedding": True, "ox": 0, "crouch": 6, "lean": -1, "fl_x": 7, "bl_x": -9,
+         "fa_ang": -18, "fa_len": 11, "ba_ang": 44, "ba_len": 8, "sword_ang": -54, "cloth_flow": 2,
+         "sparks": [(46, 28, 7, 6, 8, 150, 14, (255, 250, 212, 255), (255, 198, 82, 230))]},
+        # f2: low deflect
+        {"wedding": True, "ox": 1, "crouch": 7, "lean": 1, "fl_x": 7, "bl_x": -9,
+         "fa_ang": 26, "fa_len": 11, "ba_ang": 34, "ba_len": 8, "sword_ang": 8, "cloth_flow": 3,
+         "sparks": [(46, 40, 7, 6, 8, 150, 14, (255, 248, 208, 255), (255, 196, 80, 230))]},
+        # f3: rising parry snap
+        {"wedding": True, "ox": -1, "crouch": 5, "lean": 2, "fl_x": 6, "bl_x": -8,
+         "fa_ang": -70, "fa_len": 11, "ba_ang": 50, "ba_len": 8, "sword_ang": -88, "cloth_flow": 1,
+         "smears": [(35, 34, 20, 18, 78, -92, 6, (255, 226, 132, 200), (255, 255, 255, 240))]},
+        # f4: counter wind-up, coil down
+        {"wedding": True, "ox": -3, "crouch": 7, "lean": -4, "fl_x": 6, "bl_x": -9,
+         "fk_bend": 3, "bk_bend": 3, "fa_ang": 150, "fa_len": 10, "ba_ang": 70, "ba_len": 8,
+         "sword_ang": 168, "cloth_flow": 2},
+        # f5: heavy counter launch
+        {"wedding": True, "ox": 6, "oy": -2, "crouch": 3, "lean": 9, "fl_x": 12, "bl_x": -10,
+         "fk_bend": 3, "bk_bend": 2, "fa_ang": 4, "fa_len": 13, "ba_ang": 160, "ba_len": 9,
+         "sword_ang": 12, "cloth_flow": -8,
+         "smears": [(37, 36, 28, 16, -100, 58, 12, (255, 226, 132, 240), (255, 255, 255, 255))]},
+        # f6: deep follow-through
+        {"wedding": True, "ox": 9, "crouch": 6, "lean": 10, "fl_x": 13, "bl_x": -10,
+         "fa_ang": 54, "fa_len": 12, "ba_ang": 156, "ba_len": 9, "sword_ang": 62, "cloth_flow": -8,
+         "smears": [(40, 40, 24, 13, -40, 72, 7, (60, 200, 236, 180), (255, 255, 255, 220))]},
+        # f7: recover guard
+        {"wedding": True, "ox": 3, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -7,
+         "fa_ang": 32, "fa_len": 10, "ba_ang": 140, "ba_len": 8, "sword_ang": 4, "cloth_flow": -3},
+    ]
+    save_sheet("asep_wedding_multipary", [add_ground_shadow(render_asep_frame(p), 20 + p.get("ox", 0), 40 + p.get("ox", 0), 61) for p in wedding_multipary])
+
     # 10j. asep_wedding_run_lower (8 frames): panicked downhill sprint toward Surni with the
     # golok deliberately lowered to his side so he does not threaten the wedding guests.
     run_lower_strides = [(-8, 8), (-6, 6), (-1, 1), (5, -5), (8, -8), (6, -6), (1, -1), (-5, 5)]
@@ -3114,6 +3194,86 @@ def build_raphael_sheets():
     ]
     save_sheet("raphael_wedding_clash", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_clash])
 
+    # 21k2. raphael_wedding_arrogant (8 frames): pre-crown-split one-handed showman's parry,
+    # a contemptuous backhand sabetan, then a chin-up taunt while barely breaking posture.
+    wedding_arrogant = [
+        # f0: proud upright stance, blade low
+        {"wedding": True, "crown": True, "ox": 1, "crouch": 1, "lean": 2, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 40, "fa_len": 11, "ba_ang": 118, "ba_len": 11, "sword_ang": -32,
+         "cape_billow": -9, "cape_lift": 1},
+        # f1: lazy one-handed high parry
+        {"wedding": True, "crown": True, "ox": 0, "crouch": 2, "lean": -2, "fl_x": 7, "bl_x": -8,
+         "fa_ang": 110, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 132,
+         "cape_billow": -8, "cape_lift": 3,
+         "sparks": [(50, 30, 8, 6, 8, 150, 16, (255, 250, 214, 255), (255, 196, 80, 235))]},
+        # f2: deflect shimmer
+        {"wedding": True, "crown": True, "ox": 1, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -9,
+         "fa_ang": 88, "fa_len": 12, "ba_ang": 84, "ba_len": 11, "sword_ang": 104,
+         "cape_billow": -10, "cape_lift": 4,
+         "sparks": [(51, 29, 9, 6, 8, 150, 14, (255, 252, 224, 255), (255, 200, 90, 235))]},
+        # f3: elegant contemptuous backhand slash
+        {"wedding": True, "crown": True, "ox": 6, "crouch": 5, "lean": 8, "fl_x": 11, "bl_x": -10,
+         "fa_ang": 14, "fa_len": 13, "ba_ang": 158, "ba_len": 11, "sword_ang": 22,
+         "cape_billow": -16, "cape_lift": 6,
+         "smears": [(46, 37, 30, 20, -60, 66, 10, (176, 22, 46, 220), (255, 210, 214, 248))]},
+        # f4: follow through
+        {"wedding": True, "crown": True, "ox": 8, "crouch": 4, "lean": 8, "fl_x": 12, "bl_x": -9,
+         "fa_ang": 40, "fa_len": 12, "ba_ang": 164, "ba_len": 11, "sword_ang": 46,
+         "cape_billow": -18, "cape_lift": 6,
+         "smears": [(47, 39, 26, 14, -40, 72, 6, (176, 22, 46, 140), (255, 214, 216, 195))]},
+        # f5: recover proud
+        {"wedding": True, "crown": True, "ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 44, "fa_len": 11, "ba_ang": 144, "ba_len": 11, "sword_ang": 20,
+         "cape_billow": -14, "cape_lift": 4},
+        # f6: chin-up taunt
+        {"wedding": True, "crown": True, "ox": 3, "crouch": 2, "lean": 2, "fl_x": 8, "bl_x": -8,
+         "fa_ang": 48, "fa_len": 11, "ba_ang": 132, "ba_len": 11, "sword_ang": -8,
+         "cape_billow": -12, "cape_lift": 2, "head_oy": -1},
+        # f7: settle
+        {"wedding": True, "crown": True, "ox": 2, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 38, "fa_len": 11, "ba_ang": 124, "ba_len": 11, "sword_ang": -30,
+         "cape_billow": -10, "cape_lift": 1},
+    ]
+    save_sheet("raphael_wedding_arrogant", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_arrogant])
+
+    # 21k3. raphael_wedding_crown_clash (8 frames): straining beam/blade lock with Asep,
+    # golden sparks pouring off the seam while the Jamang crown hairline starts to fracture.
+    wedding_crown_clash = [
+        {"wedding": True, "crown": True, "ox": -2, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9,
+         "fa_ang": 120, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 138,
+         "cape_billow": -8, "cape_lift": 3,
+         "sparks": [(50, 30, 6, 6, 7, 150, 10, (255, 248, 208, 255), (255, 196, 80, 230))]},
+        {"wedding": True, "crown": True, "ox": 1, "crouch": 5, "lean": 4, "fl_x": 9, "bl_x": -10,
+         "fa_ang": 78, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": 82,
+         "cape_billow": -11, "cape_lift": 5},
+        {"wedding": True, "crown": True, "ox": 3, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10,
+         "fa_ang": 46, "fa_len": 13, "ba_ang": 120, "ba_len": 11, "sword_ang": 40,
+         "cape_billow": -14, "cape_lift": 7,
+         "sparks": [(52, 33, 8, 6, 8, 150, 16, (255, 250, 220, 255), (255, 196, 90, 235))]},
+        {"wedding": True, "crown": True, "ox": 4, "crouch": 7, "lean": 8, "fl_x": 11, "bl_x": -11,
+         "fa_ang": 38, "fa_len": 13, "ba_ang": 128, "ba_len": 11, "sword_ang": 32,
+         "cape_billow": -15, "cape_lift": 7,
+         "smears": [(51, 33, 8, 12, -60, 40, 3, (255, 244, 190, 170), (255, 255, 255, 210))],
+         "sparks": [(52, 34, 9, 6, 9, 155, 20, (255, 252, 224, 255), (255, 198, 82, 235))]},
+        # f4: crown hairline crack flickers gold at the brow
+        {"wedding": True, "crown": True, "ox": 4, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10,
+         "fa_ang": 42, "fa_len": 13, "ba_ang": 124, "ba_len": 11, "sword_ang": 36,
+         "cape_billow": -14, "cape_lift": 6,
+         "sparks": [(52, 34, 10, 5, 8, 150, 16, (255, 250, 212, 255), (255, 196, 80, 230)),
+                    (46, 22, 4, 4, 6, 150, 10, (255, 236, 160, 255), (255, 210, 100, 220))]},
+        {"wedding": True, "crown": True, "ox": 5, "crouch": 5, "lean": 7, "fl_x": 11, "bl_x": -9,
+         "fa_ang": 40, "fa_len": 12, "ba_ang": 140, "ba_len": 12, "sword_ang": 30,
+         "cape_billow": -13, "cape_lift": 4,
+         "sparks": [(52, 30, 7, 6, 8, 150, 12, (255, 250, 214, 255), (255, 198, 82, 230))]},
+        {"wedding": True, "crown": True, "ox": 3, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8,
+         "fa_ang": 42, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 12,
+         "cape_billow": -11, "cape_lift": 3},
+        {"wedding": True, "crown": True, "ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7,
+         "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22,
+         "cape_billow": -10, "cape_lift": 1},
+    ]
+    save_sheet("raphael_wedding_crown_clash", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_crown_clash])
+
     # Babak 4-5: crown cleaved off — bare head, loosened hair, crimson fury eye
     wedding_unmasked_idle = []
     for i in range(8):
@@ -3149,6 +3309,25 @@ def build_raphael_sheets():
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
     ]
     save_sheet("raphael_wedding_frenzy", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_frenzy])
+
+    # 21k4. raphael_wedding_rabid (8 frames): post-crown-split blind rampage — a relentless
+    # crimson-blade combination that keeps wrenching across both sides with no guard at all.
+    wedding_rabid = [
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -9, "fa_ang": 150, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 168, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 9, "crouch": 5, "lean": 11, "fl_x": 14, "bl_x": -10, "fa_ang": 4, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 2, "cape_billow": -21, "cape_lift": 9, "crimson_blade": True,
+         "smears": [(46, 37, 34, 17, -95, 58, 14, (218, 24, 46, 245), (255, 224, 226, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 10, "crouch": 4, "lean": 9, "fl_x": 13, "bl_x": -10, "fa_ang": -50, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": -66, "cape_billow": -20, "cape_lift": 10, "crimson_blade": True,
+         "smears": [(46, 34, 32, 25, 78, -96, 14, (195, 20, 40, 245), (255, 224, 226, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 11, "crouch": 6, "lean": 12, "fl_x": 15, "bl_x": -11, "fa_ang": 30, "fa_len": 14, "ba_ang": 168, "ba_len": 12, "sword_ang": 40, "cape_billow": -23, "cape_lift": 11, "crimson_blade": True,
+         "smears": [(46, 38, 35, 18, -120, 66, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 9, "crouch": 2, "lean": 8, "fl_x": 13, "bl_x": -9, "fa_ang": -72, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -88, "cape_billow": -19, "cape_lift": 9, "crimson_blade": True,
+         "smears": [(47, 33, 28, 21, 15, -100, 6, (195, 20, 40, 140), (255, 224, 226, 185))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 4, "crouch": 6, "lean": -1, "fl_x": 10, "bl_x": -9, "fa_ang": 156, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": 172, "cape_billow": -11, "cape_lift": 7, "crimson_blade": True},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 11, "crouch": 8, "lean": 12, "fl_x": 15, "bl_x": -12, "fk_bend": 4, "bk_bend": 3, "fa_ang": 36, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": 46, "cape_billow": -24, "cape_lift": 11, "crimson_blade": True,
+         "smears": [(45, 38, 34, 24, -128, 62, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
+        {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 7, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
+    ]
+    save_sheet("raphael_wedding_rabid", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_rabid])
 
     wedding_kneel = []
     for i in range(6):
