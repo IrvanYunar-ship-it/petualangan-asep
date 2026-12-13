@@ -2637,7 +2637,7 @@ export class BattleController {
       this.raphaelActor.scaleY = 1;
       this.raphaelActor.anim = {
         sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
-        frame: Math.floor(this.elapsed * 4.5) % 4,
+        frame: Math.floor(this.elapsed * 4.5) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
@@ -2837,10 +2837,33 @@ export class BattleController {
         break;
       }
       case 'skill1': {
-        const p = Math.min(0.999, a.t / SKILL1_TIME);
-        const frame = Math.floor(p * 10);
+        // Frame order follows the sheet's real beats: charge-scrape (0-1) -> lightning
+        // dash-through blur (2-3) while the iaido slide runs -> delayed cross-cut (4) at the
+        // 0.36s slash -> rising/down follow-through (5-6) -> low settle & recovery (7-8).
+        // This keeps the white-gold cross-cut frame and its flash on the actual hit.
+        const duration = SKILL1_TIME;
+        let frame: number;
+        if (a.t < duration * 0.16) {
+          frame = 0;
+        } else if (a.t < duration * 0.29) {
+          frame = 1;
+        } else if (a.t < duration * 0.43) {
+          frame = 2;
+        } else if (a.t < duration * 0.57) {
+          frame = 3;
+        } else if (a.t < duration * 0.79) {
+          frame = 4;
+        } else if (a.t < duration * 0.875) {
+          frame = 5;
+        } else if (a.t < duration * 0.93) {
+          frame = 6;
+        } else if (a.t < duration * 0.99) {
+          frame = 7;
+        } else {
+          frame = 8;
+        }
         ac.anim = { sheet: 'asep_skill_kilat', frame, frameWidth: 64, frameHeight: 64 };
-        ac.alpha = a.t >= 0.08 && a.t <= 0.24 ? 0.65 : 1;
+        ac.alpha = a.t >= duration * 0.29 && a.t <= duration * 0.57 ? 0.65 : 1;
         ac.flash = a.t >= 0.34 && a.t <= 0.44 ? 0.35 : 0.12;
         ac.flashColor = a.t >= 0.34 ? '#ffd875' : '#7ec4ff';
         break;
@@ -2944,15 +2967,18 @@ export class BattleController {
         case 'strike': {
           const p = Math.min(0.999, r.t / 0.12);
           rc.anim = { sheet: 'pengawal_elit_thrust', frame: 1 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
-          rc.shiftX = 6 * (1 - p * 0.35);
-          rc.scaleX = 1.04;
-          rc.scaleY = 0.97;
+          // Ease the windup recoil (-3px) into the lunge so the first strike frame
+          // no longer snaps the body forward by 9px in a single tick.
+          const lunge = Math.min(1, p / 0.35);
+          rc.shiftX = -3 + 7 * lunge;
+          rc.scaleX = 1 + 0.04 * lunge;
+          rc.scaleY = 1 - 0.03 * lunge;
           break;
         }
         case 'recover': {
-          const p = Math.min(0.999, r.t / 0.8);
+          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelRecoverTime()));
           rc.anim = { sheet: 'pengawal_elit_thrust', frame: 4 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
-          rc.shiftX = 2 * (1 - p);
+          rc.shiftX = 4 * (1 - p);
           break;
         }
         case 'hurt':
@@ -3061,7 +3087,24 @@ export class BattleController {
           rc.anim = { sheet: 'raphael_skill_eruption', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 2;
         } else if (attackKind === 'p3_eclipse') {
-          rc.anim = { sheet: 'raphael_ult_eclipse', frame: 4 + Math.min(8, Math.floor(p * 9)), frameWidth: 80, frameHeight: 64 };
+          // Beat-map to DuelSystem: drag-charge -> swing1 (0.14s) -> swing2 (0.38s)
+          // -> plant (0.62s) -> earthshatter slam impact (0.72s) -> settle, so the
+          // baked smears and the spawned slash/slam VFX land on the same frames.
+          let eclipseFrame: number;
+          if (r.t < 0.14) {
+            eclipseFrame = 4;
+          } else if (r.t < 0.38) {
+            eclipseFrame = 4 + Math.floor(((r.t - 0.14) / 0.24) * 2);
+          } else if (r.t < 0.62) {
+            eclipseFrame = 7 + Math.min(1, Math.floor(((r.t - 0.38) / 0.24) * 2));
+          } else if (r.t < 0.7) {
+            eclipseFrame = 9 + Math.min(1, Math.floor(((r.t - 0.62) / 0.08) * 2));
+          } else if (r.t < 0.9) {
+            eclipseFrame = 11;
+          } else {
+            eclipseFrame = 12;
+          }
+          rc.anim = { sheet: 'raphael_ult_eclipse', frame: Math.min(12, eclipseFrame), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 5;
           rc.darkAura = true;
         } else {
@@ -3760,6 +3803,16 @@ export class BattleController {
           this.spawnArcSlash(x + d * 16, 192, 44, 26, -1.35, 0.95, '#b81024', '#ffd6db', 8, d, 0.24);
           this.spawnDirectionalSparks(x + d * 24, 192, d, '#ff4d5a', 14);
           this.camera.kick(d * 3.5, 0);
+        } else if (fx.kind === 'p2_crescent') {
+          // The crescent shard wave is spawned by the raphael_crescent event; only kick up marble dust here.
+          this.spawnDust(x + d * 6, 220 + dy, -d, 4, '#d4c9b8');
+        } else if (fx.kind === 'p2_eruption') {
+          // Pillar eruption VFX come from the raphael_eruption event; just settle dust at the plunge.
+          this.spawnDust(x, 220 + dy, 0, 4, '#d4c9b8');
+        } else if (fx.kind === 'p3_eclipse') {
+          // Drag-charge scrape at the feet; the real slash/slam VFX arrive from the dedicated eclipse events.
+          this.spawnDust(x, 220 + dy, -d, 5, '#7a2c36');
+          this.spawnDirectionalSparks(x - d * 10, 216 + dy, -d, '#ff4d5a', 6);
         } else {
           // p2_lunge: Crimson Thrust
           this.spawnSlash(x - d * 10, 196, x + d * 64, 194, '#d92638', 6);

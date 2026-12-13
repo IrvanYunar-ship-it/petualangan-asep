@@ -1364,8 +1364,10 @@ def build_asep_sheets():
 
     # 9. asep_hurt (6 frames): Smooth recoil & stagger recovery
     hurt = [
-        {"ox": -4, "crouch": 2, "lean": -5, "head_ox": -2, "fl_x": 5, "bl_x": -7, "fa_ang": -30, "fa_len": 10, "ba_ang": 158, "ba_len": 9, "sword_ang": -60, "cloth_flow": 5},
-        {"ox": -6, "crouch": 3, "lean": -7, "head_ox": -3, "fl_x": 3, "bl_x": -8, "fa_ang": -22, "fa_len": 10, "ba_ang": 168, "ba_len": 9, "sword_ang": -45, "cloth_flow": 7},
+        {"ox": -4, "crouch": 2, "lean": -5, "head_ox": -2, "head_oy": -1, "fl_x": 5, "bl_x": -7, "fa_ang": -30, "fa_len": 10, "ba_ang": 158, "ba_len": 9, "sword_ang": -60, "cloth_flow": 5,
+         "speed_lines": [(42, 35, 10, (200, 226, 255, 130)), (40, 46, 8, (236, 253, 255, 150))]},
+        {"ox": -6, "crouch": 3, "lean": -7, "head_ox": -3, "head_oy": -1, "fl_x": 3, "bl_x": -8, "fa_ang": -22, "fa_len": 10, "ba_ang": 168, "ba_len": 9, "sword_ang": -45, "cloth_flow": 7,
+         "speed_lines": [(40, 37, 9, (200, 226, 255, 100))]},
         {"ox": -5, "crouch": 4, "lean": -6, "head_ox": -2, "fl_x": 4, "bl_x": -7, "fa_ang": -10, "fa_len": 10, "ba_ang": 158, "ba_len": 9, "sword_ang": -30, "cloth_flow": 6},
         {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 5, "bl_x": -6, "fa_ang": 10, "fa_len": 9, "ba_ang": 146, "ba_len": 8, "sword_ang": -18, "cloth_flow": 3},
         {"ox": -2, "crouch": 3, "lean": -1, "fl_x": 6, "bl_x": -6, "fa_ang": 20, "fa_len": 9, "ba_ang": 138, "ba_len": 8, "sword_ang": -20, "cloth_flow": 1},
@@ -2535,7 +2537,7 @@ def build_raphael_sheets():
 
     # 13. raphael_p1_cleave (8 frames): Heavy overhead cleave w/ crimson wide arc smear (ref_raphael_helm.png)
     p1_cleave = [
-        {"ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
+        {"ox": -3, "crouch": 2, "lean": -2, "fl_x": 6, "bl_x": -8, "fa_ang": -25, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": -70, "cape_billow": -8, "cape_lift": 3},
         {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "ba_ang": 62, "ba_len": 11, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
         {"ox": -5, "oy": -2, "crouch": 2, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -118, "fa_len": 12, "ba_ang": 72, "ba_len": 11, "sword_ang": -138, "cape_billow": -4, "cape_lift": 6},
         # f3-f4: MASSIVE CRIMSON-GOLD OVERHEAD CLEAVE!
@@ -2548,7 +2550,7 @@ def build_raphael_sheets():
          "smears": [(44, 37, 27, 19, -52, 66, 7, (176, 22, 46, 145), (255, 198, 200, 195))]},
         {"ox": 8, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 152, "ba_len": 12, "sword_ang": 48, "cape_billow": -16, "cape_lift": 5},
         {"ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
-        {"ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
+        {"ox": 0, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": 35, "fa_len": 11, "ba_ang": 125, "ba_len": 12, "sword_ang": -35, "cape_billow": -10, "cape_lift": 1},
     ]
     save_sheet("raphael_p1_cleave", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_cleave])
 
@@ -2559,7 +2561,7 @@ def build_raphael_sheets():
         {"ox": -7, "crouch": 4, "lean": -8, "fl_x": 4, "bl_x": -9, "fa_ang": -36, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": -86, "cape_billow": 5, "cape_lift": 5},
         {"ox": -5, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -8, "fa_ang": -20, "fa_len": 11, "ba_ang": 146, "ba_len": 12, "sword_ang": -70, "cape_billow": 0, "cape_lift": 3},
         {"ox": -3, "crouch": 2, "lean": -3, "fl_x": 6, "bl_x": -7, "fa_ang": 0, "fa_len": 11, "ba_ang": 135, "ba_len": 12, "sword_ang": -52, "cape_billow": -4, "cape_lift": 2},
-        {"ox": -1, "crouch": 2, "lean": -1, "fl_x": 7, "bl_x": -7, "fa_ang": 22, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -40, "cape_billow": -8, "cape_lift": 1},
+        {"ox": 0, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": 35, "fa_len": 11, "ba_ang": 125, "ba_len": 12, "sword_ang": -35, "cape_billow": -10, "cape_lift": 1},
     ]
     save_sheet("raphael_p1_stagger", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_stag])
 
@@ -2602,7 +2604,7 @@ def build_raphael_sheets():
 
     # 17. raphael_p2_combo1 (8 frames): Brutal crimson horizontal cleave (ref_raphael_unmasked.png)
     p2_c1 = [
-        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": 145, "fa_len": 12, "ba_ang": 68, "ba_len": 11, "sword_ang": 162, "cape_billow": -7, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -2, "crouch": 4, "lean": 0, "fl_x": 7, "bl_x": -9, "fa_ang": 100, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 112, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -10, "fa_ang": 152, "fa_len": 12, "ba_ang": 56, "ba_len": 11, "sword_ang": 170, "cape_billow": -6, "cape_lift": 5, "crimson_blade": True},
         {"ox": -2, "crouch": 5, "lean": -2, "fl_x": 8, "bl_x": -10, "fa_ang": 136, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": 150, "cape_billow": -8, "cape_lift": 6, "crimson_blade": True},
         {"ox": 10, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 8, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 5, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
@@ -2611,13 +2613,13 @@ def build_raphael_sheets():
          "smears": [(48, 38, 30, 14, -35, 65, 8, (218, 28, 48, 150), (255, 224, 226, 195))]},
         {"ox": 8, "crouch": 4, "lean": 7, "fl_x": 12, "bl_x": -9, "fa_ang": 34, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 34, "cape_billow": -15, "cape_lift": 5, "crimson_blade": True},
         {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 25, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p2_combo1", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c1])
 
     # 18. raphael_p2_combo2 (8 frames): Savage upward crimson backhand
     p2_c2 = [
-        {"ox": -2, "crouch": 5, "lean": 1, "fl_x": 7, "bl_x": -9, "fa_ang": 78, "fa_len": 12, "ba_ang": 102, "ba_len": 11, "sword_ang": 118, "cape_billow": -10, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -2, "crouch": 5, "lean": 2, "fl_x": 7, "bl_x": -9, "fa_ang": 64, "fa_len": 12, "ba_ang": 100, "ba_len": 11, "sword_ang": 78, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
         {"ox": -3, "crouch": 7, "lean": 1, "fl_x": 8, "bl_x": -10, "fa_ang": 92, "fa_len": 12, "ba_ang": 90, "ba_len": 11, "sword_ang": 132, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
         {"ox": 1, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 88, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
         {"ox": 10, "crouch": 1, "lean": 8, "fl_x": 13, "bl_x": -9, "fa_ang": -54, "fa_len": 13, "ba_ang": 162, "ba_len": 12, "sword_ang": -70, "cape_billow": -19, "cape_lift": 10, "crimson_blade": True,
@@ -2626,13 +2628,13 @@ def build_raphael_sheets():
          "smears": [(47, 34, 29, 22, 15, -100, 7, (196, 22, 42, 145), (255, 224, 226, 195))]},
         {"ox": 7, "crouch": 2, "lean": 6, "fl_x": 11, "bl_x": -8, "fa_ang": -48, "fa_len": 12, "ba_ang": 152, "ba_len": 12, "sword_ang": -62, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
         {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": -12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": -25, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 32, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 18, "cape_billow": -12, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p2_combo2", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c2])
 
     # 19. raphael_p2_slam (10 frames): Crushing overhead ground-slam (f3-f4 preserved as slam peak for cutscenes!)
     p2_slam = [
-        {"ox": -4, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -9, "fa_ang": -125, "fa_len": 12, "ba_ang": 74, "ba_len": 11, "sword_ang": -150, "cape_billow": -6, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": -45, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": -80, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": -5, "oy": -2, "crouch": 1, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -110, "fa_len": 13, "ba_ang": 62, "ba_len": 11, "sword_ang": -130, "cape_billow": -4, "cape_lift": 7, "crimson_blade": True},
         {"ox": -2, "oy": -4, "crouch": 0, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": -95, "fa_len": 13, "ba_ang": 78, "ba_len": 11, "sword_ang": -105, "cape_billow": -8, "cape_lift": 9, "crimson_blade": True},
         # f3-f4: CRUSHING OVERHEAD SLAM (cutscene anchor!)
@@ -2645,13 +2647,13 @@ def build_raphael_sheets():
         {"ox": 9, "crouch": 7, "lean": 8, "fl_x": 12, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "ba_ang": 148, "ba_len": 12, "sword_ang": 50, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
         {"ox": 7, "crouch": 5, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 45, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 38, "cape_billow": -14, "cape_lift": 4, "crimson_blade": True},
         {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 47, "fa_len": 12, "ba_ang": 130, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p2_slam", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_slam])
 
     # 20. raphael_p2_lunge (8 frames): Crimson piercing thrust!
     p2_lunge = [
-        {"ox": -4, "crouch": 6, "lean": 2, "fl_x": 8, "bl_x": -10, "fa_ang": 158, "fa_len": 10, "ba_ang": 68, "ba_len": 11, "sword_ang": 5, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
+        {"ox": -3, "crouch": 5, "lean": 1, "fl_x": 8, "bl_x": -9, "fa_ang": 108, "fa_len": 11, "ba_ang": 80, "ba_len": 11, "sword_ang": 8, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
         {"ox": -5, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -11, "fa_ang": 166, "fa_len": 10, "ba_ang": 58, "ba_len": 11, "sword_ang": 2, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
         {"ox": -6, "crouch": 8, "lean": 5, "fl_x": 10, "bl_x": -12, "fa_ang": 172, "fa_len": 10, "ba_ang": 52, "ba_len": 11, "sword_ang": 0, "cape_billow": -15, "cape_lift": 6, "crimson_blade": True},
         {"ox": 12, "crouch": 7, "lean": 12, "fl_x": 15, "bl_x": -13, "fa_ang": 0, "fa_len": 14, "ba_ang": 170, "ba_len": 12, "sword_ang": 0, "cape_billow": -23, "cape_lift": 9, "crimson_blade": True,
@@ -2660,7 +2662,7 @@ def build_raphael_sheets():
          "smears": [(52, 39, 26, 6, -20, 20, 6, (218, 28, 48, 150), (255, 232, 234, 200))]},
         {"ox": 9, "crouch": 6, "lean": 8, "fl_x": 13, "bl_x": -11, "fa_ang": 14, "fa_len": 13, "ba_ang": 152, "ba_len": 12, "sword_ang": 12, "cape_billow": -18, "cape_lift": 6, "crimson_blade": True},
         {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 30, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 44, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 24, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p2_lunge", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 50 + p.get("ox", 0), 61) for p in p2_lunge])
 
@@ -2674,7 +2676,7 @@ def build_raphael_sheets():
         {"ox": -7, "crouch": 4, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -35, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": -82, "cape_billow": 4, "cape_lift": 6, "crimson_blade": True},
         {"ox": -5, "crouch": 4, "lean": -5, "fl_x": 7, "bl_x": -8, "fa_ang": -18, "fa_len": 12, "ba_ang": 146, "ba_len": 12, "sword_ang": -62, "cape_billow": -1, "cape_lift": 4, "crimson_blade": True},
         {"ox": -3, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -8, "fa_ang": 10, "fa_len": 12, "ba_ang": 135, "ba_len": 12, "sword_ang": -28, "cape_billow": -6, "cape_lift": 3, "crimson_blade": True},
-        {"ox": -1, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -8, "fa_ang": 34, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 8, "cape_billow": -11, "cape_lift": 2, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p2_stagger", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_stag])
 
@@ -2708,7 +2710,7 @@ def build_raphael_sheets():
 
     # 21f. raphael_p3_frenzy (12 frames): Phase 3 wild close-range multi-slash flurry
     p3_frenzy = [
-        {"ox": -3, "crouch": 5, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": 148, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 165, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
+        {"ox": -3, "crouch": 5, "lean": 0, "fl_x": 8, "bl_x": -9, "fa_ang": 102, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 118, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": 9, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 4, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
          "smears": [(46, 37, 33, 17, -95, 58, 14, (218, 24, 46, 245), (255, 224, 226, 255))]},
         {"ox": 10, "crouch": 5, "lean": 8, "fl_x": 13, "bl_x": -10, "fa_ang": 22, "fa_len": 13, "ba_ang": 164, "ba_len": 12, "sword_ang": 24, "cape_billow": -18, "cape_lift": 7, "crimson_blade": True,
@@ -2725,16 +2727,14 @@ def build_raphael_sheets():
          "smears": [(46, 38, 28, 21, -50, 68, 7, (176, 14, 32, 145), (255, 208, 214, 190))]},
         {"ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
         {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 32, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 25, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_p3_frenzy", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_frenzy])
 
     # 21f-2. raphael_skill_crescent (8 frames): Skill 1 — Gelombang Sabit Merah (Marble-scooping crescent)
     r_crescent = [
         # f0-f2: Blade tip driven low, scooping under the marble floor with scraping sparks
-        {"ox": -4, "crouch": 7, "lean": -4, "fl_x": 8, "bl_x": -11, "fk_bend": 3,
-         "fa_ang": 152, "fa_len": 11, "ba_ang": 76, "ba_len": 11, "sword_ang": 164, "cape_billow": -9, "cape_lift": 4, "crimson_blade": True,
-         "sparks": [(50, 61, 41, 6, 8, 165, 28, (255, 226, 210, 255), (236, 96, 74, 235))]},
+        {"ox": -2, "crouch": 5, "lean": 0, "fl_x": 8, "bl_x": -10, "fa_ang": 96, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 90, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
         {"ox": -5, "crouch": 8, "lean": -5, "fl_x": 8, "bl_x": -12, "fk_bend": 3,
          "fa_ang": 164, "fa_len": 11, "ba_ang": 68, "ba_len": 11, "sword_ang": 174, "cape_billow": -11, "cape_lift": 6, "crimson_blade": True,
          "sparks": [(52, 61, 42, 7, 9, 160, 22, (255, 236, 224, 255), (236, 92, 70, 240))]},
@@ -2754,16 +2754,14 @@ def build_raphael_sheets():
         # f6-f7: Heavy recovery, cape settling
         {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8,
          "fa_ang": 12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 0, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 2, "crouch": 3, "lean": 4, "fl_x": 8, "bl_x": -8,
-         "fa_ang": 38, "fa_len": 12, "ba_ang": 128, "ba_len": 12, "sword_ang": 22, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_skill_crescent", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_crescent])
 
     # 21f-3. raphael_skill_eruption (10 frames): Skill 2 — Ledakan Pilar Gelap (Two-handed greatsword driven down to shatter marble)
     r_eruption = [
         # f0-f2: Raising the greatsword high, both gauntlets locking the grip
-        {"ox": -2, "crouch": 3, "lean": -3, "fl_x": 8, "bl_x": -10,
-         "fa_ang": -120, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -145, "cape_billow": -9, "cape_lift": 5, "crimson_blade": True, "two_hand": True},
+        {"ox": -2, "crouch": 4, "lean": -1, "fl_x": 8, "bl_x": -10, "fa_ang": -40, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": -78, "cape_billow": -10, "cape_lift": 5, "crimson_blade": True, "two_hand": True},
         {"ox": -3, "oy": -3, "crouch": 1, "lean": -4, "fl_x": 8, "bl_x": -10,
          "fa_ang": -105, "fa_len": 13, "ba_ang": 64, "ba_len": 11, "sword_ang": -125, "cape_billow": -7, "cape_lift": 8, "crimson_blade": True, "two_hand": True},
         {"ox": -1, "oy": -5, "crouch": 0, "lean": -2, "fl_x": 9, "bl_x": -9,
@@ -2788,18 +2786,14 @@ def build_raphael_sheets():
          "fa_ang": 64, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 68, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True, "two_hand": True},
         {"ox": 2, "oy": 0, "crouch": 6, "lean": 4, "fl_x": 10, "bl_x": -9,
          "fa_ang": 52, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 44, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
-        {"ox": 1, "oy": 0, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8,
-         "fa_ang": 46, "fa_len": 12, "ba_ang": 126, "ba_len": 12, "sword_ang": 26, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_skill_eruption", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eruption])
 
     # 21f-4. raphael_ult_eclipse (14 frames): Ultimate — Gerhana Darah (Sword-drag charge -> 2 heavy swings -> Earthshatter Slam)
     r_eclipse = [
         # f0-f3: Loping charge, greatsword dragging the marble and throwing sparks
-        {"ox": -2, "crouch": 5, "lean": 9, "fl_x": 12, "bl_x": -11,
-         "fa_ang": 148, "fa_len": 12, "ba_ang": 158, "ba_len": 12, "sword_ang": 166, "cape_billow": -13, "cape_lift": 7, "crimson_blade": True,
-         "speed_lines": [(4, 32, 18, (182, 16, 34, 225)), (6, 44, 16, (255, 214, 218, 205))],
-         "sparks": [(50, 61, 61, 6, 8, 160, 28, (255, 240, 226, 255), (230, 88, 66, 235))]},
+        {"ox": -1, "crouch": 5, "lean": 5, "fl_x": 10, "bl_x": -10, "fa_ang": 100, "fa_len": 12, "ba_ang": 118, "ba_len": 12, "sword_ang": 118, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
         {"ox": 2, "crouch": 6, "lean": 11, "fl_x": 14, "bl_x": -12,
          "fa_ang": 156, "fa_len": 12, "ba_ang": 164, "ba_len": 12, "sword_ang": 172, "cape_billow": -17, "cape_lift": 9, "crimson_blade": True,
          "speed_lines": [(2, 28, 22, (186, 16, 36, 240)), (4, 42, 20, (255, 218, 222, 220))],
@@ -2847,8 +2841,7 @@ def build_raphael_sheets():
          "smears": [(46, 39, 29, 22, -55, 75, 9, (192, 17, 35, 170), (255, 214, 220, 215))],
          "debris": [(48, 60, 68, 5, 14, 8, (200, 190, 208, 235), (144, 134, 162, 220))]},
         # f13: Heavy exhale recovery
-        {"ox": 3, "crouch": 4, "lean": 4, "fl_x": 9, "bl_x": -8,
-         "fa_ang": 48, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 26, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
+        {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
     save_sheet("raphael_ult_eclipse", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eclipse])
 
@@ -3198,16 +3191,16 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
         return add_ground_shadow(img, 24, 50, 61)
 
     if frame_idx == 5:
-        # Slamming into Phase 2 menacing idle stance
+        # Slamming into Phase 2 menacing idle stance (matches Phase 2 idle frame 0)
         img = render_raphael_frame({
-            "crouch": 3, "lean": 4,
+            "crouch": 4, "lean": 4,
             "fl_x": 8, "bl_x": -8,
             "fa_ang": 48, "fa_len": 12,
             "sword_ang": 25,
-            "cape_billow": -14, "cape_lift": 3,
+            "cape_billow": -15, "cape_lift": 4,
             "crimson_blade": True,
         }, phase2=True)
-        return add_ground_shadow(img, 24, 48, 61)
+        return add_ground_shadow(img, 22, 49, 61)
 
     # Frames 3 & 4: FURIOUS ROAR PEAK — chest puffed, head back, cape whipping wildly, crimson aura!
     W, H = 80, 64
@@ -5282,7 +5275,11 @@ def build_pengawal_elit_sheets():
     # pengawal_elit_windup (8 frames): Spear pull-back anticipation coil
     windup = []
     for i in range(8):
-        u = i / 7.0
+        raw = i / 7.0
+        # Ease-in anticipation: hold the guard a beat, then coil back sharply.
+        u = raw ** 1.35
+        # Crimson tassel whips out as the spear is wrenched back.
+        whip = math.sin(raw * math.pi * 2.0) * (1.0 - raw) * 1.6
         windup.append(render_pengawal_elit_frame({
             "ox": round(-4 * u),
             "crouch": round(1 + 5 * u),
@@ -5291,7 +5288,7 @@ def build_pengawal_elit_sheets():
             "fa_ang": 25 + 125 * u, "fa_len": 10 - 2 * u,
             "ba_ang": 135 + 25 * u, "ba_len": 9,
             "spear_ang": -30 + 30 * u,
-            "tassel_wave": round(-2 * u),
+            "tassel_wave": round(-2 * u + whip),
         }))
     save_sheet("pengawal_elit_windup", windup)
 
@@ -5307,7 +5304,8 @@ def build_pengawal_elit_sheets():
          ]},
         {"ox": 4, "crouch": 6, "lean": 9, "fl_x": 13, "bl_x": -12, "fa_ang": 2, "fa_len": 12, "spear_ang": 2, "tassel_wave": -4,
          "smears": [(56, 41, 18, 5, -18, 18, 5, (218, 230, 248, 140), (255, 255, 255, 190))]},
-        {"ox": 3, "crouch": 5, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 8, "fa_len": 11, "spear_ang": -4, "tassel_wave": -3},
+        {"ox": 3, "crouch": 5, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 8, "fa_len": 11, "spear_ang": -4, "tassel_wave": -3,
+         "smears": [(52, 41, 12, 4, -14, 14, 3, (218, 230, 248, 90), (255, 255, 255, 130))]},
         {"ox": 2, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": 15, "fa_len": 10, "spear_ang": -12, "tassel_wave": -2},
         {"ox": 1, "crouch": 2, "lean": 3, "fl_x": 8, "bl_x": -7, "fa_ang": 20, "fa_len": 10, "spear_ang": -22, "tassel_wave": -1},
         {"ox": 0, "crouch": 1, "lean": 1, "fl_x": 6, "bl_x": -6, "fa_ang": 25, "fa_len": 10, "spear_ang": -30, "tassel_wave": 0},
