@@ -2023,10 +2023,11 @@ export class PixelRenderer {
       this.drawEndingAHillProceduralBase(time, gazing);
     }
 
-    // Asep on the misty path (3/4 back view matching cg_ending_a).
-    // 'walk' loops quietly up the dirt path; 'gaze' stops him so he stares at the distant
-    // palace while the wedding bell tolls before the final choice; the two choice responses
-    // ('accept' resumes walking away, 'descend' squares up toward the palace) ease out of gaze.
+    // Asep on the misty path.
+    // 'walk' loops quietly up the dirt path (3/4 back view); 'gaze' stops him so he stares at
+    // the distant palace while the wedding bell tolls before the final choice. The two choice
+    // responses ease out of gaze: 'accept' turns and walks DOWN toward the camera (front view,
+    // away from the palace), while 'descend' keeps the back view and squares up toward it.
     let asepSheet: BattleSheetId = 'asep_hill_walk';
     let asepFrame = Math.floor(time * 4.5) % 6;
     let asepX = 136;
@@ -2046,11 +2047,15 @@ export class PixelRenderer {
         asepX = 150;
         asepY = 190;
       } else {
-        const p = Math.min(1, (responseT - 0.5) / 0.35);
-        asepSheet = 'asep_hill_walk';
+        // Option 1 ("accept"): walk DOWN toward the camera, away from the palace,
+        // matching the maghrib front-view walk sheet.
+        const p = Math.min(1, (responseT - 0.5) / 0.5);
+        const step = Math.min(1, p / 0.7);
+        const tail = Math.max(0, (p - 0.7) / 0.3);
+        asepSheet = 'asep_hill_walk_front';
         asepFrame = Math.floor(time * 4.2) % 6;
-        asepX = Math.round(150 + (136 - 150) * p);
-        asepY = Math.round(190 + (194 - 190) * p);
+        asepX = Math.round(150 + (126 - 150) * step + (122 - 126) * tail);
+        asepY = Math.round(190 + (224 - 190) * step + (232 - 224) * tail);
         asepAlpha = p;
       }
     } else if (hillMode === 'descend') {
@@ -2104,19 +2109,19 @@ export class PixelRenderer {
       }
     }
 
-    // Drifting golden-dusk dust motes & thin floating petals catching the last light
+    // Drifting warm gold-magenta dusk dust motes & floating petals (maghrib light)
     for (let i = 0; i < 24; i++) {
       const mx = (i * 37 + Math.floor(time * (10 + (i % 3) * 3))) % VIEW_WIDTH;
       const my = 70 + ((i * 23 + Math.floor(time * (4 + (i % 2) * 3) + Math.sin(time * 1.4 + i) * 7)) % 180);
       const pulse = 0.26 + 0.3 * Math.sin(time * 2.1 + i * 0.8);
       if (i % 5 === 0) {
-        ctx.fillStyle = `rgba(255, 228, 162, ${pulse.toFixed(2)})`;
+        ctx.fillStyle = `rgba(255, 210, 168, ${pulse.toFixed(2)})`;
         ctx.fillRect(mx, my, 2, 1);
       } else if (i % 3 === 0) {
-        ctx.fillStyle = `rgba(214, 170, 96, ${pulse.toFixed(2)})`;
+        ctx.fillStyle = `rgba(230, 150, 138, ${pulse.toFixed(2)})`;
         ctx.fillRect(mx, my, 2, 2);
       } else {
-        ctx.fillStyle = `rgba(255, 206, 148, ${(pulse + 0.08).toFixed(2)})`;
+        ctx.fillStyle = `rgba(255, 186, 156, ${(pulse + 0.08).toFixed(2)})`;
         ctx.fillRect(mx + Math.round(Math.sin(time + i) * 2), my, i % 4 === 0 ? 2 : 1, 1);
       }
     }
@@ -2129,23 +2134,24 @@ export class PixelRenderer {
   private drawEndingAHillDuskOverlays(time: number, gazing: boolean): void {
     const { ctx } = this;
 
-    // Warm golden-dusk atmospheric wash rising out of the valley
+    // Deep red-purple (maghrib) atmospheric wash rising out of the valley:
+    // indigo-plum at the ridge line fading into warm magenta & amber near the grass.
     const dusk = ctx.createLinearGradient(0, VIEW_HEIGHT * 0.4, 0, VIEW_HEIGHT);
-    dusk.addColorStop(0, 'rgba(255, 198, 122, 0.06)');
-    dusk.addColorStop(0.55, 'rgba(255, 170, 92, 0.05)');
-    dusk.addColorStop(1, 'rgba(118, 68, 38, 0.11)');
+    dusk.addColorStop(0, 'rgba(180, 92, 128, 0.08)');
+    dusk.addColorStop(0.55, 'rgba(140, 64, 112, 0.07)');
+    dusk.addColorStop(1, 'rgba(86, 40, 74, 0.14)');
     ctx.fillStyle = dusk;
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
-    // Soft drifting valley mist bands (gradient edges so there are no hard rectangles)
+    // Soft drifting valley mist bands tinted plum-magenta (gradient edges, no hard rectangles)
     for (let i = 0; i < 4; i++) {
       const bandY = 148 + i * 18;
       const drift = Math.sin(time * (0.18 + i * 0.05) + i * 1.7) * 22;
       const bandH = 26 + (i % 2) * 10;
       const mist = ctx.createLinearGradient(0, bandY - bandH / 2, 0, bandY + bandH / 2);
-      mist.addColorStop(0, 'rgba(255, 224, 178, 0)');
-      mist.addColorStop(0.5, `rgba(255, 214, 160, ${(0.14 - i * 0.02).toFixed(3)})`);
-      mist.addColorStop(1, 'rgba(255, 224, 178, 0)');
+      mist.addColorStop(0, 'rgba(214, 156, 178, 0)');
+      mist.addColorStop(0.5, `rgba(204, 146, 172, ${(0.14 - i * 0.02).toFixed(3)})`);
+      mist.addColorStop(1, 'rgba(214, 156, 178, 0)');
       ctx.fillStyle = mist;
       ctx.fillRect(-40 + drift, bandY - bandH / 2, VIEW_WIDTH + 80, bandH);
     }
@@ -2195,17 +2201,17 @@ export class PixelRenderer {
   private drawEndingAHillProceduralBase(time: number, gazing: boolean): void {
     const { ctx } = this;
 
-    // Overcast misty mountain sky matching cg_ending_a
+    // Deep red-purple (maghrib) sunset sky: indigo-plum fading into warm magenta & amber
     const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
-    sky.addColorStop(0, '#9aa8ae');
-    sky.addColorStop(0.45, '#bac5c9');
-    sky.addColorStop(0.8, '#d2dbdc');
-    sky.addColorStop(1, '#bcc7c9');
+    sky.addColorStop(0, '#221a3a');
+    sky.addColorStop(0.4, '#4a2a4a');
+    sky.addColorStop(0.72, '#8a4a5a');
+    sky.addColorStop(1, '#c07a5e');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
-    // Distant hazy mountain ridges
-    ctx.fillStyle = '#8b999f';
+    // Distant hazy mountain ridges (plum-magenta silhouettes against the sunset)
+    ctx.fillStyle = '#4a3550';
     ctx.beginPath();
     ctx.moveTo(0, 128);
     ctx.lineTo(75, 108);
@@ -2218,7 +2224,7 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#7c8b90';
+    ctx.fillStyle = '#3a2a44';
     ctx.beginPath();
     ctx.moveTo(0, 146);
     ctx.lineTo(110, 134);
@@ -2230,21 +2236,21 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Distant tiered-roof stone palace/citadel on right ridge
+    // Distant tiered-roof stone palace/citadel on right ridge (warm plum silhouette)
     const cx = 310;
     const cy = 112;
     // Outer wall & corner watchtowers
-    ctx.fillStyle = '#8d928f';
+    ctx.fillStyle = '#6a4650';
     ctx.fillRect(cx + 6, cy - 16, 118, 24);
     ctx.fillRect(cx, cy - 30, 16, 38);
     ctx.fillRect(cx + 116, cy - 28, 16, 36);
     // Central main keep & tiered roofs
-    ctx.fillStyle = '#7b8282';
+    ctx.fillStyle = '#5a3a48';
     ctx.fillRect(cx + 34, cy - 38, 62, 26);
     ctx.fillRect(cx + 48, cy - 58, 34, 24);
     ctx.fillRect(cx + 56, cy - 72, 18, 16);
     // Roofs
-    ctx.fillStyle = '#4a5357';
+    ctx.fillStyle = '#33263f';
     ctx.fillRect(cx - 3, cy - 34, 22, 5);
     ctx.fillRect(cx + 2, cy - 39, 12, 5);
     ctx.fillRect(cx + 113, cy - 32, 22, 5);
@@ -2290,21 +2296,21 @@ export class PixelRenderer {
       ctx.fillRect(lx, ly, 2, 2);
     }
 
-    // Misty pine/forest silhouettes below the citadel
-    ctx.fillStyle = '#4b5b53';
+    // Misty pine/forest silhouettes below the citadel (dark plum-green in the dusk)
+    ctx.fillStyle = '#332a32';
     for (let i = 0; i < 18; i++) {
       const tx = 250 + i * 13;
       const th = 16 + ((i * 7) % 14);
       ctx.fillRect(tx, 132 - th, 10, th + 20);
     }
 
-    // Layered drifting valley mist + continuous parallax mist wisps
+    // Layered drifting valley mist + continuous parallax mist wisps (warm plum-magenta)
     const mistDrift = Math.floor(Math.sin(time * 0.45) * 14);
-    ctx.fillStyle = 'rgba(222, 230, 232, 0.55)';
+    ctx.fillStyle = 'rgba(214, 168, 180, 0.55)';
     ctx.fillRect(140 + mistDrift, 120, 340, 28);
-    ctx.fillStyle = 'rgba(208, 218, 222, 0.65)';
+    ctx.fillStyle = 'rgba(196, 150, 168, 0.65)';
     ctx.fillRect(100 - mistDrift, 138, 380, 34);
-    ctx.fillStyle = 'rgba(196, 208, 212, 0.5)';
+    ctx.fillStyle = 'rgba(180, 140, 158, 0.5)';
     ctx.fillRect(180 + mistDrift, 158, 300, 30);
 
     for (let i = 0; i < 4; i++) {
@@ -2312,12 +2318,12 @@ export class PixelRenderer {
       const speed = 7 + i * 2.5;
       const wx = Math.floor(((time * speed + i * 135) % (VIEW_WIDTH + bandW)) - bandW);
       const wy = 118 + i * 15;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 240, 242, 0.24)' : 'rgba(214, 226, 230, 0.2)';
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(220, 176, 186, 0.24)' : 'rgba(200, 156, 172, 0.2)';
       ctx.fillRect(wx, wy, bandW, 7);
     }
 
-    // Lush grassy hillside on left-foreground sloping toward the valley
-    ctx.fillStyle = '#3c4f33';
+    // Lush grassy hillside on left-foreground sloping toward the valley (dusk-tinted green)
+    ctx.fillStyle = '#3a4030';
     ctx.beginPath();
     ctx.moveTo(0, 134);
     ctx.lineTo(135, 146);
@@ -2329,7 +2335,7 @@ export class PixelRenderer {
     ctx.fill();
 
     // Darker grassy foreground slope
-    ctx.fillStyle = '#293823';
+    ctx.fillStyle = '#282b22';
     ctx.beginPath();
     ctx.moveTo(0, 186);
     ctx.lineTo(190, 206);
@@ -2339,8 +2345,8 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Winding dirt path curving from foreground-left into the mist
-    ctx.fillStyle = '#6c6557';
+    // Winding dirt path curving from foreground-left into the mist (warm dusk brown)
+    ctx.fillStyle = '#6a5444';
     ctx.beginPath();
     ctx.moveTo(88, VIEW_HEIGHT);
     ctx.lineTo(154, VIEW_HEIGHT);
@@ -2867,13 +2873,14 @@ export class PixelRenderer {
     ctx.translate(0, -scrollY);
 
     // --------------------------------------------------------- Unified Sky Backdrop (y: 0..760)
-    // Seamless vertical gradient from deep twilight at top down into overcast misty slate at valley level
+    // Seamless deep red-purple (maghrib) gradient: indigo-night at top down into a warm
+    // amber-magenta valley horizon, held consistent for the whole vertical pan.
     const sky = ctx.createLinearGradient(0, 0, 0, 740);
-    sky.addColorStop(0, '#0f1629');
-    sky.addColorStop(0.24, '#1b2640');
-    sky.addColorStop(0.52, '#3d4f69');
-    sky.addColorStop(0.76, '#7a8c98');
-    sky.addColorStop(1, '#bcc7c9');
+    sky.addColorStop(0, '#140f28');
+    sky.addColorStop(0.24, '#2a1c3a');
+    sky.addColorStop(0.52, '#5a2f52');
+    sky.addColorStop(0.76, '#a4555e');
+    sky.addColorStop(1, '#d89a6a');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, VIEW_WIDTH, 760);
 
@@ -2887,43 +2894,43 @@ export class PixelRenderer {
         continue;
       }
       ctx.globalAlpha = twinkle;
-      ctx.fillStyle = i % 6 === 0 ? '#ffe5b4' : '#e2ecff';
+      ctx.fillStyle = i % 6 === 0 ? '#ffe6c2' : '#f0d8e0';
       ctx.fillRect(sx, sy, i % 15 === 0 ? 2 : 1, i % 15 === 0 ? 2 : 1);
     }
     ctx.globalAlpha = 1;
 
-    // Veiled crescent moon in upper-right twilight mist
+    // Veiled crescent moon in upper-right maghrib haze
     const moonX = 368;
     const moonY = 74;
     const moonHalo = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 58);
-    moonHalo.addColorStop(0, 'rgba(224, 236, 250, 0.24)');
-    moonHalo.addColorStop(0.5, 'rgba(176, 198, 224, 0.09)');
-    moonHalo.addColorStop(1, 'rgba(176, 198, 224, 0)');
+    moonHalo.addColorStop(0, 'rgba(240, 214, 224, 0.24)');
+    moonHalo.addColorStop(0.5, 'rgba(214, 168, 190, 0.09)');
+    moonHalo.addColorStop(1, 'rgba(214, 168, 190, 0)');
     ctx.fillStyle = moonHalo;
     ctx.beginPath();
     ctx.arc(moonX, moonY, 58, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(242, 246, 255, 0.9)';
+    ctx.fillStyle = 'rgba(255, 240, 224, 0.9)';
     ctx.beginPath();
     ctx.arc(moonX, moonY, 13, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#18223a';
+    ctx.fillStyle = '#2a1c32';
     ctx.beginPath();
     ctx.arc(moonX - 4, moonY - 2, 11, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft drifting twilight cloud ribbons across Band 4 & Band 3
+    // Soft drifting dusk cloud ribbons across Band 4 & Band 3 (warm rose-plum)
     const cloudShift = Math.floor((time * 4.5) % (VIEW_WIDTH + 160)) - 140;
-    ctx.fillStyle = 'rgba(182, 198, 218, 0.14)';
+    ctx.fillStyle = 'rgba(220, 170, 180, 0.14)';
     ctx.fillRect(cloudShift, 118, 110, 6);
     ctx.fillRect(cloudShift + 18, 113, 66, 5);
     ctx.fillRect(VIEW_WIDTH - cloudShift - 60, 178, 128, 7);
     ctx.fillRect(VIEW_WIDTH - cloudShift - 36, 173, 76, 5);
 
     // --------------------------------------------------------- Band 3 (y: 200..470): Misty Mountain Ridges & Wind Petals
-    // Far misty ridge
-    ctx.fillStyle = '#526274';
+    // Far misty ridge (plum silhouette)
+    ctx.fillStyle = '#4a3550';
     ctx.beginPath();
     ctx.moveTo(0, 316);
     ctx.lineTo(72, 274);
@@ -2938,7 +2945,7 @@ export class PixelRenderer {
     ctx.fill();
 
     // Mid mountain ridge
-    ctx.fillStyle = '#627380';
+    ctx.fillStyle = '#5a3a50';
     ctx.beginPath();
     ctx.moveTo(0, 368);
     ctx.lineTo(86, 342);
@@ -2962,16 +2969,16 @@ export class PixelRenderer {
       ctx.fillRect(bx + 2, by + wing, 2, 1);
     }
 
-    // Soft drifting mountain mist veil between Band 3 & Band 2
+    // Soft drifting mountain mist veil between Band 3 & Band 2 (warm plum-magenta)
     const bandMist = Math.floor(Math.sin(time * 0.4) * 16);
-    ctx.fillStyle = 'rgba(202, 214, 222, 0.26)';
+    ctx.fillStyle = 'rgba(214, 168, 178, 0.26)';
     ctx.fillRect(-30 + bandMist, 410, VIEW_WIDTH + 60, 38);
-    ctx.fillStyle = 'rgba(212, 222, 228, 0.22)';
+    ctx.fillStyle = 'rgba(200, 154, 170, 0.22)';
     ctx.fillRect(-30 - bandMist, 442, VIEW_WIDTH + 60, 44);
 
     // --------------------------------------------------------- Band 2 (y: 440..700): Distant Citadel with Wedding Lights
-    // Hazy mountain backdrop supporting the citadel
-    ctx.fillStyle = '#7e8f96';
+    // Hazy mountain backdrop supporting the citadel (warm plum)
+    ctx.fillStyle = '#7a4a5a';
     ctx.beginPath();
     ctx.moveTo(0, 558);
     ctx.lineTo(95, 536);
@@ -2986,16 +2993,16 @@ export class PixelRenderer {
     // Distant Nusantara stone palace/citadel perched on right ridge
     const cx = 310;
     const cy = 516;
-    ctx.fillStyle = '#8b918e';
+    ctx.fillStyle = '#7a5a62';
     ctx.fillRect(cx + 6, cy - 16, 118, 24);
     ctx.fillRect(cx, cy - 30, 16, 38);
     ctx.fillRect(cx + 116, cy - 28, 16, 36);
-    ctx.fillStyle = '#798080';
+    ctx.fillStyle = '#6a4650';
     ctx.fillRect(cx + 34, cy - 38, 62, 26);
     ctx.fillRect(cx + 48, cy - 58, 34, 24);
     ctx.fillRect(cx + 56, cy - 72, 18, 16);
     // Tiered roofs
-    ctx.fillStyle = '#485156';
+    ctx.fillStyle = '#33263f';
     ctx.fillRect(cx - 3, cy - 34, 22, 5);
     ctx.fillRect(cx + 2, cy - 39, 12, 5);
     ctx.fillRect(cx + 113, cy - 32, 22, 5);
@@ -3030,34 +3037,34 @@ export class PixelRenderer {
       ctx.fillRect(lx, ly, 2, 2);
     }
 
-    // Misty pine forest silhouettes below citadel
-    ctx.fillStyle = '#4b5b53';
+    // Misty pine forest silhouettes below citadel (dark plum-green at dusk)
+    ctx.fillStyle = '#332a32';
     for (let i = 0; i < 20; i++) {
       const tx = 230 + i * 13;
       const th = 16 + ((i * 7) % 14);
       ctx.fillRect(tx, 548 - th, 10, th + 28);
     }
 
-    // Layered drifting valley fog + continuous parallax mist wisps
+    // Layered drifting valley fog + continuous parallax mist wisps (warm plum-magenta)
     const valleyMist = Math.floor(Math.sin(time * 0.45) * 14);
-    ctx.fillStyle = 'rgba(222, 230, 232, 0.52)';
+    ctx.fillStyle = 'rgba(214, 168, 180, 0.52)';
     ctx.fillRect(110 + valleyMist, 536, 370, 32);
-    ctx.fillStyle = 'rgba(208, 218, 222, 0.62)';
+    ctx.fillStyle = 'rgba(200, 154, 170, 0.62)';
     ctx.fillRect(80 - valleyMist, 560, 400, 42);
-    ctx.fillStyle = 'rgba(196, 208, 212, 0.5)';
+    ctx.fillStyle = 'rgba(184, 142, 160, 0.5)';
     ctx.fillRect(150 + valleyMist, 594, 330, 56);
     for (let i = 0; i < 4; i++) {
       const bandW = 120 + (i % 2) * 52;
       const speed = 7 + i * 2.5;
       const wx = Math.floor(((time * speed + i * 135) % (VIEW_WIDTH + bandW)) - bandW);
       const wy = 536 + i * 16;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 240, 242, 0.22)' : 'rgba(214, 226, 230, 0.18)';
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(220, 176, 186, 0.22)' : 'rgba(200, 156, 172, 0.18)';
       ctx.fillRect(wx, wy, bandW, 7);
     }
 
     // --------------------------------------------------------- Band 1 (y: 680..960): Misty Hill, Asep & Empty Scabbard
     // Atmospheric horizon bridge connecting Band 2's misty valley to Band 1's hillside
-    ctx.fillStyle = 'rgba(130, 146, 152, 0.38)';
+    ctx.fillStyle = 'rgba(120, 70, 100, 0.4)';
     ctx.beginPath();
     ctx.moveTo(0, 724);
     ctx.lineTo(140, 706);
@@ -3076,11 +3083,11 @@ export class PixelRenderer {
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(280, 660, 180, 96);
 
-    ctx.fillStyle = 'rgba(208, 218, 222, 0.42)';
+    ctx.fillStyle = 'rgba(200, 154, 170, 0.42)';
     ctx.fillRect(110 - valleyMist, 718, 370, 26);
 
-    // Lush misty hillside sloping toward valley
-    ctx.fillStyle = '#3c4f33';
+    // Lush misty hillside sloping toward valley (dusk-tinted green)
+    ctx.fillStyle = '#3a4030';
     ctx.beginPath();
     ctx.moveTo(0, 710);
     ctx.lineTo(135, 728);
@@ -3092,7 +3099,7 @@ export class PixelRenderer {
     ctx.fill();
 
     // Darker foreground grass slope
-    ctx.fillStyle = '#293823';
+    ctx.fillStyle = '#282b22';
     ctx.beginPath();
     ctx.moveTo(0, 816);
     ctx.lineTo(190, 846);
@@ -3102,8 +3109,8 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Winding dirt path curving into the valley mist
-    ctx.fillStyle = '#6c6557';
+    // Winding dirt path curving into the valley mist (warm dusk brown)
+    ctx.fillStyle = '#6a5444';
     ctx.beginPath();
     ctx.moveTo(88, 960);
     ctx.lineTo(154, 960);
@@ -3114,15 +3121,15 @@ export class PixelRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Unarmed Asep (3/4 back view matching cg_ending_a): walks away up the misty dirt path
-    // without golok/scabbard, brown waist satchel visible as the camera pans up.
+    // Unarmed Asep (front view): walks DOWN the misty dirt path toward the camera,
+    // away from the palace, without golok/scabbard, waist satchel visible as he descends.
     const walkEndP = 0.14;
     const walkT = rawP <= 0 ? 0 : Math.min(1, rawP / walkEndP);
-    const hillAsepX = Math.round(126 + (164 - 126) * walkT);
-    const hillAsepY = Math.round(858 + (814 - 858) * walkT);
+    const hillAsepX = Math.round(152 + (120 - 152) * walkT);
+    const hillAsepY = Math.round(820 + (888 - 820) * walkT);
     const hillFrame = Math.floor(time * 4.5) % 6;
     this.drawSpriteFrame(
-      { sheet: 'asep_hill_walk', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
+      { sheet: 'asep_hill_walk_front', frame: hillFrame, frameWidth: 64, frameHeight: 64 },
       hillAsepX,
       hillAsepY,
       'right'
@@ -3147,12 +3154,12 @@ export class PixelRenderer {
       ctx.fillRect(gx + 3, 960 - Math.floor(gh * 0.7), 2, Math.floor(gh * 0.7));
     }
 
-    // Soft ivory wedding petals & mist motes drifting across all vertical bands
+    // Warm gold-magenta dusk petals & mist motes drifting across all vertical bands
     for (let i = 0; i < 26; i++) {
       const px = (i * 47 + Math.floor(time * 13 + Math.sin(time * 0.9 + i) * 14)) % VIEW_WIDTH;
       const py = 960 - ((i * 39 + Math.floor(time * 11)) % 920);
       const pAlpha = 0.28 + 0.32 * Math.sin(time * 2.1 + i);
-      ctx.fillStyle = i % 3 === 0 ? `rgba(255, 244, 224, ${pAlpha.toFixed(2)})` : `rgba(226, 236, 244, ${pAlpha.toFixed(2)})`;
+      ctx.fillStyle = i % 3 === 0 ? `rgba(255, 206, 166, ${pAlpha.toFixed(2)})` : `rgba(228, 152, 156, ${pAlpha.toFixed(2)})`;
       ctx.fillRect(px, py, i % 4 === 0 ? 3 : 2, 1);
     }
 
