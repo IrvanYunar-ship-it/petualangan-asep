@@ -6536,7 +6536,7 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     12-frame (96x64) Ending C first kiss on Teras Fajar. f0-f1 mirror the final embrace
     hold of asep_surni_dawn_romance exactly (seamless sheet-swap, zero pop); f2 Asep cups
     Surni's cheek; f3 she closes her eyes and tilts up; f4 lips meet with a dawn sparkle;
-    f5-f11 hold the kiss: heads & lips stay fixed while the chest breathes, the dawn
+    f5-f11 hold the kiss: heads & lips stay locked while the chest breathes, the dawn
     breeze moves hair & shawl, blush pulses and golden motes drift upward.
     """
     idx = max(0, min(11, frame_idx))
@@ -6550,37 +6550,42 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     AP = ASEP_PAL
     SP = SURNI_PAL
 
-    stage_cup = idx == 2
     stage_tilt = idx == 3
     kissing = idx >= 4
-    loop = idx - 5
+    loop = idx - 5 if kissing else 0
     # Per-frame sway values keep the hold loop alive without wobbling the kiss contact.
     breeze = [0, 3, -1, 2, -2, 3, -1][loop]
     breath = 1 if loop in (2, 3, 4) else 0
     blush_on = loop in (1, 4, 6)
-    motes = [(43, 17), (48, 14), (41, 15), (50, 18), (44, 13), (47, 16), (42, 17)][loop]
+    motes = [(42, 15), (47, 12), (40, 13), (49, 16), (43, 11), (46, 14), (41, 15)][loop]
+
+    # f1 dawn-embrace heads are Asep (38,26) & Surni (42,29). The heads ease into the
+    # kiss on a short ramp while feet & hips stay planted, so the f1->f2 sheet swap
+    # never teleports Surni across the frame (the old sheet jumped her ~9px).
+    contact_t = {2: 0.4, 3: 0.75}.get(idx, 1.0)
+    press = 1 if loop in (2, 3) else 0  # soft 1px press-in during the hold loop
 
     cy = 62
 
-    # --- Asep on the left (facing right, leaning into the kiss)
-    a_cx = 32
-    a_hip_x = a_cx
-    a_hip_y = cy - 17
-    a_sh_x = 34
-    a_sh_y = 32
-    a_hx = 38 + (0 if idx <= 3 else 1)
-    a_hy = 27
+    # --- Asep on the left (taller, head bowed toward her, facing right)
+    a_cx = 35
+    a_hip_x = 35
+    a_hip_y = cy - 17 + breath
+    a_sh_x = 37
+    a_sh_y = 33
+    a_hx = 38
+    a_hy = round(26 + 1 * contact_t)
 
-    # --- Surni on the right (facing left, tilting up into the kiss)
-    s_cx = 50
-    s_hip_x = s_cx
-    s_hip_y = cy - 15
-    s_sh_x = 49
-    s_sh_y = 33
-    s_hx = 51
-    s_hy = 26 if stage_cup else 25
+    # --- Surni on the right (shorter, chin lifted up into the kiss, facing left)
+    s_cx = 46
+    s_hip_x = 46
+    s_hip_y = cy - 15 + breath
+    s_sh_x = round(43 + 2 * contact_t)
+    s_sh_y = 36
+    s_hx = round(42 + 4 * contact_t) - press
+    s_hy = round(29 - 1 * contact_t)
 
-    # Asep legs, sarong & sash
+    # Asep legs, sarong & sash (planted -> identical footfalls to f1)
     draw_poly_limb(d, (a_hip_x - 2, a_hip_y), (a_cx - 4, cy - 2), 3.6, AP["pants"])
     d.rectangle([a_cx - 6, cy - 3, a_cx - 1, cy], fill=AP["boots"])
     draw_poly_limb(d, (a_hip_x + 2, a_hip_y), (a_cx + 5, cy - 2), 3.8, AP["pants_hi"])
@@ -6600,7 +6605,7 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     ], fill=AP["sash"])
 
     # Asep cuirass & shoulder guard (chest breathes, head & neck stay locked)
-    a_torso_y = a_sh_y + breath
+    a_torso_y = a_sh_y
     d.polygon([
         (a_sh_x - 4, a_torso_y), (a_sh_x + 5, a_torso_y),
         (a_hip_x + 4, a_hip_y - 1), (a_hip_x - 4, a_hip_y - 1),
@@ -6627,18 +6632,19 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     d.point((a_hx - 2, a_hy - 9), fill=AP["hair_hi"])
     d.point((a_hx + 2, a_hy - 9), fill=AP["hair_hi"])
 
-    # Iconic square frames, now a thin 1px outline so the face stays readable
-    d.rectangle([a_hx - 1, a_hy - 3, a_hx + 4, a_hy + 1], outline=AP["glass_frame"])
-    d.rectangle([a_hx, a_hy - 2, a_hx + 1, a_hy], fill=AP["glass_lens"])
-    d.rectangle([a_hx + 2, a_hy - 2, a_hx + 3, a_hy], fill=AP["glass_lens"])
-    d.line([(a_hx - 4, a_hy - 2), (a_hx - 1, a_hy - 2)], fill=AP["glass_frame"], width=1)
+    # Nose in profile (facing right) so the silhouette reads against Surni's.
+    d.rectangle([a_hx + 5, a_hy, a_hx + 6, a_hy + 1], fill=AP["skin"])
+    d.point((a_hx + 6, a_hy + 1), fill=AP["skin_sh"])
+
+    # Thin profile glasses frame + soft closed eyelash (no heavy lens block).
+    d.line([(a_hx, a_hy - 2), (a_hx + 3, a_hy - 2)], fill=AP["glass_frame"], width=1)
+    d.line([(a_hx, a_hy - 2), (a_hx, a_hy + 1)], fill=AP["glass_frame"], width=1)
+    d.line([(a_hx + 3, a_hy - 2), (a_hx + 3, a_hy + 1)], fill=AP["glass_frame"], width=1)
+    d.line([(a_hx, a_hy + 1), (a_hx + 3, a_hy + 1)], fill=AP["glass_frame"], width=1)
     if kissing:
-        # Eyes pressed shut behind the lenses
-        d.line([(a_hx, a_hy - 1), (a_hx + 1, a_hy - 1)], fill=AP["outline"], width=1)
-        d.line([(a_hx + 2, a_hy - 1), (a_hx + 3, a_hy - 1)], fill=AP["outline"], width=1)
-    d.point((a_hx - 1, a_hy - 3), fill=SP["gold_hi"])
+        d.line([(a_hx + 1, a_hy - 1), (a_hx + 3, a_hy - 1)], fill=AP["outline"], width=1)
+    d.point((a_hx, a_hy - 2), fill=SP["gold_hi"])
     d.point((a_hx - 2, a_hy + 1), fill=SP["blush"])
-    d.point((a_hx + 4, a_hy + 2), fill=AP["skin_sh"])
 
     # Surni shawl & flowing hair behind her
     d.polygon([
@@ -6654,7 +6660,7 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     ], fill=SP["shawl"])
     d.line([(s_sh_x + 3, s_sh_y + 2), (s_hip_x + 11 - breeze, s_hip_y + 6)], fill=SP["shawl_hi"], width=1)
 
-    # Surni feet, batik skirt & kebaya
+    # Surni feet, batik skirt & kebaya (planted -> identical footfalls to f1)
     d.rectangle([s_cx - 4, cy - 2, s_cx, cy], fill=SP["gold_hi"])
     d.rectangle([s_cx + 1, cy - 2, s_cx + 5, cy], fill=SP["gold"])
     d.polygon([
@@ -6667,7 +6673,7 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     for dx, dy in ((-2, 3), (1, 4), (-1, 7), (2, 8), (-2, 10)):
         d.point((s_hip_x + dx, s_hip_y + dy), fill=SP["gold_hi"])
 
-    s_torso_y = s_sh_y + breath
+    s_torso_y = s_sh_y
     d.polygon([
         (s_sh_x - 4, s_torso_y), (s_sh_x + 4, s_torso_y),
         (s_hip_x + 4, s_hip_y + 2), (s_hip_x - 4, s_hip_y + 2),
@@ -6676,7 +6682,7 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     d.rectangle([s_sh_x - 2, s_torso_y + 2, s_sh_x, s_torso_y + 4], fill=SP["gold_hi"])
     d.rectangle([s_sh_x - 4, s_torso_y, s_sh_x + 4, s_torso_y + 3], fill=SP["shawl"])
 
-    # Surni neck & head (profile facing Asep)
+    # Surni neck & head (profile facing Asep, chin lifted)
     d.rectangle([s_sh_x - 1, s_hy + 1, s_sh_x + 2, s_sh_y], fill=SP["skin_sh"])
     d.rectangle([s_hx - 4, s_hy - 4, s_hx + 4, s_hy + 4], fill=SP["skin"])
     d.rectangle([s_hx + 2, s_hy - 1, s_hx + 4, s_hy + 4], fill=SP["skin_sh"])
@@ -6684,31 +6690,34 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
     d.rectangle([s_hx + 3, s_hy - 6, s_hx + 5, s_hy + 1], fill=SP["hair"])
     d.line([(s_hx - 2, s_hy - 7), (s_hx + 3, s_hy - 7)], fill=SP["hair_hi"], width=1)
     d.rectangle([s_hx + 1, s_hy - 4, s_hx + 2, s_hy + 4], fill=SP["hair"])
-    d.rectangle([s_hx + 3, s_hy - 9, s_hx + 6, s_hy - 6], fill=SP["gold"])
-    d.point((s_hx + 5, s_hy - 9), fill=SP["gold_hi"])
+    d.rectangle([s_hx + 3, s_hy - 7, s_hx + 5, s_hy - 5], fill=SP["gold"])
+    d.point((s_hx + 4, s_hy - 7), fill=SP["gold_hi"])
 
-    # Surni face: closed eyes with lashes + pulsing blush
+    # Surni nose bump (facing left) + closed eyes with lashes + pulsing blush
+    d.rectangle([s_hx - 6, s_hy, s_hx - 5, s_hy + 1], fill=SP["skin"])
+    d.point((s_hx - 6, s_hy + 1), fill=SP["skin_sh"])
     d.line([(s_hx - 3, s_hy), (s_hx - 2, s_hy)], fill=SP["outline"], width=1)
     d.point((s_hx - 4, s_hy - 1), fill=SP["outline"])
     d.rectangle([s_hx - 3, s_hy + 1, s_hx - 2, s_hy + 2], fill=SP["blush"])
     if blush_on:
-        d.point((s_hx - 4, s_hy + 1), fill=SP["blush"])
-        d.point((s_hx - 3, s_hy + 3), fill=SP["blush"])
+        d.point((s_hx - 5, s_hy + 1), fill=SP["blush"])
+        d.point((s_hx - 4, s_hy + 3), fill=SP["blush"])
 
     # --- Hands: cup her cheek, her hand on his chest, far arm behind her back
     cup_x = s_hx - 4
-    cup_y = s_hy + 1
+    cup_y = s_hy + 3
     draw_poly_limb(d, (a_sh_x + 3, a_sh_y + 2), (cup_x, cup_y), 3.0, AP["tunic_hi"])
-    d.rectangle([cup_x - 1, cup_y - 1, cup_x + 1, cup_y + 2], fill=AP["skin"])
+    d.rectangle([cup_x - 1, cup_y - 1, cup_x + 1, cup_y + 1], fill=AP["skin"])
 
     draw_poly_limb(d, (s_sh_x - 2, s_sh_y + 2), (a_sh_x + 3, a_sh_y + 4), 2.6, SP["kebaya_hi"])
     d.rectangle([a_sh_x + 2, a_sh_y + 3, a_sh_x + 4, a_sh_y + 5], fill=SP["skin"])
 
     if kissing:
-        # Lips meeting between the two profiles
-        d.point((a_hx + 4, a_hy + 2), fill=AP["skin"])
-        d.line([(a_hx + 5, a_hy + 2), (s_hx - 4, s_hy + 2)], fill=AP["skin_sh"], width=1)
-        d.point((s_hx - 5, s_hy + 2), fill=SP["skin_sh"])
+        # Lips meeting between the two profiles: a 2-3px warm lip + highlight.
+        lip_y = a_hy + 2
+        d.rectangle([a_hx + 3, lip_y, a_hx + 5, lip_y], fill=SP["blush"])
+        d.point((a_hx + 3, lip_y - 1), fill="#fff6d8")
+        d.point((a_hx + 5, lip_y), fill=SP["skin_sh"])
     elif stage_tilt:
         # Parted lips right before the contact
         d.point((a_hx + 4, a_hy + 2), fill=AP["skin_sh"])
@@ -6721,12 +6730,18 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
         d.point((mx, my), fill=SP["gold_hi"])
         d.point((mx - 3, my + 3), fill=SP["gold_hi"])
         d.point((mx + 4, my + 2), fill="#fff6d8")
-        if idx == 4:
-            d.point((a_hx + 5, a_hy - 1), fill="#fff6d8")
-            d.point((a_hx + 6, a_hy + 1), fill=SP["gold_hi"])
+
+    if kissing:
+        # Golden motes drifting upward during the hold loop
+        mx, my = motes
+        d.point((mx, my), fill=SP["gold_hi"])
+        d.point((mx + 4, my + 3), fill="#fff6d8")
+        # Warm dawn rim-light on both hair crowns
+        d.point((a_hx + 4, a_hy - 8), fill=SP["gold_hi"])
+        d.point((s_hx - 3, s_hy - 7), fill=SP["gold_hi"])
 
     outlined = add_outline(body, AP["outline"])
-    return add_ground_shadow(outlined, 26, 66, 61)
+    return add_ground_shadow(outlined, 27, 53, 61)
 
 
 def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:

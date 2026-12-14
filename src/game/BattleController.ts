@@ -252,8 +252,10 @@ const ENDING_B_BERSERK_CG_TIME = 4.2;
 const ENDING_C_ARREST_TIME = 5.6;
 // Ending C arrest staging (tight trio shot on Brama):
 const ARREST_RETREAT_SEC = 0.8;
-const ARREST_ASEP_RECOIL_X = 300;
-const ARREST_SURNI_RECOIL_X = 690;
+const ARREST_DUO_HOLD_SEC = 0.25;
+const ARREST_DUO_FLINCH_SEC = 0.5;
+const ARREST_DUO_FADE_START = 1.2;
+const ARREST_DUO_FADE_END = 2.8;
 const ARREST_MARCH_SEC = 0.8;
 const ARREST_MARCH_END = ARREST_RETREAT_SEC + ARREST_MARCH_SEC;
 const ARREST_SPREAD = 40;
@@ -546,7 +548,6 @@ export class BattleController {
   private arrestRiseDustDone = false;
   private arrestShackled = false;
   private arrestCgStarted = false;
-  private arrestRecoiled = false;
   private arrestThrustDone = false;
   private scubaDanceStartTriggered = false;
   private scubaDanceCooldownTriggered = false;
@@ -854,7 +855,6 @@ export class BattleController {
     this.arrestRiseDustDone = false;
     this.arrestShackled = false;
     this.arrestCgStarted = false;
-    this.arrestRecoiled = false;
     this.arrestThrustDone = false;
     this.scubaDanceStartTriggered = false;
     this.scubaDanceCooldownTriggered = false;
@@ -6706,18 +6706,18 @@ export class BattleController {
     this.arrestShackled = false;
     this.arrestCgStarted = false;
     this.arrestRiseDustDone = false;
-    this.arrestRecoiled = false;
     this.arrestThrustDone = false;
     this.arrestFromAsepX = this.asepActor.x;
     this.arrestFromSurniX = this.surniActor.x;
     this.arrestFromBramaX = this.bramaActor.x;
-    // Right guard renders in front of Brama so his spear visibly crosses the chest.
+    // Asep & Surni sit behind the guards/Brama so the marching trio reads in front
+    // of them and the doomed pair feel like they recede into the background.
     this.vfx.actorOverrides = [
+      this.asepActor,
+      this.surniActor,
       this.guardLeftActor,
       this.bramaActor,
-      this.guardRightActor,
-      this.asepActor,
-      this.surniActor
+      this.guardRightActor
     ];
     // False indictment scroll lying in the foreground (matches the arrest CG).
     if (!this.vfx.props.some((prop) => prop.kind === 'decree_letter')) {
@@ -6914,52 +6914,48 @@ export class BattleController {
       }
     }
 
-    // --- Asep & Surni: recoil to the wings so the arrest reads as a tight trio.
-    if (!this.arrestRecoiled) {
-      const p = this.easeInOutSine(Math.min(1, t / ARREST_RETREAT_SEC));
-      this.asepActor.yOffset = 0;
-      this.asepActor.scaleX = 1;
-      this.asepActor.scaleY = 1;
-      this.asepActor.x = FINAL_ASEP_X + (ARREST_ASEP_RECOIL_X - FINAL_ASEP_X) * p;
-      this.asepActor.facing = 'left';
-      this.applyCutsceneRun(this.asepActor, dt, 13, 0.12, '#cfc3b0', 'unarmed');
-      this.surniActor.yOffset = 0;
-      this.surniActor.scaleX = 1;
-      this.surniActor.scaleY = 1;
-      this.surniActor.x = SURNI_CLIMAX_X + (ARREST_SURNI_RECOIL_X - SURNI_CLIMAX_X) * p;
-      this.surniActor.facing = 'right';
-      this.applyCutsceneRun(this.surniActor, dt, 13, 0.12, '#e6dcd0');
-      if (t >= ARREST_RETREAT_SEC) {
-        this.arrestRecoiled = true;
-        this.arrestFromAsepX = ARREST_ASEP_RECOIL_X;
-        this.arrestFromSurniX = ARREST_SURNI_RECOIL_X;
-      }
-    } else {
-      this.asepActor.yOffset = 0;
-      this.asepActor.lean = 0;
-      this.asepActor.scaleX = 1;
-      this.asepActor.scaleY = 1;
-      this.asepActor.x = this.arrestFromAsepX;
-      this.asepActor.facing = 'right';
-      this.asepActor.anim = {
-        sheet: 'asep_unarmed_idle',
-        frame: Math.floor(this.elapsed * 3.8) % 4,
-        frameWidth: 64,
-        frameHeight: 64
-      };
-      this.surniActor.yOffset = 0;
-      this.surniActor.lean = 0;
-      this.surniActor.scaleX = 1;
-      this.surniActor.scaleY = 1;
-      this.surniActor.x = this.arrestFromSurniX;
-      this.surniActor.facing = 'left';
-      this.surniActor.anim = {
-        sheet: 'surni_idle_battle',
-        frame: Math.floor(this.elapsed * 4.5) % 8,
-        frameWidth: 64,
-        frameHeight: 64
-      };
-    }
+    // --- Asep & Surni: rooted in place, a small flinch, then a slow fade into the
+    // background while the guards seize Brama. No sprint / recoil translation.
+    const duoAlpha =
+      t < ARREST_DUO_FADE_START
+        ? 1
+        : Math.max(
+            0,
+            1 - (t - ARREST_DUO_FADE_START) / (ARREST_DUO_FADE_END - ARREST_DUO_FADE_START)
+          );
+    const flinchP = Math.sin(
+      Math.min(1, Math.max(0, (t - ARREST_DUO_HOLD_SEC) / ARREST_DUO_FLINCH_SEC)) * Math.PI
+    );
+
+    this.asepActor.hidden = false;
+    this.asepActor.x = this.arrestFromAsepX;
+    this.asepActor.facing = 'right';
+    this.asepActor.alpha = duoAlpha;
+    this.asepActor.lean = -0.07 * flinchP;
+    this.asepActor.yOffset = Math.round(2 * flinchP);
+    this.asepActor.scaleX = 1;
+    this.asepActor.scaleY = 1 - 0.04 * flinchP;
+    this.asepActor.anim = {
+      sheet: 'asep_unarmed_idle',
+      frame: Math.floor(this.elapsed * 3.8) % 4,
+      frameWidth: 64,
+      frameHeight: 64
+    };
+
+    this.surniActor.hidden = false;
+    this.surniActor.x = this.arrestFromSurniX;
+    this.surniActor.facing = 'left';
+    this.surniActor.alpha = duoAlpha;
+    this.surniActor.lean = 0.07 * flinchP;
+    this.surniActor.yOffset = Math.round(2 * flinchP);
+    this.surniActor.scaleX = 1;
+    this.surniActor.scaleY = 1 - 0.04 * flinchP;
+    this.surniActor.anim = {
+      sheet: 'surni_idle_battle',
+      frame: Math.floor(this.elapsed * 4.5) % 8,
+      frameWidth: 64,
+      frameHeight: 64
+    };
 
     if (!this.arrestCgStarted && t >= ENDING_C_ARREST_TIME) {
       this.arrestCgStarted = true;
