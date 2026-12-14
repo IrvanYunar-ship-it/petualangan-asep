@@ -179,8 +179,6 @@ type BattlePhase =
   | 'ending_c_scuba_dance'
   | 'ending_c_cg'
   | 'ending_c_dawn_romance'
-  | 'ending_c_embrace_cg'
-  | 'ending_c_kiss'
   | 'ending_c_kiss_cg'
   | 'ending_c_cinematic_crawl'
   | 'ending_d_breach'
@@ -252,12 +250,10 @@ const ENDING_B_ASEP_COUNTER_TIME = 1.25;
 const ENDING_B_MUTUAL_KILL_TIME = 13.4;
 const ENDING_B_BERSERK_CG_TIME = 4.2;
 const ENDING_C_ARREST_TIME = 7.6;
-const KISS_PAUSE_SEC = 1.2;
+const DAWN_ROMANCE_SEC = 6.5;
 const KISS_INTRO_SEC = 2.4;
 const KISS_INTRO_FRAMES = 5;
 const KISS_HOLD_SEC = 2.6;
-const KISS_CRANE_SEC = 2.2;
-const KISS_CRANE_Y = 46;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
 const ENDING_C_CRAWL_DURATION = 54.0;
@@ -541,12 +537,11 @@ export class BattleController {
   private scubaSparkAccum = 0;
   private scubaBubbleActor: CutsceneActor | null = null;
   private dawnRomanceActor: CutsceneActor | null = null;
-  private kissRomanceActor: CutsceneActor | null = null;
-  private kissDialogueStarted = false;
-  private kissCraneStarted = false;
-  private kissCraneTimer = 0;
+  private kissSpriteSwapped = false;
+  private kissSpriteStart = 0;
+  private dawnDialogueDone = false;
+  private kissCgCountdown = -1;
   private kissChimePlayed = false;
-  private kissMoteAccum = 0;
 
   private guestActors: CutsceneActor[] = [];
   private guestBaseX: number[] = [];
@@ -554,6 +549,9 @@ export class BattleController {
   private guestsShocked = false;
   private endingDBreachDustDone = false;
   private endingDBreachPetalsDone = false;
+  private endingDBreachRunPhase = 0;
+  private endingCEscortPhase = 0;
+  private endingCEscortPrevX = 0;
   private qteGuardActors: CutsceneActor[] = [];
   private qteIndex = 0;
   private qteTimer = 0;
@@ -776,8 +774,7 @@ export class BattleController {
     }
     if (
       this.phase === 'ending_c_cg' ||
-      this.phase === 'ending_c_dawn_romance' ||
-      this.phase === 'ending_c_kiss'
+      this.phase === 'ending_c_dawn_romance'
     ) {
       return 'taman_istana';
     }
@@ -788,7 +785,6 @@ export class BattleController {
       return 'none';
     }
     if (
-      this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_c_kiss_cg' ||
       this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_cinematic_crawl'
@@ -847,10 +843,10 @@ export class BattleController {
     this.scubaSparkAccum = 0;
     this.audio.stopScubaDanceLoop();
     this.dawnRomanceActor = null;
-    this.kissRomanceActor = null;
-    this.kissDialogueStarted = false;
-    this.kissCraneStarted = false;
-    this.kissCraneTimer = 0;
+    this.kissSpriteSwapped = false;
+    this.kissSpriteStart = 0;
+    this.dawnDialogueDone = false;
+    this.kissCgCountdown = -1;
     this.kissChimePlayed = false;
     this.audio.stopDawnWindLoop();
     this.callbacks.onSetStageLocation?.(null);
@@ -859,6 +855,9 @@ export class BattleController {
     this.guestCower = 0;
     this.endingDBreachDustDone = false;
     this.endingDBreachPetalsDone = false;
+    this.endingDBreachRunPhase = 0;
+    this.endingCEscortPhase = 0;
+    this.endingCEscortPrevX = 0;
     this.qteGuardActors = [];
     this.qteIndex = 0;
     this.qteTimer = 0;
@@ -1507,16 +1506,11 @@ export class BattleController {
         break;
       }
 
-      case 'ending_c_kiss': {
-        this.updateEndingCKiss(cutsceneDt);
-        break;
-      }
-
       case 'ending_c_kiss_cg': {
         this.phaseTimer += dt;
         this.applyDialogueAliveState();
-        if (this.kissRomanceActor && this.phaseTimer > 1) {
-          this.kissRomanceActor.hidden = true;
+        if (this.dawnRomanceActor && this.phaseTimer > 1) {
+          this.dawnRomanceActor.hidden = true;
         }
         break;
       }
@@ -1526,8 +1520,7 @@ export class BattleController {
         break;
       }
 
-      case 'ending_c_arrest_cg':
-      case 'ending_c_embrace_cg': {
+      case 'ending_c_arrest_cg': {
         this.applyDialogueAliveState();
         break;
       }
@@ -4137,12 +4130,12 @@ export class BattleController {
       return;
     }
 
-    if (this.phase === 'ending_c_dawn_romance' || this.phase === 'ending_c_kiss') {
+    if (this.phase === 'ending_c_dawn_romance') {
       this.camera.focusPoint(280, 560, 1.02 + Math.min(1, this.phaseTimer / 7) * 0.05, dt);
       return;
     }
 
-    if (this.phase === 'ending_c_cg' || this.phase === 'ending_c_embrace_cg') {
+    if (this.phase === 'ending_c_cg') {
       this.camera.focusPoint(280, 560, 1.04, dt);
       return;
     }
@@ -6724,7 +6717,18 @@ export class BattleController {
     // 2.1..3.6s : Raphael struggles & shoves a guard aside, then gets pinned.
     // 3.6s       : iron shackles snap shut -> total BGM silence, arrest CG + dialogue.
     const struggleSheet = this.getRaphaelStruggleSheet();
-    const struggleFrame = Math.min(7, Math.floor(Math.max(0, t - 0.25) * 3.2) % 8);
+    // Staged to the choreography (no %8 wrap snap): kneel/rise while guards march,
+    // shove/seize/cuff during the struggle, then dragged-down -> bowed hold.
+    let struggleFrame: number;
+    if (t < 2.1) {
+      struggleFrame = Math.min(2, Math.floor(Math.max(0, t - 0.25) * 1.6));
+    } else if (t < 3.6) {
+      struggleFrame = 3 + Math.min(2, Math.floor((t - 2.1) * 2.1));
+    } else if (t < 3.95) {
+      struggleFrame = 6;
+    } else {
+      struggleFrame = 7;
+    }
 
     this.raphaelActor.yOffset = 0;
     this.raphaelActor.scaleX = 1;
@@ -6740,6 +6744,7 @@ export class BattleController {
       this.guardLeftActor.x = 278 + (guardLeftTarget - 278) * marchP;
       this.guardLeftActor.facing = 'right';
       this.guardLeftActor.alpha = 1;
+      this.guardLeftActor.lean = 0;
       this.guardLeftActor.anim = {
         sheet: 'penjaga_walk',
         frame: Math.floor(t * 7.5) % 8,
@@ -6750,6 +6755,7 @@ export class BattleController {
       this.guardRightActor.x = 325 + (guardRightTarget - 325) * marchP;
       this.guardRightActor.facing = 'right';
       this.guardRightActor.alpha = 1;
+      this.guardRightActor.lean = 0;
       this.guardRightActor.anim = {
         sheet: 'pengawal_elit_walk',
         frame: Math.floor(t * 7.5) % 8,
@@ -6772,17 +6778,20 @@ export class BattleController {
         this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
       }
     } else if (t < 4.2) {
-      // Guards grab him; he still thrashes before the shackles lock.
-      this.guardLeftActor.x = guardLeftTarget;
+      // Guards close in and lock onto his shoulders while he thrashes before the cuffs snap.
+      const grabP = this.easeInOutSine(Math.min(1, (t - 2.1) / 0.5));
+      this.guardLeftActor.x = guardLeftTarget + 13 * grabP;
       this.guardLeftActor.facing = 'left';
+      this.guardLeftActor.lean = -0.09 * grabP;
       this.guardLeftActor.anim = {
         sheet: 'penjaga_idle',
         frame: Math.floor(this.elapsed * 6.4) % 8,
         frameWidth: 64,
         frameHeight: 64
       };
-      this.guardRightActor.x = guardRightTarget;
+      this.guardRightActor.x = guardRightTarget - 13 * grabP;
       this.guardRightActor.facing = 'left';
+      this.guardRightActor.lean = 0.09 * grabP;
       this.guardRightActor.anim = {
         sheet: 'pengawal_elit_idle',
         frame: Math.floor(this.elapsed * 6.4) % 8,
@@ -6867,7 +6876,7 @@ export class BattleController {
     this.cgFadeOutTimer = 1.2;
     this.cgShown = false;
 
-    // Guards drag Raphael out of the hall in heavy silence.
+    // Guards drag Raphael out of the hall in heavy silence, wrists still cuffed.
     this.raphaelActor.hidden = false;
     this.raphaelActor.kneeling = false;
     this.raphaelActor.yOffset = 0;
@@ -6875,16 +6884,20 @@ export class BattleController {
     this.raphaelActor.alpha = 1;
     this.raphaelActor.x = this.arrestFromRaphaelX;
     this.raphaelActor.facing = 'left';
-    this.raphaelActor.anim = { sheet: 'raphael_injured_walk', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.raphaelActor.anim = { sheet: 'raphael_arrest_escort', frame: 0, frameWidth: 80, frameHeight: 64 };
 
     this.guardLeftActor.hidden = false;
     this.guardLeftActor.alpha = 1;
     this.guardLeftActor.x = this.arrestFromRaphaelX - 30;
     this.guardLeftActor.facing = 'left';
+    this.guardLeftActor.lean = 0;
     this.guardRightActor.hidden = false;
     this.guardRightActor.alpha = 1;
     this.guardRightActor.x = this.arrestFromRaphaelX + 30;
     this.guardRightActor.facing = 'left';
+    this.guardRightActor.lean = 0;
+    this.endingCEscortPhase = 0;
+    this.endingCEscortPrevX = this.arrestFromRaphaelX;
 
     this.surniActor.hidden = false;
     this.surniActor.alpha = undefined;
@@ -6900,11 +6913,17 @@ export class BattleController {
     const raphX = this.arrestFromRaphaelX + (120 - this.arrestFromRaphaelX) * escortP;
     const fadeAlpha = t >= 4.8 ? Math.max(0, 1 - (t - 4.8) / 1.4) : 1;
 
+    // Walk cycles advance with actual escort distance so the dragged steps stay in
+    // sync with the slow ease-in-out walk-out (no constant-rate moonwalk feel).
+    this.endingCEscortPhase += Math.abs(raphX - this.endingCEscortPrevX) * 0.16;
+    this.endingCEscortPrevX = raphX;
+    const escortFrame = Math.floor(this.endingCEscortPhase);
+
     this.raphaelActor.x = raphX;
     this.raphaelActor.alpha = fadeAlpha;
     this.raphaelActor.anim = {
-      sheet: 'raphael_injured_walk',
-      frame: Math.floor(t * 3.4) % 6,
+      sheet: 'raphael_arrest_escort',
+      frame: escortFrame % 6,
       frameWidth: 80,
       frameHeight: 64
     };
@@ -6912,7 +6931,7 @@ export class BattleController {
     this.guardLeftActor.alpha = fadeAlpha;
     this.guardLeftActor.anim = {
       sheet: 'penjaga_walk',
-      frame: Math.floor(t * 4.4) % 8,
+      frame: (escortFrame + 2) % 8,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -6920,7 +6939,7 @@ export class BattleController {
     this.guardRightActor.alpha = fadeAlpha;
     this.guardRightActor.anim = {
       sheet: 'pengawal_elit_walk',
-      frame: Math.floor(t * 4.4) % 8,
+      frame: (escortFrame + 5) % 8,
       frameWidth: 80,
       frameHeight: 64
     };
@@ -7227,6 +7246,11 @@ export class BattleController {
 
     this.phase = 'ending_c_dawn_romance';
     this.phaseTimer = 0;
+    this.kissSpriteSwapped = false;
+    this.kissSpriteStart = 0;
+    this.dawnDialogueDone = false;
+    this.kissCgCountdown = -1;
+    this.kissChimePlayed = false;
 
     this.surniActor.hidden = true;
     this.raphaelActor.hidden = true;
@@ -7247,9 +7271,9 @@ export class BattleController {
     };
     this.vfx.actorOverrides = [this.dawnRomanceActor];
 
-    this.dialogue.start(getEndingCDawnRomanceLines(this.flags), () =>
-      this.beginEndingCEmbrace()
-    );
+    this.dialogue.start(getEndingCDawnRomanceLines(this.flags), () => {
+      this.dawnDialogueDone = true;
+    });
   }
 
   private updateEndingCDawnRomance(dt: number): void {
@@ -7258,17 +7282,70 @@ export class BattleController {
     if (!actor) {
       return;
     }
-    const sheet =
-      this.assets.getBattleSheet('asep_surni_dawn_romance') ??
-      this.assets.getBattleSheet('asep_surni_reunion');
-    const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 10;
-    const frame = Math.min(maxFrames - 1, Math.floor((this.phaseTimer / 6.5) * maxFrames));
-    actor.anim = {
-      sheet: actor.anim?.sheet ?? 'asep_surni_reunion',
-      frame,
-      frameWidth: 96,
-      frameHeight: 64
-    };
+
+    if (!this.kissSpriteSwapped) {
+      // Embrace choreography plays out over the dawn dialogue; the sheet swaps to
+      // the kiss choreography seamlessly once the dialogue is done AND the full
+      // embrace beat has landed (kiss frame 0 mirrors the embrace hold pose).
+      if (this.dawnDialogueDone && this.phaseTimer >= DAWN_ROMANCE_SEC) {
+        this.swapDawnRomanceToKiss();
+      }
+      const sheet =
+        this.assets.getBattleSheet('asep_surni_dawn_romance') ??
+        this.assets.getBattleSheet('asep_surni_reunion');
+      const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 10;
+      const frame = Math.min(
+        maxFrames - 1,
+        Math.floor((this.phaseTimer / DAWN_ROMANCE_SEC) * maxFrames)
+      );
+      actor.anim = {
+        sheet: actor.anim?.sheet ?? 'asep_surni_reunion',
+        frame,
+        frameWidth: 96,
+        frameHeight: 64
+      };
+    } else {
+      const kt = this.phaseTimer - this.kissSpriteStart;
+      const sheet =
+        this.assets.getBattleSheet('asep_surni_kiss') ??
+        this.assets.getBattleSheet('asep_surni_dawn_romance');
+      const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 12;
+      const introFrames = Math.min(KISS_INTRO_FRAMES, Math.max(1, maxFrames - 2));
+      let frame: number;
+      if (kt < KISS_INTRO_SEC) {
+        frame = Math.min(introFrames - 1, Math.floor((kt / KISS_INTRO_SEC) * introFrames));
+      } else {
+        const holdFrames = Math.max(1, maxFrames - introFrames);
+        frame = introFrames + Math.floor(((kt - KISS_INTRO_SEC) / KISS_HOLD_SEC) % holdFrames);
+      }
+      actor.anim = {
+        sheet: actor.anim?.sheet ?? 'asep_surni_kiss',
+        frame,
+        frameWidth: 96,
+        frameHeight: 64
+      };
+
+      if (!this.kissChimePlayed && kt >= KISS_INTRO_SEC) {
+        this.kissChimePlayed = true;
+        this.audio.playKissChime();
+        this.spawnSparks(280, 150, '#ffd875', 14);
+        this.spawnSparks(280, 150, '#f6c9d5', 10);
+        actor.glint = { color: '#ffe08a', intensity: 0.9, offsetX: 8, offsetY: -32 };
+      } else if (this.kissChimePlayed && actor.glint) {
+        actor.glint.intensity = Math.max(0, actor.glint.intensity - dt * 0.8);
+        if (actor.glint.intensity <= 0.05) {
+          actor.glint = undefined;
+        }
+      }
+
+      if (this.kissCgCountdown >= 0) {
+        this.kissCgCountdown -= dt;
+        if (this.kissCgCountdown <= 0) {
+          this.beginEndingCKissCg();
+          return;
+        }
+      }
+    }
 
     // Kelopak kamboja/emas beterbangan lembut di pendar cahaya pagi.
     this.cutsceneDustAccum += dt;
@@ -7280,145 +7357,34 @@ export class BattleController {
     }
   }
 
-  private beginEndingCEmbrace(): void {
-    this.phase = 'ending_c_embrace_cg';
-    this.phaseTimer = 0;
-    // Musik mekar penuh tepat di puncak pelukan.
-    this.audio.playBgm('ending_c', { fadeInMs: 1400 });
-    this.showActionCg('ending_c_embrace');
-    this.els.cg.overlay.dataset.cg = 'c';
-    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
-    this.dialogue.start(getEndingCEmbraceLines(this.flags), () =>
-      this.beginEndingCKiss()
-    );
-  }
-
-  private beginEndingCKiss(): void {
-    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
-    this.els.cg.overlay.classList.add('is-fading-out');
-    this.cgFadeOutTimer = 1.3;
-    this.cgShown = false;
-
-    this.phase = 'ending_c_kiss';
-    this.phaseTimer = 0;
-    this.kissDialogueStarted = false;
-    this.kissCraneStarted = false;
-    this.kissCraneTimer = 0;
-    this.kissChimePlayed = false;
-    this.kissMoteAccum = 0;
-
-    if (this.dawnRomanceActor) {
-      this.dawnRomanceActor.hidden = true;
-    }
-    this.surniActor.hidden = true;
-    this.raphaelActor.hidden = true;
-    this.guardLeftActor.hidden = true;
-    this.guardRightActor.hidden = true;
-    this.asepActor.hidden = true;
-
-    const kissSheet: BattleSheetId = this.assets.getBattleSheet('asep_surni_kiss')
-      ? 'asep_surni_kiss'
-      : 'asep_surni_dawn_romance';
-    this.kissRomanceActor = {
-      id: 'ending_c_kiss_pair',
-      visual: 'asep',
-      pose: 'idle',
-      anim: { sheet: kissSheet, frame: 0, frameWidth: 96, frameHeight: 64 },
-      x: 280,
-      facing: 'right'
-    };
-    this.vfx.actorOverrides = [this.kissRomanceActor];
-
-    this.audio.startDawnWindLoop();
-  }
-
-  private updateEndingCKiss(dt: number): void {
-    this.phaseTimer += dt;
-    const actor = this.kissRomanceActor;
+  private swapDawnRomanceToKiss(): void {
+    const actor = this.dawnRomanceActor;
     if (!actor) {
       return;
     }
-
-    if (!this.kissDialogueStarted) {
-      if (this.phaseTimer < KISS_PAUSE_SEC) {
-        return;
+    const kissSheet: BattleSheetId = this.assets.getBattleSheet('asep_surni_kiss')
+      ? 'asep_surni_kiss'
+      : 'asep_surni_dawn_romance';
+    actor.anim = { sheet: kissSheet, frame: 0, frameWidth: 96, frameHeight: 64 };
+    this.kissSpriteSwapped = true;
+    this.kissSpriteStart = this.phaseTimer;
+    this.audio.startDawnWindLoop();
+    // Musik mekar penuh tepat di puncak pelukan.
+    this.audio.playBgm('ending_c', { fadeInMs: 1400 });
+    this.dialogue.start(
+      [...getEndingCEmbraceLines(this.flags), ...getEndingCKissLines(this.flags)],
+      () => {
+        this.kissCgCountdown = KISS_HOLD_SEC;
       }
-      this.kissDialogueStarted = true;
-      this.dialogue.start(getEndingCKissLines(this.flags), () => {
-        this.kissCraneStarted = true;
-      });
-    }
-
-    const kt = this.phaseTimer - KISS_PAUSE_SEC;
-    const sheet =
-      this.assets.getBattleSheet('asep_surni_kiss') ??
-      this.assets.getBattleSheet('asep_surni_dawn_romance');
-    const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 12;
-    const introFrames = Math.min(KISS_INTRO_FRAMES, Math.max(1, maxFrames - 2));
-    let frame: number;
-    if (kt < KISS_INTRO_SEC) {
-      frame = Math.min(introFrames - 1, Math.floor((kt / KISS_INTRO_SEC) * introFrames));
-    } else {
-      const holdFrames = Math.max(1, maxFrames - introFrames);
-      frame = introFrames + Math.floor(((kt - KISS_INTRO_SEC) / KISS_HOLD_SEC) % holdFrames);
-    }
-    actor.anim = {
-      sheet: actor.anim?.sheet ?? 'asep_surni_dawn_romance',
-      frame,
-      frameWidth: 96,
-      frameHeight: 64
-    };
-
-    if (!this.kissChimePlayed && kt >= KISS_INTRO_SEC) {
-      this.kissChimePlayed = true;
-      this.audio.playKissChime();
-      this.spawnSparks(280, 150, '#ffd875', 14);
-      this.spawnSparks(280, 150, '#f6c9d5', 10);
-      actor.glint = { color: '#ffe08a', intensity: 0.9, offsetX: 8, offsetY: -32 };
-    } else if (this.kissChimePlayed && actor.glint) {
-      actor.glint.intensity = Math.max(0, actor.glint.intensity - dt * 0.8);
-      if (actor.glint.intensity <= 0.05) {
-        actor.glint = undefined;
-      }
-    }
-
-    this.cutsceneDustAccum += dt;
-    if (this.cutsceneDustAccum >= 0.22) {
-      this.cutsceneDustAccum = 0;
-      const px = 280 + (Math.random() - 0.5) * 140;
-      const py = 120 + Math.random() * 70;
-      this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffe0a8' : '#f6c9d5', 1);
-    }
-
-    if (this.kissCraneStarted) {
-      this.kissCraneTimer += dt;
-      const p = Math.min(1, this.kissCraneTimer / KISS_CRANE_SEC);
-      const eased = p * p * (3 - 2 * p);
-      this.camera.y = -KISS_CRANE_Y * eased;
-      this.kissMoteAccum += dt;
-      if (this.kissMoteAccum >= 0.07) {
-        this.kissMoteAccum = 0;
-        this.vfx.sparks.push({
-          x: 280 + (Math.random() - 0.5) * 90,
-          y: 170 + Math.random() * 40,
-          vx: (Math.random() - 0.5) * 12,
-          vy: -55 - Math.random() * 45,
-          color: Math.random() < 0.5 ? '#ffe0a8' : '#fff2cf',
-          size: Math.random() < 0.3 ? 2 : 1,
-          life: 1.1,
-          maxLife: 1.1
-        });
-      }
-      if (p >= 1) {
-        this.beginEndingCKissCg();
-      }
-    }
+    );
   }
 
   private beginEndingCKissCg(): void {
     this.phase = 'ending_c_kiss_cg';
     this.phaseTimer = 0;
-    this.camera.y = 0;
+    if (this.dawnRomanceActor) {
+      this.dawnRomanceActor.hidden = true;
+    }
     this.audio.stopDawnWindLoop();
     this.audio.playBgm('ending_c', { fadeInMs: 1400 });
     this.showActionCg('ending_c_romance');
@@ -7601,8 +7567,7 @@ export class BattleController {
 
   private updateEndingDBreach(dt: number): void {
     this.phaseTimer += dt;
-    const t = this.phaseTimer;
-    const p = Math.min(1, Math.max(0, t / ENDING_D_BREACH_TIME));
+    const p = Math.min(1, Math.max(0, this.phaseTimer / ENDING_D_BREACH_TIME));
 
     this.animateGuests(false);
     for (const g of this.guestActors) {
@@ -7624,12 +7589,16 @@ export class BattleController {
     };
 
     const runEase = this.easeOutCubic(Math.min(1, p / 0.72));
+    const prevX = this.asepActor.x;
     this.asepActor.x = 168 + (300 - 168) * runEase;
     this.asepActor.facing = 'right';
-    this.asepActor.yOffset = -Math.abs(Math.sin(this.elapsed * 13)) * 1.2;
+    // Run-cycle frames advance with actual distance covered, so legs never desync
+    // from the decelerating slide-in (and freeze naturally as he comes to a stop).
+    this.endingDBreachRunPhase += Math.abs(this.asepActor.x - prevX) * 0.12;
+    this.asepActor.yOffset = 0;
     this.asepActor.anim = {
-      sheet: 'asep_wedding_rush',
-      frame: Math.max(0, Math.min(2, Math.floor(t * 7) % 3)),
+      sheet: 'asep_wedding_run',
+      frame: Math.floor(this.endingDBreachRunPhase) % 6,
       frameWidth: 64,
       frameHeight: 64
     };
@@ -7657,6 +7626,7 @@ export class BattleController {
     if (p >= 1) {
       this.asepActor.x = 300;
       this.asepActor.yOffset = 0;
+      this.spawnDust(300, 228, 1, 6, '#d4c9b8');
       this.asepActor.anim = { sheet: 'asep_wedding_guard', frame: 0, frameWidth: 64, frameHeight: 64 };
       for (const g of this.guestActors) {
         g.facing = g.x < 447 ? 'right' : 'left';
@@ -7697,7 +7667,7 @@ export class BattleController {
         this.guestActors = this.buildWeddingGuests();
         // Breach entrance: Asep bursts in from the left door, off-screen at first.
         this.asepActor.x = 168;
-        this.asepActor.anim = { sheet: 'asep_wedding_rush', frame: 0, frameWidth: 64, frameHeight: 64 };
+        this.asepActor.anim = { sheet: 'asep_wedding_run', frame: 0, frameWidth: 64, frameHeight: 64 };
         for (const g of this.guestActors) {
           g.facing = 'left';
         }
@@ -7719,6 +7689,7 @@ export class BattleController {
         this.phaseTimer = -0.85;
         this.endingDBreachDustDone = false;
         this.endingDBreachPetalsDone = false;
+        this.endingDBreachRunPhase = 0;
       },
       { fadeOut: 0.5, hold: 0.3, fadeIn: 0.6 }
     );
@@ -9154,8 +9125,6 @@ export class BattleController {
       this.phase === 'ending_c_relief' ||
       this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_dawn_romance' ||
-      this.phase === 'ending_c_kiss' ||
-      this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_d_breach' ||
       this.phase === 'ending_d_intro_dialogue' ||
       this.phase === 'ending_d_qte' ||

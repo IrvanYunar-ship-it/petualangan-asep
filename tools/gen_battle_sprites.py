@@ -1825,6 +1825,29 @@ def build_asep_sheets():
         }), 20, 42, 61))
     save_sheet("asep_wedding_run_lower", run_lower_frames)
 
+    # 10j3. asep_wedding_run (6 frames): flat-ground breach sprint across the altar —
+    # pure run cycle (no slash poses), golok held low at his side, sash & cloth trailing.
+    run_strides = [(9, -9), (5, -3), (-1, 4), (8, -8), (3, -6), (-3, 2)]
+    run_bobs = [0, -1, -1, -2, -1, 0]
+    run_frames = []
+    for i, (fl, bl) in enumerate(run_strides):
+        bob = run_bobs[i]
+        swing = math.sin((i / 6.0) * math.pi * 2)
+        run_frames.append(add_ground_shadow(render_asep_frame({
+            "wedding": True,
+            "oy": bob,
+            "crouch": 2,
+            "lean": 6,
+            "fl_x": fl, "bl_x": bl,
+            "fk_bend": 3 if fl > 4 else 1,
+            "bk_bend": 3 if bl < -4 else 1,
+            "fa_ang": 104 + round(swing * 6), "fa_len": 9,
+            "ba_ang": 148 - round(swing * 8), "ba_len": 9,
+            "sword_ang": 150 + round(swing * 8),
+            "cloth_flow": -6 - round(math.sin((i / 6.0) * math.pi * 4) * 1.5),
+        }), 20, 42, 61))
+    save_sheet("asep_wedding_run", run_frames)
+
     # 10k. asep_wedding_turn_shock (4 frames): Asep whips his head back over his shoulder in
     # shock as Surni screams, golok still hanging low from his running grip.
     turn_shock_wedding_specs = [
@@ -3278,6 +3301,10 @@ def build_raphael_sheets():
     # shoving a guard aside, then wrenched back and locked by iron shackles (Ending C arrest).
     save_sheet("raphael_arrest_struggle", [render_raphael_arrest_struggle_frame(i) for i in range(8)])
 
+    # 21i3. raphael_arrest_escort (6 frames): Raphael walked out of the hall with wrists
+    # cuffed behind his back, iron chain dragging on the marble (Ending C relief).
+    save_sheet("raphael_arrest_escort", [render_raphael_arrest_escort_frame(i) for i in range(6)])
+
     # 21j. raphael_surni_hug (12 frames, 96x64): Injured unarmed Raphael dropping to knees & embracing weeping Surni
     save_sheet("raphael_surni_hug", [render_raphael_surni_hug_frame(i) for i in range(12)])
 
@@ -4227,10 +4254,10 @@ RAPHAEL_ARREST_POSES: list[dict] = [
     {"ox": 0, "crouch": 11, "lean": 4, "head_oy": 2, "fl_x": 8, "bl_x": -6, "ba_ang": 92, "ba_len": 10,
      "front_hand": (49, 47), "cape_billow": -9, "cape_lift": 2},
     # f2: rising to full height, fury taking over
-    {"ox": 1, "crouch": 8, "lean": 5, "fl_x": 7, "bl_x": -6, "ba_ang": 78, "ba_len": 11,
+    {"ox": 1, "crouch": 9, "lean": 5, "fl_x": 7, "bl_x": -6, "ba_ang": 78, "ba_len": 11,
      "front_hand": (50, 43), "cape_billow": -11, "cape_lift": 2, "cape_wave": 1},
     # f3: throwing an arm to shove a guard aside
-    {"ox": 1, "crouch": 6, "lean": 6, "fl_x": 7, "bl_x": -6, "ba_ang": 70, "ba_len": 11,
+    {"ox": 1, "crouch": 7, "lean": 6, "fl_x": 7, "bl_x": -6, "ba_ang": 70, "ba_len": 11,
      "front_hand": (58, 40), "cape_billow": -12, "cape_lift": 2, "cape_wave": 1},
     # f4: guards seize his shoulders, torso wrenched backward
     {"ox": -1, "crouch": 5, "lean": 2, "head_ox": -1, "fl_x": 6, "bl_x": -7,
@@ -4239,11 +4266,11 @@ RAPHAEL_ARREST_POSES: list[dict] = [
     # f5: arms hauled behind his back, iron cuffs snapping shut
     {"ox": 0, "crouch": 4, "lean": -2, "head_oy": 1, "fl_x": 6, "bl_x": -6,
      "ba_ang": 130, "ba_len": 10, "front_hand": (24, 44), "cape_billow": -9},
-    # f6: dragged down onto one knee, shoulders locked
-    {"ox": 0, "crouch": 12, "lean": 3, "head_oy": 2, "fl_x": 8, "bl_x": -8,
+    # f6: dragged down onto one knee, shoulders locked (bridge frame, anti-pop from f5)
+    {"ox": 0, "crouch": 8, "lean": 3, "head_oy": 2, "fl_x": 8, "bl_x": -8,
      "ba_ang": 100, "ba_len": 10, "front_hand": (30, 52), "cape_billow": -8},
     # f7: head bowed under the chains, fury gutted into defeat
-    {"ox": 0, "crouch": 13, "lean": 4, "head_oy": 3, "head_ox": 1, "fl_x": 8, "bl_x": -8,
+    {"ox": 0, "crouch": 12, "lean": 4, "head_oy": 3, "head_ox": 1, "fl_x": 8, "bl_x": -8,
      "ba_ang": 98, "ba_len": 10, "front_hand": (32, 54), "cape_billow": -8},
 ]
 
@@ -4284,8 +4311,9 @@ def render_raphael_arrest_struggle_frame(frame_idx: int) -> Image.Image:
 
     d = ImageDraw.Draw(img)
     if idx == 3:
-        # Sharp shove streaks off the leading fist.
-        for lx, ly, llen in ((62, 36, 9), (62, 44, 7)):
+        # Short shove streaks hugging the leading fist (no floating lines).
+        fx, fy = pose["front_hand"]
+        for lx, ly, llen in ((fx + 3, fy - 3, 7), (fx + 3, fy + 3, 5)):
             d.line([(lx, ly), (lx + llen, ly)], fill=(255, 244, 214, 210), width=1)
     if idx >= 5:
         hand = (pose["front_hand"][0], pose["front_hand"][1])
@@ -4297,6 +4325,55 @@ def render_raphael_arrest_struggle_frame(frame_idx: int) -> Image.Image:
             sh_y + 3 + math.sin(math.radians(pose.get("ba_ang", 112))) * pose.get("ba_len", 10),
         )
         draw_shackle_chain(d, hand, back_hand)
+    return img
+
+
+RAPHAEL_ESCORT_STRIDES: list[tuple[int, int]] = [
+    (6, -5), (4, -3), (0, 0), (5, -6), (7, -4), (2, -2),
+]
+RAPHAEL_ESCORT_BOBS: list[int] = [0, 1, 0, 1, 0, 1]
+
+
+def render_raphael_arrest_escort_frame(frame_idx: int) -> Image.Image:
+    """
+    Renders 6-frame (80x64) Raphael escorted out of the hall: wrists cuffed behind his
+    back, iron chain dragging across the marble floor, head bowed & shoulders heavy
+    (matching cg_ending_c_arrest.png), slow dragged walk-in-place cycle.
+    """
+    idx = max(0, min(5, frame_idx))
+    fl, bl = RAPHAEL_ESCORT_STRIDES[idx]
+    bob = RAPHAEL_ESCORT_BOBS[idx]
+    pose = {
+        "ox": 0, "crouch": 5 + bob, "lean": 3, "head_oy": 3, "head_ox": 1,
+        "fl_x": fl, "bl_x": bl,
+        "ba_ang": 125, "ba_len": 9,
+        "front_hand": (27, 51),
+        "cape_billow": -6, "cape_lift": 0,
+    }
+    img = render_raphael_unarmed_frame(pose)
+
+    d = ImageDraw.Draw(img)
+    # Cuffs locked behind the back + chain tail dragging down to and across the floor.
+    hand = (27, 51)
+    sh_x = 36 + pose.get("ox", 0) + pose.get("lean", 3)
+    hip_y = 62 - 18 + pose.get("crouch", 5)
+    sh_y = hip_y - 16
+    back_hand = (
+        sh_x - 4 + math.cos(math.radians(pose.get("ba_ang", 118))) * pose.get("ba_len", 9),
+        sh_y + 3 + math.sin(math.radians(pose.get("ba_ang", 118))) * pose.get("ba_len", 9),
+    )
+    draw_shackle_chain(d, hand, back_hand)
+    iron = ELIT_PAL["iron"]
+    iron_hi = ELIT_PAL["iron_hi"]
+    for s in range(5):
+        tt = s / 4.0
+        lx = round(hand[0] - 1 - tt * 7)
+        ly = round(hand[1] + 1 + tt * (60 - hand[1]))
+        d.rectangle([lx - 1, ly - 1, lx + 1, ly + 1], fill=iron)
+        d.point((lx, ly - 1), fill=iron_hi)
+    for lx in range(round(hand[0]) - 9, round(hand[0]) - 21, -2):
+        d.rectangle([lx - 1, 59, lx + 1, 61], fill=iron)
+        d.point((lx, 59), fill=iron_hi)
     return img
 
 
