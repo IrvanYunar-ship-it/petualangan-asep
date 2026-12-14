@@ -8,7 +8,7 @@ export function createInitialFlags(): StoryFlags {
     confessedInGarden: false,
     spokeToPelayan: false,
     passedKoridorGuard: false,
-    raphaelUnmasked: false,
+    bramaUnmasked: false,
     qteSuccessCount: 0,
     inspectedPoster: false,
     inspectedPond: false,
@@ -20,7 +20,7 @@ export function createInitialFlags(): StoryFlags {
 export const PROLOG_LINES: readonly string[] = [
   'Namaku Asep. Cuma pengawal rendahan yang biasa jaga di sudut istana.',
   'Sudah tiga tahun aku mengawal Putri Surni dari belakang. Cukup dekat untuk tahu kapan dia sedang cemas, tapi tak pernah cukup dekat untuk ikut campur.',
-  'Sore ini lonceng alun-alun berbunyi mendadak. Kabarnya, malam ini pertunangan Putri Surni dan Panglima Raphael langsung diumumkan.'
+  'Sore ini lonceng alun-alun berbunyi mendadak. Kabarnya, malam ini pertunangan Putri Surni dan Panglima Brama langsung diumumkan.'
 ];
 
 export function getNpcDialogue(
@@ -45,7 +45,7 @@ export function getNpcDialogue(
           portrait: 'asep_normal',
           side: 'left',
           voicePitch: 'asep',
-          text: 'Katanya malam ini pengumuman pertunangan Putri Surni sama Panglima Raphael, Pak.'
+          text: 'Katanya malam ini pengumuman pertunangan Putri Surni sama Panglima Brama, Pak.'
         },
         {
           speaker: 'Warga',
@@ -81,7 +81,7 @@ export function getNpcDialogue(
           portrait: 'npc_warga',
           side: 'right',
           voicePitch: 'npc',
-          text: 'Dituduh pengkhianat, katanya ada surat bersegel. Tapi anak buahku di gudang bilang segel itu malah mirip punya ruang kerja Panglima Raphael.',
+          text: 'Dituduh pengkhianat, katanya ada surat bersegel. Tapi anak buahku di gudang bilang segel itu malah mirip punya ruang kerja Panglima Brama.',
           onEnter: () => {
             flags.heardAlunRumor = true;
           }
@@ -91,7 +91,7 @@ export function getNpcDialogue(
           portrait: 'asep_sedih',
           side: 'left',
           voicePitch: 'asep',
-          text: '(Pantas saja pertunangannya mendadak. Raphael menyandera nama keluarga Surni.)'
+          text: '(Pantas saja pertunangannya mendadak. Brama menyandera nama keluarga Surni.)'
         }
       ];
 
@@ -163,7 +163,7 @@ export function getNpcDialogue(
           portrait: 'surni_sedih',
           side: 'right',
           voicePitch: 'surni',
-          text: 'Jangan tanya begitu, Sep. Raphael pegang surat yang bisa bikin ayahku dihukum mati besok pagi. Kalau aku menolak, keluargaku habis.'
+          text: 'Jangan tanya begitu, Sep. Brama pegang surat yang bisa bikin ayahku dihukum mati besok pagi. Kalau aku menolak, keluargaku habis.'
         },
         {
           speaker: 'Asep',
@@ -219,7 +219,7 @@ export function getNpcDialogue(
                   portrait: 'asep_tegas',
                   side: 'left',
                   voicePitch: 'asep',
-                  text: 'Aku nggak minta balasan apa-apa. Aku cuma nggak terima Anda dipaksa nikah sama orang licik kayak Raphael.'
+                  text: 'Aku nggak minta balasan apa-apa. Aku cuma nggak terima Anda dipaksa nikah sama orang licik kayak Brama.'
                 },
                 {
                   speaker: 'Putri Surni',
@@ -227,7 +227,7 @@ export function getNpcDialogue(
                   portrait: 'surni_menangis',
                   side: 'right',
                   voicePitch: 'surni',
-                  text: 'Dengar... lonceng aula sudah bunyi. Pengawal Raphael pasti sudah nyari aku. Aku harus masuk ke Balairung sekarang, Sep. Tolong jangan nekat.'
+                  text: 'Dengar... lonceng aula sudah bunyi. Pengawal Brama pasti sudah nyari aku. Aku harus masuk ke Balairung sekarang, Sep. Tolong jangan nekat.'
                 }
               ]
             },
@@ -261,7 +261,7 @@ export function getNpcDialogue(
                   portrait: 'surni_menangis',
                   side: 'right',
                   voicePitch: 'surni',
-                  text: 'Lonceng aula sudah bunyi. Aku harus masuk ke Balairung sekarang sebelum Raphael curiga. Pulanglah, Sep. Jangan ikut campur.'
+                  text: 'Lonceng aula sudah bunyi. Aku harus masuk ke Balairung sekarang sebelum Brama curiga. Pulanglah, Sep. Jangan ikut campur.'
                 }
               ]
             }
@@ -293,7 +293,7 @@ export function getNpcDialogue(
           portrait: 'npc_pelayan',
           side: 'right',
           voicePitch: 'npc',
-          text: 'Iya, wajah beliau pucat sekali. Panglima Raphael juga nyuruh semua pengawal luar ditarik dari sayap timur. Mas jangan cari gara-gara ya.',
+          text: 'Iya, wajah beliau pucat sekali. Panglima Brama juga nyuruh semua pengawal luar ditarik dari sayap timur. Mas jangan cari gara-gara ya.',
           onEnter: () => {
             flags.spokeToPelayan = true;
           }
@@ -305,16 +305,16 @@ export function getNpcDialogue(
         ? [
             {
               speaker: 'Pengawal Elit',
-              roleTitle: 'Pengawal Elit Raphael',
+              roleTitle: 'Pengawal Elit Brama',
               portrait: 'npc_penjaga',
               side: 'right',
               voicePitch: 'npc',
-              text: 'Cukup... tombakku saja nggak sanggup menahanmu. Pintu Balairung ada di kanan, tapi di dalam sana ada Panglima Raphael sendiri.'
+              text: 'Cukup... tombakku saja nggak sanggup menahanmu. Pintu Balairung ada di kanan, tapi di dalam sana ada Panglima Brama sendiri.'
             }
           ]
         : getKoridorGuardIntroLines(flags);
 
-    case 'panglima_raphael':
+    case 'panglima_brama':
     case 'putri_surni_balairung':
       if (onSelectEnding) {
         return getBattleFinalChoiceLines(flags, onSelectEnding);
@@ -329,11 +329,11 @@ export function getNpcDialogue(
 export function getBattleIntroLines(): DialogueLine[] {
   return [
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'brama_helm',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Berani juga pengawal kelas bawah nyelonong masuk ke acara pertunanganku. Salah pintu, Asep?'
     },
     {
@@ -350,14 +350,14 @@ export function getBattleIntroLines(): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Lepaskan Surni dan serahkan surat palsu itu, Raphael. Kamu cuma memanfaatkan nyawa ayahnya.'
+      text: 'Lepaskan Surni dan serahkan surat palsu itu, Brama. Kamu cuma memanfaatkan nyawa ayahnya.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_helm',
+      portrait: 'brama_helm',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Cerewet. Kalau segitu ingin merebutnya dari sini, cabut golokmu.'
     }
   ];
@@ -374,11 +374,11 @@ export function getBattleUnmaskLines(flags: StoryFlags): DialogueLine[] {
       text: 'Helmnya pecah...!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Lumayan juga. Nggak kusangka pengawal berkacamata macam kamu bisa baca gerakanku.'
     },
     {
@@ -389,14 +389,14 @@ export function getBattleUnmaskLines(flags: StoryFlags): DialogueLine[] {
       voicePitch: 'asep',
       text: flags.confessedInGarden
         ? 'Aku sudah janji nggak bakal diam saja lihat Surni kamu tekan begini.'
-        : 'Sudah cukup, Raphael. Hentikan permainan kotor ini.'
+        : 'Sudah cukup, Brama. Hentikan permainan kotor ini.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_kalap',
+      portrait: 'brama_kalap',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Jangan besar kepala! Surat itu masih ada di sakuku. Sekali kukasih ke raja, keluarga Surni tamat malam ini juga!'
     }
   ];
@@ -419,7 +419,7 @@ export function getBattleFinalChoiceLines(
     },
     {
       id: 'ending_b',
-      text: 'Tebas Raphael.',
+      text: 'Tebas Brama.',
       onSelect: () => onSelectEnding('ending_b')
     }
   ];
@@ -427,7 +427,7 @@ export function getBattleFinalChoiceLines(
   if (unlockC) {
     choices.push({
       id: 'ending_c',
-      text: 'Bongkar kebohongan Raphael dengan surat palsu.',
+      text: 'Bongkar kebohongan Brama dengan surat palsu.',
       sublabel: '✦ Bukti & Hati Terpenuhi · True Ending',
       onSelect: () => onSelectEnding('ending_c')
     });
@@ -468,11 +468,11 @@ export function getEndingABalairungLines(): DialogueLine[] {
       text: 'Asep! Jangan turunkan senjatamu! Jangan ngalah cuma gara-gara aku!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Bagus, masih punya akal rupanya. Pengawal! Buang dia ke luar perbatasan dan pastikan dia nggak pernah balik lagi.'
     }
   ];
@@ -548,14 +548,14 @@ export function getEndingDIntroLines(flags: StoryFlags): DialogueLine[] {
       voicePitch: 'narrator',
       text: flags.confessedInGarden
         ? 'Di bawah lengkung bunga dan lentera emas, para tamu bangsawan menoleh serentak. Di altar, Putri Surni berdiri dalam gaun pengantin putih—senyumnya padam sejak pengakuan di Taman Senja.'
-        : 'Di bawah lengkung bunga dan lentera emas, para tamu bangsawan menoleh serentak. Di altar, Putri Surni berdiri kaku dalam gaun pengantin putih di samping Raphael.'
+        : 'Di bawah lengkung bunga dan lentera emas, para tamu bangsawan menoleh serentak. Di altar, Putri Surni berdiri kaku dalam gaun pengantin putih di samping Brama.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Baru saja hendak kuangkat gelas penghormatan di bawah jamang pengantinku... dan tikus pengasingan ini berani menerobos masuk ke pernikahanku?'
     },
     {
@@ -577,11 +577,11 @@ export function getEndingDIntroLines(flags: StoryFlags): DialogueLine[] {
       text: 'Aku sudah pernah memilih mundur sekali, Surni. Tapi waktu dengar lonceng sialan itu berbunyi dari bukit, aku sadar aku nggak bisa membiarkanmu terjebak seumur hidup bersamanya!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'brama_marah',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Pengawal elit! Pengkhianat rendahan ini mengotori ikrar suci dan lantai pestaku. Kepung dan tebas dia di tempat!'
     }
   ];
@@ -609,11 +609,11 @@ export function getEndingDQteVictoryLines(): DialogueLine[] {
 export function getEndingDDuelIntroLines(): DialogueLine[] {
   return [
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Berani sekali... pengawal rendahan menodai hari pernikahanku dan mengotori jamang pengantin di dahiku.'
     },
     {
@@ -633,19 +633,19 @@ export function getEndingDDuelIntroLines(): DialogueLine[] {
       text: 'Aku sudah merelakanmu sekali, Surni. Aku nggak sanggup dengar lonceng itu lagi tanpa melakukan apa-apa.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'brama_marah',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Kalau begitu, matilah di karpet pestaku sendiri.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'brama_marah',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Pesta dan ikrarku sudah kau kotori... tak perlu lagi aku menahan murka di balik jamang pengantin ini!'
     },
     {
@@ -665,7 +665,7 @@ export function getEndingDStandoffLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Pedang emas Raphael terlempar ke marmer Balairung. Asep mengarahkan ujung goloknya tepat di depan leher sang panglima yang dipaksa berlutut.'
+      text: 'Pedang emas Brama terlempar ke marmer Balairung. Asep mengarahkan ujung goloknya tepat di depan leher sang panglima yang dipaksa berlutut.'
     },
     {
       speaker: 'Asep',
@@ -673,14 +673,14 @@ export function getEndingDStandoffLines(flags: StoryFlags): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Cukup sampai di sini, Raphael! Pesta ini selesai—kau takkan memaksa Surni lagi!'
+      text: 'Cukup sampai di sini, Brama! Pesta ini selesai—kau takkan memaksa Surni lagi!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Heh… kau pikir dengan menjatuhkanku di depan para tamu, semuanya beres? Lihat sekelilingmu, pengawal bodoh.'
     },
     {
@@ -702,21 +702,21 @@ export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Bilah emas itu ditarik paksa dari punggung Asep hingga tubuhnya terbanting keras ke marmer altar. Sebelum ia sempat menarik napas, sepatu bot berpelat baja milik Raphael menghantam dan menekan punggung Asep yang bersimbah darah ke marmer dingin hingga kacamatanya retak.'
+      text: 'Bilah emas itu ditarik paksa dari punggung Asep hingga tubuhnya terbanting keras ke marmer altar. Sebelum ia sempat menarik napas, sepatu bot berpelat baja milik Brama menghantam dan menekan punggung Asep yang bersimbah darah ke marmer dingin hingga kacamatanya retak.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_kalap',
+      portrait: 'brama_kalap',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Lihat baik-baik di mana tempatmu yang sebenarnya, pengawal bodoh! Kau pikir keberanian murahanmu cukup untuk merebut putri bangsawan dari takhtaku?!'
     },
     {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Raphael menekan punggung Asep makin dalam ke marmer dingin di hadapan seluruh isi Balairung, sementara pecahan kacamatanya ikut tergilas. Para tamu bangsawan membeku dalam diam yang penuh ketakutan—tak seorang pun berani bersuara, bergerak, ataupun menolong.'
+      text: 'Brama menekan punggung Asep makin dalam ke marmer dingin di hadapan seluruh isi Balairung, sementara pecahan kacamatanya ikut tergilas. Para tamu bangsawan membeku dalam diam yang penuh ketakutan—tak seorang pun berani bersuara, bergerak, ataupun menolong.'
     },
     {
       speaker: 'Putri Surni',
@@ -724,43 +724,43 @@ export function getEndingDHumiliationLines(flags: StoryFlags): DialogueLine[] {
       portrait: 'surni_menangis',
       side: 'right',
       voicePitch: 'surni',
-      text: 'Hentikan, Raphael! Lepaskan dia—kumohon, dia sudah kalah! Jangan siksa dia lagi!'
+      text: 'Hentikan, Brama! Lepaskan dia—kumohon, dia sudah kalah! Jangan siksa dia lagi!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: flags.confessedInGarden
         ? 'Dengar tangisan pengantinmu itu, Asep? Pengakuan cintamu di taman kemarin nggak berarti apa-apa di hadapan darah dan mahkota. Surni milikku—dan kau cuma sampah di bawah sepatuku.'
         : 'Lihat pengantinmu memohon demi nyawamu yang menyedihkan itu, Asep. Kau mengacaukan pernikahanku dengan lengah—dan sekarang kau cuma sampah di bawah sepatuku.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_angkuh',
+      portrait: 'brama_angkuh',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Bunyikan lagi loncengnya. Pesta ini belum selesai.'
     }
   ];
 }
 
 export function getEndingDFailLines(reason: 'qte' | 'duel', flags?: StoryFlags): DialogueLine[] {
-  const raphaelPortrait = reason === 'qte' && !flags?.raphaelUnmasked
-    ? 'raphael_marah'
-    : flags?.raphaelUnmasked
-      ? 'raphael_kalap'
-      : 'raphael_angkuh';
+  const bramaPortrait = reason === 'qte' && !flags?.bramaUnmasked
+    ? 'brama_marah'
+    : flags?.bramaUnmasked
+      ? 'brama_kalap'
+      : 'brama_angkuh';
 
   return [
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: raphaelPortrait,
+      portrait: bramaPortrait,
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text:
         reason === 'qte'
           ? 'Baru dihadang para pengawalku saja sudah tumbang? Menyedihkan sekali.'
@@ -782,7 +782,7 @@ export function getEndingDFailLines(reason: 'qte' | 'duel', flags?: StoryFlags):
       text:
         reason === 'qte'
           ? 'Namun sisa tekad di dadanya masih menyala—cukup untuk mengulang langkah ini dari awal, menghadapi para pengawal sekali lagi.'
-          : 'Namun sisa tekad di dadanya masih menyala—cukup untuk mengulang langkah ini dari awal duel, menghadapi Raphael sekali lagi.'
+          : 'Namun sisa tekad di dadanya masih menyala—cukup untuk mengulang langkah ini dari awal duel, menghadapi Brama sekali lagi.'
     }
   ];
 }
@@ -795,7 +795,7 @@ export function getEndingBClashLines(): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Cukup, Raphael! Hidup Surni bukan milikmu!'
+      text: 'Cukup, Brama! Hidup Surni bukan milikmu!'
     },
     {
       speaker: 'Putri Surni',
@@ -842,11 +842,11 @@ export function getEndingBSurniDeathLines(flags: StoryFlags): DialogueLine[] {
 export function getEndingBPhase3WakeLines(): DialogueLine[] {
   return [
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_kalap',
+      portrait: 'brama_kalap',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Lucu sekali. Kau sendiri yang menghabisinya, lalu sekarang menangis di lantai? Bangun, pengawal. Urusan kita belum selesai!'
     },
     {
@@ -868,14 +868,14 @@ export function getEndingCExposeLines(): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Aku nggak perlu membunuhmu, Raphael. Pengawal istana, tolong lihat salinan surat ini!'
+      text: 'Aku nggak perlu membunuhmu, Brama. Pengawal istana, tolong lihat salinan surat ini!'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'brama_marah',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Kertas apa itu?! Jangan percaya omong kosong pengawal rendahan! Tangkap dia sekarang!'
     },
     {
@@ -884,7 +884,7 @@ export function getEndingCExposeLines(): DialogueLine[] {
       portrait: 'npc_penjaga',
       side: 'left',
       voicePitch: 'npc',
-      text: 'Tunggu... nomor resi dan cap lilin di salinan ini persis dari meja kerja Panglima Raphael sendiri, bukan dari pihak bangsawan.'
+      text: 'Tunggu... nomor resi dan cap lilin di salinan ini persis dari meja kerja Panglima Brama sendiri, bukan dari pihak bangsawan.'
     },
     {
       speaker: 'Putri Surni',
@@ -892,7 +892,7 @@ export function getEndingCExposeLines(): DialogueLine[] {
       portrait: 'surni_cemas',
       side: 'right',
       voicePitch: 'surni',
-      text: 'Benar! Raphael mengancamku dengan surat itu supaya aku mau bertunangan malam ini. Ayahku difitnah!'
+      text: 'Benar! Brama mengancamku dengan surat itu supaya aku mau bertunangan malam ini. Ayahku difitnah!'
     },
     {
       speaker: 'Pengawal Elit',
@@ -903,11 +903,11 @@ export function getEndingCExposeLines(): DialogueLine[] {
       text: 'Kami sudah dengar keributan sampai koridor, dan bukti ini jelas. Maaf, Panglima — perintah penahanan darurat berlaku untuk Anda malam ini.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_kalap',
+      portrait: 'brama_kalap',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Berani kalian menyentuhku?! Kalian tahu siapa yang pegang komando istana—'
     },
     {
@@ -916,7 +916,7 @@ export function getEndingCExposeLines(): DialogueLine[] {
       portrait: 'npc_penjaga',
       side: 'left',
       voicePitch: 'npc',
-      text: 'Dakwaan terhadap ayah Putri Surni gugur dan perjodohan malam ini dibatalkan. Bawa Raphael ke sel pengawasan!'
+      text: 'Dakwaan terhadap ayah Putri Surni gugur dan perjodohan malam ini dibatalkan. Bawa Brama ke sel pengawasan!'
     }
   ];
 }
@@ -1110,7 +1110,7 @@ export function getEndingCReliefLines(flags: StoryFlags): DialogueLine[] {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Pintu Balairung menutup di belakang langkah para pengawal yang menggiring Raphael. Untuk pertama kalinya malam itu, aula besar itu terasa sunyi.'
+      text: 'Pintu Balairung menutup di belakang langkah para pengawal yang menggiring Brama. Untuk pertama kalinya malam itu, aula besar itu terasa sunyi.'
     },
     {
       speaker: 'Asep',
@@ -1177,7 +1177,7 @@ export function getEndingCScubaCooldownLines(): DialogueLine[] {
   ];
 }
 
-/** Dialog geraman kejatuhan terakhir Raphael di bawah belenggu (hening dramatis). */
+/** Dialog geraman kejatuhan terakhir Brama di bawah belenggu (hening dramatis). */
 export function getEndingCArrestLines(): DialogueLine[] {
   return [
     {
@@ -1187,11 +1187,11 @@ export function getEndingCArrestLines(): DialogueLine[] {
       text: 'Denting belenggu besi menggema di Balairung yang mendadak hening. Silangan tombak menahan setiap gerak Panglima yang selama ini tak tersentuh.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_kalap',
+      portrait: 'brama_kalap',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Lepaskan! Kalian tahu siapa yang selama ini menjaga perbatasan ini?! Tanpa aku, istana ini cuma—'
     },
     {
@@ -1203,11 +1203,11 @@ export function getEndingCArrestLines(): DialogueLine[] {
       text: 'Diam. Surat dakwaan palsu itu lebih jujur daripada seluruh sumpahmu, Panglima.'
     },
     {
-      speaker: 'Panglima Raphael',
+      speaker: 'Panglima Brama',
       roleTitle: 'Panglima Istana',
-      portrait: 'raphael_marah',
+      portrait: 'brama_marah',
       side: 'right',
-      voicePitch: 'raphael',
+      voicePitch: 'brama',
       text: 'Asep... pengawal rendahan... kau pikir menang malam ini membuatmu pantas berdiri di sampingnya?'
     },
     {
@@ -1216,13 +1216,13 @@ export function getEndingCArrestLines(): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Aku nggak butuh pantas di matamu, Raphael. Aku cuma nggak mau ada lagi orang yang dipaksa diam di bawah ancamanmu.'
+      text: 'Aku nggak butuh pantas di matamu, Brama. Aku cuma nggak mau ada lagi orang yang dipaksa diam di bawah ancamanmu.'
     },
     {
       speaker: 'Narator',
       side: 'center',
       voicePitch: 'narrator',
-      text: 'Raphael terseret berdiri, kedua tangannya terikat rantai. Untuk pertama kalinya, wajah angkuhnya runtuh menjadi amarah yang tak berdaya.'
+      text: 'Brama terseret berdiri, kedua tangannya terikat rantai. Untuk pertama kalinya, wajah angkuhnya runtuh menjadi amarah yang tak berdaya.'
     }
   ];
 }
@@ -1243,7 +1243,7 @@ export const ENDING_A_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   {
     lines: [
       'Di dalam istana, Surni tak punya pilihan lain.',
-      'Raphael mendapatkan semua yang ia mau,',
+      'Brama mendapatkan semua yang ia mau,',
       'tapi ia tahu Surni tak pernah memilihnya.'
     ]
   },
@@ -1291,7 +1291,7 @@ export const ENDING_C_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
     lines: [
       'Malam panjang di Balairung selesai tanpa pertumpahan darah.',
       'Surat palsu yang ditemukan di koridor',
-      'membuka kebohongan Raphael di depan para pengawal.'
+      'membuka kebohongan Brama di depan para pengawal.'
     ]
   },
   {
@@ -1323,7 +1323,7 @@ export const ENDING_D_CREATOR_CRAWL: readonly CreatorCrawlBlock[] = [
   },
   {
     lines: [
-      'Asep sempat menjatuhkan Raphael dalam duel.',
+      'Asep sempat menjatuhkan Brama dalam duel.',
       'Tapi saat perhatiannya teralih ke Surni,',
       'serangan dari belakang mengakhirinya.'
     ]
@@ -1361,21 +1361,21 @@ export const EPILOGUE_DATA: Record<EndingId, EpilogueInfo> = {
     title: 'Malam Tanpa Pemenang',
     subtitle: 'Tak ada yang selamat dari Balairung',
     summary:
-      'Surni tertikam saat mencoba menghentikan tebasan Asep. Raphael kembali menyerang dengan kalap, hingga di akhir duel Asep dan Raphael sama-sama tumbang.'
+      'Surni tertikam saat mencoba menghentikan tebasan Asep. Brama kembali menyerang dengan kalap, hingga di akhir duel Asep dan Brama sama-sama tumbang.'
   },
   ending_c: {
     badge: 'Akhir 3 / 4 · True Ending',
     title: 'Fajar di Pelataran Istana',
     subtitle: 'Surat palsu terbongkar di depan para pengawal',
     summary:
-      'Berbekal surat dari koridor dan kejujuran di Taman Senja, Asep membuktikan rekayasa Raphael. Fitnah ayah Surni gugur, pertunangan dibatalkan, dan mereka menyambut pagi bersama.'
+      'Berbekal surat dari koridor dan kejujuran di Taman Senja, Asep membuktikan rekayasa Brama. Fitnah ayah Surni gugur, pertunangan dibatalkan, dan mereka menyambut pagi bersama.'
   },
   ending_d: {
     badge: 'Akhir 4 / 4 · Bad Ending',
     title: 'Pernikahan Berdarah',
     subtitle: 'Serangan balik di tengah pesta pernikahan',
     summary:
-      'Asep turun dari bukit dan menerobos Balairung saat mendengar lonceng pernikahan. Ia sempat menjatuhkan Raphael, tapi lengah ketika menoleh ke Surni dan tewas ditikam dari belakang.'
+      'Asep turun dari bukit dan menerobos Balairung saat mendengar lonceng pernikahan. Ia sempat menjatuhkan Brama, tapi lengah ketika menoleh ke Surni dan tewas ditikam dari belakang.'
   }
 };
 
@@ -1401,7 +1401,7 @@ export function getDefeatLines(): DialogueLine[] {
       portrait: 'surni_menangis',
       side: 'right',
       voicePitch: 'surni',
-      text: 'Sudah! Tolong hentikan... Raphael, aku turuti semua maumu. Jangan sakiti dia lagi!'
+      text: 'Sudah! Tolong hentikan... Brama, aku turuti semua maumu. Jangan sakiti dia lagi!'
     }
   ];
 }
@@ -1414,7 +1414,7 @@ export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine
           speaker: 'Narator',
           side: 'center',
           voicePitch: 'narrator',
-          text: 'Di papan pengumuman alun-alun tertempel maklumat bertinta merah muda dan cap segel Panglima Raphael.',
+          text: 'Di papan pengumuman alun-alun tertempel maklumat bertinta merah muda dan cap segel Panglima Brama.',
           onEnter: () => {
             flags.inspectedPoster = true;
           }
@@ -1425,14 +1425,14 @@ export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine
           portrait: 'asep_tegas',
           side: 'left',
           voicePitch: 'asep',
-          text: '"Pengumuman Resmi: Malam ini digelar ikrar pertunangan Putri Surni dan Panglima Raphael. Dilarang mendekati sayap Balairung tanpa izin."'
+          text: '"Pengumuman Resmi: Malam ini digelar ikrar pertunangan Putri Surni dan Panglima Brama. Dilarang mendekati sayap Balairung tanpa izin."'
         },
         {
           speaker: 'Asep',
           portrait: 'asep_sedih',
           side: 'left',
           voicePitch: 'asep',
-          text: '(Cap pengesahannya bukan dari keluarga Putri Surni... semua diurus terburu-buru oleh pihak Raphael sendiri.)'
+          text: '(Cap pengesahannya bukan dari keluarga Putri Surni... semua diurus terburu-buru oleh pihak Brama sendiri.)'
         }
       ];
 
@@ -1472,7 +1472,7 @@ export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine
           portrait: 'asep_sedih',
           side: 'left',
           voicePitch: 'asep',
-          text: '(Nomor resi dan tintanya persis keluar dari ruang kerja Raphael. Rumor pedagang di Alun-Alun tadi benar — ini surat jebakan.)'
+          text: '(Nomor resi dan tintanya persis keluar dari ruang kerja Brama. Rumor pedagang di Alun-Alun tadi benar — ini surat jebakan.)'
         },
         {
           speaker: 'Asep',
@@ -1480,7 +1480,7 @@ export function getPropDialogue(propId: string, flags: StoryFlags): DialogueLine
           portrait: 'asep_tegas',
           side: 'left',
           voicePitch: 'asep',
-          text: '(Kubawa salinan surat ini. Kalau malam ini Raphael berkilah di depan para pengawal istana, kertas ini yang bakal bicara.)'
+          text: '(Kubawa salinan surat ini. Kalau malam ini Brama berkilah di depan para pengawal istana, kertas ini yang bakal bicara.)'
         }
       ];
 
@@ -1493,11 +1493,11 @@ export function getKoridorGuardIntroLines(flags: StoryFlags): DialogueLine[] {
   return [
     {
       speaker: 'Pengawal Elit',
-      roleTitle: 'Pengawal Elit Raphael',
+      roleTitle: 'Pengawal Elit Brama',
       portrait: 'npc_penjaga',
       side: 'right',
       voicePitch: 'npc',
-      text: 'Berhenti di situ, Asep. Perintah Panglima Raphael jelas — pengawal luar tidak boleh melangkah ke Balairung malam ini.'
+      text: 'Berhenti di situ, Asep. Perintah Panglima Brama jelas — pengawal luar tidak boleh melangkah ke Balairung malam ini.'
     },
     {
       speaker: 'Asep',
@@ -1506,12 +1506,12 @@ export function getKoridorGuardIntroLines(flags: StoryFlags): DialogueLine[] {
       side: 'left',
       voicePitch: 'asep',
       text: flags.inspectedLetter
-        ? 'Minggir. Aku sudah lihat salinan surat palsu bertanda tangan Raphael di meja koridor. Aku harus menemui Surni sekarang!'
+        ? 'Minggir. Aku sudah lihat salinan surat palsu bertanda tangan Brama di meja koridor. Aku harus menemui Surni sekarang!'
         : 'Minggir. Surat yang dipakai buat mengancam keluarga Putri Surni itu palsu. Aku nggak mau ribut sama kamu.'
     },
     {
       speaker: 'Pengawal Elit',
-      roleTitle: 'Pengawal Elit Raphael',
+      roleTitle: 'Pengawal Elit Brama',
       portrait: 'npc_penjaga',
       side: 'right',
       voicePitch: 'npc',
@@ -1524,7 +1524,7 @@ export function getKoridorGuardVictoryLines(flags: StoryFlags): DialogueLine[] {
   return [
     {
       speaker: 'Pengawal Elit',
-      roleTitle: 'Pengawal Elit Raphael',
+      roleTitle: 'Pengawal Elit Brama',
       portrait: 'npc_penjaga',
       side: 'right',
       voicePitch: 'npc',
@@ -1536,7 +1536,7 @@ export function getKoridorGuardVictoryLines(flags: StoryFlags): DialogueLine[] {
       portrait: 'asep_tegas',
       side: 'left',
       voicePitch: 'asep',
-      text: 'Aku nggak berniat melukaimu. Tetap di sini — urusanku cuma sama Panglima Raphael di Balairung.',
+      text: 'Aku nggak berniat melukaimu. Tetap di sini — urusanku cuma sama Panglima Brama di Balairung.',
       onEnter: () => {
         flags.passedKoridorGuard = true;
       }

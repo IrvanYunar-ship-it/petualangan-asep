@@ -20,7 +20,7 @@ import sfxIronShackle from '../assets/audio/sfx/sfx_iron_shackle.mp3';
 import sfxDawnBirds from '../assets/audio/sfx/sfx_dawn_birds.mp3';
 
 import sfxGolokSlash from '../assets/audio/sfx/sfx_golok_slash.mp3';
-import sfxRaphaelCleave from '../assets/audio/sfx/sfx_raphael_cleave.mp3';
+import sfxBramaCleave from '../assets/audio/sfx/sfx_brama_cleave.mp3';
 import sfxParryClang from '../assets/audio/sfx/sfx_parry_clang.mp3';
 import sfxBladeHit from '../assets/audio/sfx/sfx_blade_hit.mp3';
 import sfxDashWhoosh from '../assets/audio/sfx/sfx_dash_whoosh.mp3';
@@ -41,7 +41,7 @@ type Mp3SfxId =
   | 'iron_shackle'
   | 'dawn_birds'
   | 'golok_slash'
-  | 'raphael_cleave'
+  | 'brama_cleave'
   | 'parry_clang'
   | 'blade_hit'
   | 'dash_whoosh'
@@ -59,7 +59,7 @@ const SFX_URLS: Record<Mp3SfxId, string> = {
   iron_shackle: sfxIronShackle,
   dawn_birds: sfxDawnBirds,
   golok_slash: sfxGolokSlash,
-  raphael_cleave: sfxRaphaelCleave,
+  brama_cleave: sfxBramaCleave,
   parry_clang: sfxParryClang,
   blade_hit: sfxBladeHit,
   dash_whoosh: sfxDashWhoosh,
@@ -1230,13 +1230,13 @@ export class AudioEngine {
         ? 590
         : voice === 'asep'
           ? 340
-          : voice === 'raphael'
+          : voice === 'brama'
             ? 235
             : voice === 'narrator'
               ? 430
               : 310;
     const jitter = (Math.random() - 0.5) * 28;
-    this.playTone(baseFreq + jitter, 0.045, voice === 'raphael' ? 'triangle' : 'sine', 0.032);
+    this.playTone(baseFreq + jitter, 0.045, voice === 'brama' ? 'triangle' : 'sine', 0.032);
   }
 
   /** Dramatic bass-drop + sparkle chime right as scuba.mp3 hits. */
@@ -1732,8 +1732,8 @@ export class AudioEngine {
     this.playSlash(step);
   }
 
-  public playRaphaelCleave(heavy = false): void {
-    this.playMp3Sfx('raphael_cleave', () => {
+  public playBramaCleave(heavy = false): void {
+    this.playMp3Sfx('brama_cleave', () => {
       this.playBandpassNoiseSweep(heavy ? 1600 : 2100, heavy ? 340 : 520, heavy ? 0.16 : 0.12, heavy ? 0.16 : 0.12);
       this.playFreqSweep(heavy ? 460 : 620, heavy ? 90 : 160, heavy ? 0.16 : 0.12, 'triangle', heavy ? 0.09 : 0.06);
     }, { gain: 0.72, pitchJitter: 0.04, volumeJitter: 0.07 });

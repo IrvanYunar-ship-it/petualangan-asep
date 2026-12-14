@@ -3,7 +3,7 @@ import { BgmTrack, CgId, PortraitId } from '../types';
 export type CharacterGalleryId =
   | 'asep'
   | 'surni'
-  | 'raphael'
+  | 'brama'
   | 'npc_warga'
   | 'npc_penjaga'
   | 'npc_pelayan';
@@ -173,18 +173,18 @@ export const CHARACTER_GALLERY_ENTRIES: CharacterGalleryEntry[] = [
     ]
   },
   {
-    id: 'raphael',
-    name: 'Panglima Raphael',
+    id: 'brama',
+    name: 'Panglima Brama',
     role: 'Panglima Tertinggi Istana',
     metaBadge: '183 cm · Rival',
     bio: 'Panglima perang kebanggaan kerajaan yang tak terkalahkan di medan laga. Berwibawa, angkuh, dan percaya penuh bahwa kehormatan serta kekuatan adalah segalanya bagi tahta.',
     quote: '“Pengawal rendahan tidak pantas berdiri di hadapan mahkota yang bukan miliknya.”',
-    unlockHint: 'Hadapi Panglima Raphael di Istana',
+    unlockHint: 'Hadapi Panglima Brama di Istana',
     expressions: [
-      { id: 'raphael_helm', label: 'Berhelm' },
-      { id: 'raphael_angkuh', label: 'Angkuh' },
-      { id: 'raphael_marah', label: 'Marah' },
-      { id: 'raphael_kalap', label: 'Kalap' }
+      { id: 'brama_helm', label: 'Berhelm' },
+      { id: 'brama_angkuh', label: 'Angkuh' },
+      { id: 'brama_marah', label: 'Marah' },
+      { id: 'brama_kalap', label: 'Kalap' }
     ]
   },
   {
@@ -233,7 +233,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Pertemuan di Taman',
     tag: 'Taman Istana',
     caption:
-      'Di dekat kolam teratai sore itu, Surni menceritakan soal surat ancaman yang memaksa pertunangannya dengan Raphael.',
+      'Di dekat kolam teratai sore itu, Surni menceritakan soal surat ancaman yang memaksa pertunangannya dengan Brama.',
     unlockHint: 'Temui Putri Surni di Taman Istana'
   },
   {
@@ -241,24 +241,24 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Jurus Balasan',
     tag: 'Duel · Jurus',
     caption:
-      'Asep mengerahkan seluruh tenaga untuk membalikkan serangan Raphael di tengah duel Balairung.',
-    unlockHint: 'Gunakan jurus spesial Asep saat duel melawan Raphael'
+      'Asep mengerahkan seluruh tenaga untuk membalikkan serangan Brama di tengah duel Balairung.',
+    unlockHint: 'Gunakan jurus spesial Asep saat duel melawan Brama'
   },
   {
     id: 'cutin_helm_pecah',
     title: 'Helm Pecah',
     tag: 'Duel · Fase 2',
     caption:
-      'Helm emas Raphael retak dan terlepas, membuat pertarungan berubah makin brutal.',
-    unlockHint: 'Pecahkan pertahanan helm Raphael saat duel di Balairung'
+      'Helm emas Brama retak dan terlepas, membuat pertarungan berubah makin brutal.',
+    unlockHint: 'Pecahkan pertahanan helm Brama saat duel di Balairung'
   },
   {
     id: 'cutin_mahkota_pecah',
     title: 'Mahkota Terbelah',
     tag: 'Ending D · Duel',
     caption:
-      'Tebasan Asep membelah jamang pengantin emas Raphael, meruntuhkan wibawa ikrar pernikahan di hadapan seluruh Balairung.',
-    unlockHint: 'Belah mahkota pengantin Raphael pada duel cabang Ending D'
+      'Tebasan Asep membelah jamang pengantin emas Brama, meruntuhkan wibawa ikrar pernikahan di hadapan seluruh Balairung.',
+    unlockHint: 'Belah mahkota pengantin Brama pada duel cabang Ending D'
   },
   {
     id: 'surni_terluka',
@@ -269,19 +269,19 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     unlockHint: 'Pilih tebasan akhir menuju Ending B'
   },
   {
-    id: 'raphael_berserk',
+    id: 'brama_berserk',
     title: 'Serangan Kalap',
     tag: 'Duel · Fase 3',
     caption:
-      'Melihat Surni jatuh, Raphael bangkit dengan amarah penuh dan menyerang tanpa kendali.',
-    unlockHint: 'Bangkitkan Fase 3 duel melawan Raphael di jalur Ending B'
+      'Melihat Surni jatuh, Brama bangkit dengan amarah penuh dan menyerang tanpa kendali.',
+    unlockHint: 'Bangkitkan Fase 3 duel melawan Brama di jalur Ending B'
   },
   {
     id: 'clash_split',
     title: 'Duel Terakhir',
     tag: 'Ending B · Finisher',
     caption:
-      'Asep dan Raphael saling berhadapan untuk satu tebasan penentu yang tak lagi memberi jalan mundur.',
+      'Asep dan Brama saling berhadapan untuk satu tebasan penentu yang tak lagi memberi jalan mundur.',
     unlockHint: 'Capai momen Finisher di akhir Fase 3 duel Ending B'
   },
   {
@@ -289,7 +289,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Sama-Sama Tumbang',
     tag: 'Ending B',
     caption:
-      'Golok Asep dan pedang Raphael mengenai sasaran di detik yang sama.',
+      'Golok Asep dan pedang Brama mengenai sasaran di detik yang sama.',
     unlockHint: 'Saksikan benturan maut terakhir di Ending B'
   },
   {
@@ -305,7 +305,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Di Balik Pintu Balairung',
     tag: 'Ending A',
     caption:
-      'Saat Asep berjalan keluar, Raphael merangkul Surni yang tak punya pilihan selain bertahan.',
+      'Saat Asep berjalan keluar, Brama merangkul Surni yang tak punya pilihan selain bertahan.',
     unlockHint: 'Saksikan adegan perpisahan Ending A'
   },
   {
@@ -321,7 +321,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Fajar di Pelataran Istana',
     tag: 'Ending C · 3/4',
     caption:
-      'Surat palsu Raphael terbongkar di depan para pengawal. Pertunangan batal, dan Asep akhirnya berdiri sejajar dengan Surni.',
+      'Surat palsu Brama terbongkar di depan para pengawal. Pertunangan batal, dan Asep akhirnya berdiri sejajar dengan Surni.',
     unlockHint: 'Jujur pada Surni di Taman Senja & periksa Surat Bersegel di Koridor, lalu bongkar di Balairung'
   },
   {
@@ -329,8 +329,8 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Kejatuhan Panglima',
     tag: 'Ending C · Kejatuhan',
     caption:
-      'Di Balairung yang hening, belenggu besi mengunci Raphael. Surat dakwaan palsunya terbuka di lantai sebagai bukti kejatuhannya.',
-    unlockHint: 'Saksikan penangkapan Raphael pada Ending C'
+      'Di Balairung yang hening, belenggu besi mengunci Brama. Surat dakwaan palsunya terbuka di lantai sebagai bukti kejatuhannya.',
+    unlockHint: 'Saksikan penangkapan Brama pada Ending C'
   },
   {
     id: 'ending_c_embrace',
@@ -345,7 +345,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Ujung Golok di Altar',
     tag: 'Ending D · Duel',
     caption:
-      'Asep berhasil memaksa Raphael berlutut di depan para tamu, sebelum teriakan Surni mengalihkan perhatiannya sesaat.',
+      'Asep berhasil memaksa Brama berlutut di depan para tamu, sebelum teriakan Surni mengalihkan perhatiannya sesaat.',
     unlockHint: 'Menangkan duel sinematik di pesta pernikahan Ending D'
   },
   {
@@ -353,7 +353,7 @@ export const CG_GALLERY_ENTRIES: CgGalleryEntry[] = [
     title: 'Serangan dari Belakang',
     tag: 'Ending D · 4/4',
     caption:
-      'Asep lengah saat menoleh ke Surni di tengah pesta pernikahan, lalu ditikam dan dijatuhkan Raphael di depan para tamu.',
+      'Asep lengah saat menoleh ke Surni di tengah pesta pernikahan, lalu ditikam dan dijatuhkan Brama di depan para tamu.',
     unlockHint: 'Pilih turun ke istana di bukit Ending A dan capai puncak Ending D'
   },
   {
@@ -375,10 +375,10 @@ const PORTRAIT_TO_CHARACTER: Record<PortraitId, CharacterGalleryId> = {
   surni_sedih: 'surni',
   surni_cemas: 'surni',
   surni_menangis: 'surni',
-  raphael_helm: 'raphael',
-  raphael_angkuh: 'raphael',
-  raphael_marah: 'raphael',
-  raphael_kalap: 'raphael',
+  brama_helm: 'brama',
+  brama_angkuh: 'brama',
+  brama_marah: 'brama',
+  brama_kalap: 'brama',
   npc_warga: 'npc_warga',
   npc_penjaga: 'npc_penjaga',
   npc_pelayan: 'npc_pelayan'

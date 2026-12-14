@@ -4,7 +4,7 @@ Game cerita & duel 2D *pixel-art* berbasis web (TypeScript + HTML5 Canvas + Vite
 
 ## Fitur Utama
 - **Eksplorasi & Cerita Interaktif:** Jelajahi Alun-Alun Kerajaan, Taman Istana, Koridor Istana, hingga Balairung Tahta dengan sistem dialog *Visual Novel* berpotret HD, efek ketik, dan pilihan cerita.
-- **Sistem Duel Real-Time (Hingga 3 Fase):** Pertarungan klimaks melawan Raphael dengan mekanik 3-hit combo, tangkis (*parry*), *riposte*, dash, Battle Cut-In, serta Jurus Tekad.
+- **Sistem Duel Real-Time (Hingga 3 Fase):** Pertarungan klimaks melawan Brama dengan mekanik 3-hit combo, tangkis (*parry*), *riposte*, dash, Battle Cut-In, serta Jurus Tekad.
 - **2 Sad Ending, 5 CG Sinematik, & Galeri Tokoh:** Dua jalur akhir cerita (*Ending A* & *Ending B*) lengkap dengan ilustrasi CG layar penuh, *Cinematic Creator Crawl*, pelacak ending terbuka, serta galeri ekspresi karakter.
 - **Audio & Dukungan Desktop / Mobile (PWA):** 10 track BGM MP3 + SFX Web Audio, kontrol keyboard dan tombol sentuh (*touch controls*) otomatis dalam mode *landscape*, serta dukungan *Add to Home Screen* (PWA).
 

@@ -9,10 +9,10 @@ import portraitSurniLembut from '../assets/portraits/surni_lembut.png';
 import portraitSurniSedih from '../assets/portraits/surni_sedih.png';
 import portraitSurniCemas from '../assets/portraits/surni_cemas.png';
 import portraitSurniMenangis from '../assets/portraits/surni_menangis.png';
-import portraitRaphaelHelm from '../assets/portraits/raphael_helm.png';
-import portraitRaphaelAngkuh from '../assets/portraits/raphael_angkuh.png';
-import portraitRaphaelMarah from '../assets/portraits/raphael_marah.png';
-import portraitRaphaelKalap from '../assets/portraits/raphael_kalap.png';
+import portraitBramaHelm from '../assets/portraits/brama_helm.png';
+import portraitBramaAngkuh from '../assets/portraits/brama_angkuh.png';
+import portraitBramaMarah from '../assets/portraits/brama_marah.png';
+import portraitBramaKalap from '../assets/portraits/brama_kalap.png';
 import portraitNpcWarga from '../assets/portraits/npc_warga.png';
 import portraitNpcPenjaga from '../assets/portraits/npc_penjaga.png';
 import portraitNpcPelayan from '../assets/portraits/npc_pelayan.png';
@@ -30,10 +30,10 @@ import cgCutinTekad from '../assets/cg/cg_cutin_tekad.png';
 import cgCutinHelmPecah from '../assets/cg/cg_cutin_helm_pecah.png';
 import cgCutinMahkotaPecah from '../assets/cg/cg_cutin_mahkota_pecah.png';
 import cgSurniTerluka from '../assets/cg/cg_surni_terluka.png';
-import cgRaphaelBerserk from '../assets/cg/cg_raphael_berserk.png';
+import cgBramaBerserk from '../assets/cg/cg_brama_berserk.png';
 import cgClashSplit from '../assets/cg/cg_clash_split.png';
 import cgAsepLunge from '../assets/cg/cg_asep_lunge.png';
-import cgRaphaelLunge from '../assets/cg/cg_raphael_lunge.png';
+import cgBramaLunge from '../assets/cg/cg_brama_lunge.png';
 import cgMutualImpale from '../assets/cg/cg_mutual_impale.png';
 import cgEndingA from '../assets/cg/cg_ending_a.png';
 import cgEndingAHug from '../assets/cg/cg_ending_a_hug.png';
@@ -50,8 +50,8 @@ import spriteAsepIdle from '../assets/sprites/asep_idle.png';
 import spriteAsepWalk1 from '../assets/sprites/asep_walk1.png';
 import spriteAsepWalk2 from '../assets/sprites/asep_walk2.png';
 import spriteSurniIdle from '../assets/sprites/surni_idle.png';
-import spriteRaphaelHelmIdle from '../assets/sprites/raphael_helm_idle.png';
-import spriteRaphaelUnmaskedIdle from '../assets/sprites/raphael_unmasked_idle.png';
+import spriteBramaHelmIdle from '../assets/sprites/brama_helm_idle.png';
+import spriteBramaUnmaskedIdle from '../assets/sprites/brama_unmasked_idle.png';
 import spriteWargaIdle from '../assets/sprites/warga_idle.png';
 import spritePenjagaIdle from '../assets/sprites/penjaga_idle.png';
 import spritePelayanIdle from '../assets/sprites/pelayan_idle.png';
@@ -91,13 +91,13 @@ export const PORTRAIT_GALLERY_GROUPS: PortraitGalleryGroup[] = [
     ]
   },
   {
-    title: 'Panglima Raphael',
+    title: 'Panglima Brama',
     subtitle: 'Panglima Istana',
     items: [
-      { id: 'raphael_helm', name: 'Raphael', expression: 'Berhelm', status: 'final' },
-      { id: 'raphael_angkuh', name: 'Raphael', expression: 'Angkuh', status: 'final' },
-      { id: 'raphael_marah', name: 'Raphael', expression: 'Marah', status: 'final' },
-      { id: 'raphael_kalap', name: 'Raphael', expression: 'Kalap', status: 'final' }
+      { id: 'brama_helm', name: 'Brama', expression: 'Berhelm', status: 'final' },
+      { id: 'brama_angkuh', name: 'Brama', expression: 'Angkuh', status: 'final' },
+      { id: 'brama_marah', name: 'Brama', expression: 'Marah', status: 'final' },
+      { id: 'brama_kalap', name: 'Brama', expression: 'Kalap', status: 'final' }
     ]
   },
   {
@@ -120,10 +120,10 @@ const PORTRAIT_URLS: Record<PortraitId, string> = {
   surni_sedih: portraitSurniSedih,
   surni_cemas: portraitSurniCemas,
   surni_menangis: portraitSurniMenangis,
-  raphael_helm: portraitRaphaelHelm,
-  raphael_angkuh: portraitRaphaelAngkuh,
-  raphael_marah: portraitRaphaelMarah,
-  raphael_kalap: portraitRaphaelKalap,
+  brama_helm: portraitBramaHelm,
+  brama_angkuh: portraitBramaAngkuh,
+  brama_marah: portraitBramaMarah,
+  brama_kalap: portraitBramaKalap,
   npc_warga: portraitNpcWarga,
   npc_penjaga: portraitNpcPenjaga,
   npc_pelayan: portraitNpcPelayan
@@ -144,10 +144,10 @@ const CG_URLS: Record<CgId, string> = {
   cutin_helm_pecah: cgCutinHelmPecah,
   cutin_mahkota_pecah: cgCutinMahkotaPecah,
   surni_terluka: cgSurniTerluka,
-  raphael_berserk: cgRaphaelBerserk,
+  brama_berserk: cgBramaBerserk,
   clash_split: cgClashSplit,
   asep_lunge: cgAsepLunge,
-  raphael_lunge: cgRaphaelLunge,
+  brama_lunge: cgBramaLunge,
   mutual_impale: cgMutualImpale,
   ending_a: cgEndingA,
   ending_a_hug: cgEndingAHug,
@@ -168,8 +168,8 @@ const SPRITE_URLS: Partial<Record<SpriteKey, string>> = {
   'asep:walk1': spriteAsepWalk1,
   'asep:walk2': spriteAsepWalk2,
   'surni:idle': spriteSurniIdle,
-  'raphael:idle': spriteRaphaelHelmIdle,
-  'raphael:unmasked': spriteRaphaelUnmaskedIdle,
+  'brama:idle': spriteBramaHelmIdle,
+  'brama:unmasked': spriteBramaUnmaskedIdle,
   'warga:idle': spriteWargaIdle,
   'penjaga:idle': spritePenjagaIdle,
   'pelayan:idle': spritePelayanIdle

@@ -676,7 +676,7 @@ export class PixelRenderer {
     const scaleY = actor.scaleY ?? 1;
     const real = this.ctx;
 
-    // Passive Dark Knight crimson-black aura behind Raphael in Phase 2
+    // Passive Dark Knight crimson-black aura behind Brama in Phase 2
     if (actor.darkAura) {
       this.drawDarkKnightAura(screenX, feetY, dir, time);
     }
@@ -967,9 +967,9 @@ export class PixelRenderer {
         frameHeight: 64
       };
     }
-    if (visual === 'raphael') {
+    if (visual === 'brama') {
       return {
-        sheet: forcedPose === 'unmasked' ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        sheet: forcedPose === 'unmasked' ? 'brama_p2_idle' : 'brama_p1_idle',
         frame: Math.floor(time * 7.5 + phaseOffset) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -1103,8 +1103,8 @@ export class PixelRenderer {
       this.drawSurniSprite(x, groundY - bob, dir);
       return;
     }
-    if (visual === 'raphael') {
-      this.drawRaphaelSprite(x, groundY - bob, dir);
+    if (visual === 'brama') {
+      this.drawBramaSprite(x, groundY - bob, dir);
       return;
     }
     this.drawNpcSprite(visual, x, groundY - bob, dir);
@@ -1221,7 +1221,7 @@ export class PixelRenderer {
     ctx.fillRect(x - dir * 5, y - 38, 3, 2);
   }
 
-  private drawRaphaelSprite(x: number, y: number, dir: number): void {
+  private drawBramaSprite(x: number, y: number, dir: number): void {
     const { ctx } = this;
     // Broad-shouldered & imposing ~46px tall
     // Dark cape
@@ -1308,7 +1308,7 @@ export class PixelRenderer {
   private drawNpcLabel(npc: NpcEntity, x: number, groundY: number, isNearest: boolean): void {
     const { ctx } = this;
     const y =
-      npc.visual === 'raphael'
+      npc.visual === 'brama'
         ? groundY - 58
         : npc.visual === 'pengawal_elit'
           ? groundY - 56
@@ -1474,7 +1474,7 @@ export class PixelRenderer {
     if (nearestNpc) {
       const nx = Math.floor(nearestNpc.x - camX);
       const ny =
-        nearestNpc.visual === 'raphael'
+        nearestNpc.visual === 'brama'
           ? location.groundY - camY - 72 + bob
           : nearestNpc.visual === 'pengawal_elit'
             ? location.groundY - camY - 70 + bob
@@ -1646,7 +1646,7 @@ export class PixelRenderer {
       ctx.fillRect(-3, -2, 5, 4);
       ctx.fillStyle = '#e0af4c';
       ctx.fillRect(-3, -2, 5, 1);
-    } else if (prop.kind === 'raphael_sword') {
+    } else if (prop.kind === 'brama_sword') {
       // Ornate longsword
       ctx.fillStyle = '#b8c2d8';
       ctx.fillRect(-6, -1, 16, 2);
@@ -2798,7 +2798,7 @@ export class PixelRenderer {
     const camRef = 455 - VIEW_WIDTH * 0.5;
     const surniScreenX = Math.round((vfx.endingBSurniX ?? 480) - camRef);
     const asepScreenX = Math.round((vfx.endingBAsepX ?? 456) - camRef);
-    const raphScreenX = Math.round((vfx.endingBRaphaelX ?? 538) - camRef);
+    const raphScreenX = Math.round((vfx.endingBBramaX ?? 538) - camRef);
     const bodyGroundY = 906;
 
     // Fallen weapons glinting faintly on the marble floor
@@ -2808,7 +2808,7 @@ export class PixelRenderer {
       0
     );
     this.drawDroppedProp(
-      { kind: 'raphael_sword', x: raphScreenX + 26, y: bodyGroundY - 2, vx: 0, vy: 0, rotation: 0, vRot: 0, bounced: true, groundY: bodyGroundY },
+      { kind: 'brama_sword', x: raphScreenX + 26, y: bodyGroundY - 2, vx: 0, vy: 0, rotation: 0, vRot: 0, bounced: true, groundY: bodyGroundY },
       0,
       0
     );
@@ -2827,7 +2827,7 @@ export class PixelRenderer {
       'right'
     );
     this.drawSpriteFrame(
-      { sheet: 'raphael_p3_death', frame: 5, frameWidth: 80, frameHeight: 64 },
+      { sheet: 'brama_p3_death', frame: 5, frameWidth: 80, frameHeight: 64 },
       raphScreenX,
       bodyGroundY,
       'left'

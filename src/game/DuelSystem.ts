@@ -1,5 +1,5 @@
 /**
- * Pure real-time duel logic (Asep vs Raphael). No DOM / canvas access here:
+ * Pure real-time duel logic (Asep vs Brama). No DOM / canvas access here:
  * BattleController feeds input, reads state for rendering and reacts to events.
  */
 
@@ -7,17 +7,17 @@ export const ARENA_MIN_X = 110;
 export const ARENA_MAX_X = 590;
 
 export const ASEP_MAX_HP = 220;
-/** Total Raphael pool shared by Phase 1 and Phase 2. */
-export const RAPHAEL_MAX_HP = 420;
-export const RAPHAEL_P3_MAX_HP = 250;
+/** Total Brama pool shared by Phase 1 and Phase 2. */
+export const BRAMA_MAX_HP = 420;
+export const BRAMA_P3_MAX_HP = 250;
 export const ELITE_GUARD_MAX_HP = 140;
 export const RESOLVE_MAX = 100;
 /** Phase 1 ends when the shared pool reaches this value (420 -> 240 = 180 effective). */
-export const RAPHAEL_PHASE_BREAK_HP = 240;
+export const BRAMA_PHASE_BREAK_HP = 240;
 /** Phase 2 ends here (240 -> 20 = 220 effective). */
-export const RAPHAEL_CRITICAL_HP = 20;
-/** Raphael's own ultimate (Eclipse) unlocks from mid Phase 2 onwards. */
-export const RAPHAEL_ULT_UNLOCK_HP = 130;
+export const BRAMA_CRITICAL_HP = 20;
+/** Brama's own ultimate (Eclipse) unlocks from mid Phase 2 onwards. */
+export const BRAMA_ULT_UNLOCK_HP = 130;
 
 export const PARRY_ACTIVE = 0.24;
 const PARRY_TOTAL = 0.5;
@@ -106,8 +106,8 @@ export type AsepState =
   | 'ult'
   | 'followup'
   | 'down';
-export type RaphaelState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
-export type RaphaelAttackKind =
+export type BramaState = 'idle' | 'windup' | 'strike' | 'recover' | 'stagger' | 'hurt';
+export type BramaAttackKind =
   | 'elite_thrust'
   | 'p1_cleave'
   | 'p2_combo1'
@@ -124,8 +124,8 @@ export type RaphaelAttackKind =
 
 export interface DuelProjectile {
   id: number;
-  owner: 'asep' | 'raphael';
-  kind: 'asep_wave' | 'raphael_crescent' | 'raphael_dark_wave';
+  owner: 'asep' | 'brama';
+  kind: 'asep_wave' | 'brama_crescent' | 'brama_dark_wave';
   x: number;
   y: number;
   vx: number;
@@ -162,14 +162,14 @@ export type DuelFx =
   | { type: 'special_hit'; hitNum: number; x: number; dir: number; damage: number }
   | { type: 'special_finisher'; x: number; hitX: number; dir: number; damage: number }
   | { type: 'tekad_buff_start'; x: number }
-  | { type: 'hit_raphael'; x: number; damage: number; heavy: boolean; dir: number }
+  | { type: 'hit_brama'; x: number; damage: number; heavy: boolean; dir: number }
   | { type: 'hit_asep'; x: number; damage: number; dir: number }
   | { type: 'asep_critical_1hp'; x: number }
   | { type: 'parry'; x: number; dir: number }
   | { type: 'evade'; x: number; dir: number }
   | { type: 'dash'; x: number; dir: number }
-  | { type: 'windup'; lunge: boolean; leap?: boolean; kind: RaphaelAttackKind }
-  | { type: 'strike'; x: number; dir: number; kind: RaphaelAttackKind }
+  | { type: 'windup'; lunge: boolean; leap?: boolean; kind: BramaAttackKind }
+  | { type: 'strike'; x: number; dir: number; kind: BramaAttackKind }
   | { type: 'resolve_ready' }
   | { type: 'skill1_dash'; fromX: number; toX: number; dir: number }
   | { type: 'skill1_slash'; x: number; dir: number; hit: boolean; damage: number }
@@ -179,16 +179,16 @@ export type DuelFx =
   | { type: 'ult_start'; fromX: number; toX: number; dir: number; armorBreak: boolean }
   | { type: 'ult_hit'; hitNum: number; x: number; dir: number; damage: number }
   | { type: 'ult_finisher'; x: number; hitX: number; dir: number; damage: number }
-  | { type: 'ult_clash'; x: number; dir: number; asepX: number; raphaelX: number }
+  | { type: 'ult_clash'; x: number; dir: number; asepX: number; bramaX: number }
   | { type: 'projectile_parry'; x: number; dir: number }
-  | { type: 'raphael_crescent'; x: number; dir: number }
-  | { type: 'raphael_eruption'; x: number; pillarXs: number[] }
-  | { type: 'raphael_eclipse_start'; x: number }
-  | { type: 'raphael_eclipse_slash'; hitNum: number; x: number; dir: number }
-  | { type: 'raphael_eclipse_slam'; x: number }
-  | { type: 'raphael_desperation_start'; x: number }
-  | { type: 'raphael_desperation_slash'; hitNum: number; x: number; dir: number }
-  | { type: 'raphael_dark_wave'; x: number; dir: number };
+  | { type: 'brama_crescent'; x: number; dir: number }
+  | { type: 'brama_eruption'; x: number; pillarXs: number[] }
+  | { type: 'brama_eclipse_start'; x: number }
+  | { type: 'brama_eclipse_slash'; hitNum: number; x: number; dir: number }
+  | { type: 'brama_eclipse_slam'; x: number }
+  | { type: 'brama_desperation_start'; x: number }
+  | { type: 'brama_desperation_slash'; hitNum: number; x: number; dir: number }
+  | { type: 'brama_dark_wave'; x: number; dir: number };
 
 export interface AsepFighter {
   x: number;
@@ -224,11 +224,11 @@ export interface AsepFighter {
   skillTargetX: number;
   skillHitsDone: number;
   skillFinisherDone: boolean;
-  /** True once the rage-art opening slash has physically connected with Raphael. */
+  /** True once the rage-art opening slash has physically connected with Brama. */
   ultConfirmed: boolean;
   /** True once the opening lunge has resolved its hit-confirm / clash check. */
   ultClashResolved: boolean;
-  /** Alternating cross-up side (-1 / +1) relative to Raphael during the ult flurry. */
+  /** Alternating cross-up side (-1 / +1) relative to Brama during the ult flurry. */
   ultCrossSide: number;
   /** Remaining window (seconds) to chain a Phase 3 follow-up cross-slash. */
   followupWindow: number;
@@ -238,11 +238,11 @@ export interface AsepFighter {
   followupHitsDone: number;
 }
 
-export interface RaphaelFighter {
+export interface BramaFighter {
   x: number;
   facing: number;
   hp: number;
-  state: RaphaelState;
+  state: BramaState;
   t: number;
   thinkTimer: number;
   kbVx: number;
@@ -252,7 +252,7 @@ export interface RaphaelFighter {
   leap: boolean;
   drag: boolean;
   frenzy: boolean;
-  /** True once Raphael has dropped to <= 50% HP in Ending B Phase 3 (desperation). */
+  /** True once Brama has dropped to <= 50% HP in Ending B Phase 3 (desperation). */
   desperation: boolean;
   skillKind: 'none' | 'p2_crescent' | 'p2_eruption' | 'p3_eclipse' | 'p3_desperation';
   crescentCd: number;
@@ -271,8 +271,8 @@ export interface DuelResetOptions {
   arenaMinX?: number;
   arenaMaxX?: number;
   asepX: number;
-  raphaelX: number;
-  raphaelHp: number;
+  bramaX: number;
+  bramaHp: number;
   resolve: number;
   /** Multiplier applied to Asep's direct damage. Defaults to 1 (no change to existing endings). */
   asepDamageMult?: number;
@@ -280,7 +280,7 @@ export interface DuelResetOptions {
 
 export class DuelSystem {
   public readonly asep: AsepFighter = DuelSystem.makeAsep(0);
-  public readonly raphael: RaphaelFighter = DuelSystem.makeRaphael(0);
+  public readonly brama: BramaFighter = DuelSystem.makeBrama(0);
   public phase: 1 | 2 | 3 = 1;
   public mode: 'boss' | 'skirmish' = 'boss';
   public arenaMinX = ARENA_MIN_X;
@@ -339,11 +339,11 @@ export class DuelSystem {
     };
   }
 
-  private static makeRaphael(x: number): RaphaelFighter {
+  private static makeBrama(x: number): BramaFighter {
     return {
       x,
       facing: -1,
-      hp: RAPHAEL_MAX_HP,
+      hp: BRAMA_MAX_HP,
       state: 'idle',
       t: 0,
       thinkTimer: 0.9,
@@ -372,9 +372,9 @@ export class DuelSystem {
     this.arenaMinX = opts.arenaMinX ?? ARENA_MIN_X;
     this.arenaMaxX = opts.arenaMaxX ?? ARENA_MAX_X;
     Object.assign(this.asep, DuelSystem.makeAsep(opts.asepX));
-    Object.assign(this.raphael, DuelSystem.makeRaphael(opts.raphaelX));
+    Object.assign(this.brama, DuelSystem.makeBrama(opts.bramaX));
     this.asep.resolve = opts.resolve;
-    this.raphael.hp = opts.raphaelHp;
+    this.brama.hp = opts.bramaHp;
     this.asepDamageMult = opts.asepDamageMult ?? 1;
     this.phase = opts.phase;
     this.pending = null;
@@ -382,7 +382,7 @@ export class DuelSystem {
     this.hazards = [];
     this.locked = false;
     this.time = 0;
-    this.raphael.thinkTimer =
+    this.brama.thinkTimer =
       this.mode === 'skirmish' ? 0.75 : opts.phase === 1 ? 1.1 : opts.phase === 2 ? 0.6 : 0.45;
   }
 
@@ -396,14 +396,14 @@ export class DuelSystem {
     this.phase = 2;
     this.projectiles = [];
     this.hazards = [];
-    this.raphael.state = 'idle';
-    this.raphael.t = 0;
-    this.raphael.thinkTimer = 0.7;
-    this.raphael.kbVx = 0;
-    this.raphael.skillKind = 'none';
-    this.raphael.crescentCd = 2.0;
-    this.raphael.eruptionCd = 3.5;
-    this.raphael.eclipseCd = 7.0;
+    this.brama.state = 'idle';
+    this.brama.t = 0;
+    this.brama.thinkTimer = 0.7;
+    this.brama.kbVx = 0;
+    this.brama.skillKind = 'none';
+    this.brama.crescentCd = 2.0;
+    this.brama.eruptionCd = 3.5;
+    this.brama.eclipseCd = 7.0;
     this.asep.state = 'idle';
     this.asep.invuln = 0.8;
     // Second Wind: recover a light chunk of HP between phases.
@@ -415,7 +415,7 @@ export class DuelSystem {
     this.resumeAfterEvent();
   }
 
-  public beginPhase3(asepX: number, raphaelX: number): void {
+  public beginPhase3(asepX: number, bramaX: number): void {
     this.phase = 3;
     this.projectiles = [];
     this.hazards = [];
@@ -431,24 +431,24 @@ export class DuelSystem {
     this.asep.t = 0;
     this.asep.kbVx = 0;
     this.asep.invuln = 0.8;
-    this.asep.facing = raphaelX >= asepX ? 1 : -1;
+    this.asep.facing = bramaX >= asepX ? 1 : -1;
 
-    this.raphael.x = this.clampArenaX(raphaelX);
-    this.raphael.hp = RAPHAEL_P3_MAX_HP;
-    this.raphael.state = 'idle';
-    this.raphael.t = 0;
-    this.raphael.thinkTimer = 0.45;
-    this.raphael.kbVx = 0;
-    this.raphael.lunge = false;
-    this.raphael.leap = false;
-    this.raphael.drag = false;
-    this.raphael.frenzy = false;
-    this.raphael.desperation = false;
-    this.raphael.skillKind = 'none';
-    this.raphael.crescentCd = 2.2;
-    this.raphael.eruptionCd = 3.2;
-    this.raphael.eclipseCd = 4.5;
-    this.raphael.facing = asepX >= raphaelX ? 1 : -1;
+    this.brama.x = this.clampArenaX(bramaX);
+    this.brama.hp = BRAMA_P3_MAX_HP;
+    this.brama.state = 'idle';
+    this.brama.t = 0;
+    this.brama.thinkTimer = 0.45;
+    this.brama.kbVx = 0;
+    this.brama.lunge = false;
+    this.brama.leap = false;
+    this.brama.drag = false;
+    this.brama.frenzy = false;
+    this.brama.desperation = false;
+    this.brama.skillKind = 'none';
+    this.brama.crescentCd = 2.2;
+    this.brama.eruptionCd = 3.2;
+    this.brama.eclipseCd = 4.5;
+    this.brama.facing = asepX >= bramaX ? 1 : -1;
 
     this.resumeAfterEvent();
   }
@@ -495,7 +495,7 @@ export class DuelSystem {
 
   public performUlt(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const fromX = a.x;
     const dir = fromX <= r.x ? 1 : -1;
     const targetX = this.clampArenaX(r.x - dir * 30);
@@ -517,15 +517,15 @@ export class DuelSystem {
     a.ultClashResolved = false;
     a.ultCrossSide = -dir;
 
-    // Raphael is NOT auto-staggered from across the arena: the opening slash
+    // Brama is NOT auto-staggered from across the arena: the opening slash
     // must physically connect (or CLASH with his greatsword charge) first.
     this.emit({ type: 'ult_start', fromX, toX: targetX, dir, armorBreak });
   }
 
-  /** Detects the steel CLASH between Asep's opening lunge and Raphael's Dragging Greatsword. */
+  /** Detects the steel CLASH between Asep's opening lunge and Brama's Dragging Greatsword. */
   private tryUltClash(): boolean {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const inCharge = r.state === 'windup' || r.state === 'strike';
     const eclipseCharge =
       this.mode === 'boss' && r.skillKind === 'p3_eclipse' && inCharge;
@@ -558,7 +558,7 @@ export class DuelSystem {
     a.ultConfirmed = false;
     a.resolve = Math.max(a.resolve, 42);
 
-    // Raphael's ultimate is shattered: greatsword charge breaks and he is left wide open.
+    // Brama's ultimate is shattered: greatsword charge breaks and he is left wide open.
     r.x = this.clampArenaX(midX + dir * 22);
     r.facing = -dir;
     r.skillKind = 'none';
@@ -574,13 +574,13 @@ export class DuelSystem {
     r.eclipseHitsDone = 0;
     r.eclipseCd = Math.max(r.eclipseCd, 8.0);
 
-    this.emit({ type: 'ult_clash', x: midX, dir, asepX: a.x, raphaelX: r.x });
+    this.emit({ type: 'ult_clash', x: midX, dir, asepX: a.x, bramaX: r.x });
     return true;
   }
 
   public performSpecial(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const fromX = a.x;
     const dir = fromX <= r.x ? 1 : -1;
     const targetX = this.clampArenaX(r.x - dir * 32);
@@ -597,7 +597,7 @@ export class DuelSystem {
     a.specialHitsDone = 0;
     a.specialFinisherDone = false;
 
-    // Immediate Armor Break: cancels Raphael's windup/strike & locks him in stagger during the rush.
+    // Immediate Armor Break: cancels Brama's windup/strike & locks him in stagger during the rush.
     r.state = 'stagger';
     r.t = 0;
     r.kbVx = 0;
@@ -616,7 +616,7 @@ export class DuelSystem {
     if (this.locked) {
       return;
     }
-    this.updateRaphael(dt);
+    this.updateBrama(dt);
     this.updateProjectiles(dt);
     this.updateHazards(dt);
     this.separate();
@@ -626,7 +626,7 @@ export class DuelSystem {
 
   private updateAsep(dt: number, input: DuelInput): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
 
     const buffed = a.buffTimer > 0;
     const p3Rage = this.phase === 3;
@@ -757,7 +757,7 @@ export class DuelSystem {
           a.hitDone = true;
           a.x = this.clampArenaX(a.x + a.facing * 14);
           this.emit({ type: 'riposte', x: a.x, dir: a.facing });
-          this.damageRaphael(14, 125, true, true, a.facing);
+          this.damageBrama(14, 125, true, true, a.facing);
           if (!this.locked) {
             r.state = 'stagger';
             r.t = 0;
@@ -818,7 +818,7 @@ export class DuelSystem {
           a.specialHitsDone += 1;
           const dmg = 4;
           const floorHp =
-            this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
+            this.phase === 1 ? BRAMA_PHASE_BREAK_HP + 1 : this.phase === 2 ? BRAMA_CRITICAL_HP + 1 : 2;
           const applied = Math.max(0, Math.min(dmg, r.hp - floorHp));
           if (applied > 0) {
             r.hp -= applied;
@@ -845,7 +845,7 @@ export class DuelSystem {
             dir: a.facing,
             damage: finisherDmg
           });
-          this.damageRaphael(finisherDmg, 215, true, true, a.facing);
+          this.damageBrama(finisherDmg, 215, true, true, a.facing);
           if (!this.locked) {
             r.state = 'stagger';
             r.t = 0;
@@ -875,7 +875,7 @@ export class DuelSystem {
           const dmg = 12;
           this.emit({ type: 'skill1_slash', x: r.x, dir: a.facing, hit, damage: dmg });
           if (hit) {
-            this.damageRaphael(dmg, 85, false, true, a.facing);
+            this.damageBrama(dmg, 85, false, true, a.facing);
             this.addResolve(this.phase === 3 ? 16 : 12);
             if (this.phase === 3 && this.mode === 'boss') {
               a.followupWindow = FOLLOWUP_WINDOW;
@@ -907,9 +907,9 @@ export class DuelSystem {
           a.followupHitsDone += 1;
           const dmg = a.followupHitsDone === 1 ? 9 : 15;
           const floorHp =
-            this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
+            this.phase === 1 ? BRAMA_PHASE_BREAK_HP + 1 : this.phase === 2 ? BRAMA_CRITICAL_HP + 1 : 2;
           const applied = Math.max(0, Math.min(dmg, r.hp - floorHp));
-          this.damageRaphael(dmg, a.followupHitsDone === 1 ? 60 : 130, true, true, a.facing);
+          this.damageBrama(dmg, a.followupHitsDone === 1 ? 60 : 130, true, true, a.facing);
           this.emit({
             type: 'followup_hit',
             hitNum: a.followupHitsDone,
@@ -974,14 +974,14 @@ export class DuelSystem {
 
       case 'ult': {
         // Tebasan Surya Pungkasan: opening lunge -> physical hit-confirm -> cross-up
-        // flurry -> heavy slam. Raphael only locks up the instant the first slash lands.
+        // flurry -> heavy slam. Brama only locks up the instant the first slash lands.
         if (a.t <= ULT_BLINK_END) {
           const u = Math.min(1, a.t / ULT_BLINK_END);
           const eased = 1 - Math.pow(1 - u, 3);
           a.x = this.clampArenaX(a.skillStartX + (a.skillTargetX - a.skillStartX) * eased);
         } else if (!a.ultConfirmed) {
           // The steel CLASH can trigger the instant the lunges meet, or in the short
-          // window right after the blink if Raphael commits to his greatsword charge.
+          // window right after the blink if Brama commits to his greatsword charge.
           if (this.tryUltClash()) {
             break;
           }
@@ -1027,7 +1027,7 @@ export class DuelSystem {
           a.facing = r.x >= a.x ? 1 : -1;
           const dmg = 5;
           const floorHp =
-            this.phase === 1 ? RAPHAEL_PHASE_BREAK_HP + 1 : this.phase === 2 ? RAPHAEL_CRITICAL_HP + 1 : 2;
+            this.phase === 1 ? BRAMA_PHASE_BREAK_HP + 1 : this.phase === 2 ? BRAMA_CRITICAL_HP + 1 : 2;
           const applied = Math.max(0, Math.min(dmg, r.hp - floorHp));
           if (applied > 0) {
             r.hp -= applied;
@@ -1054,7 +1054,7 @@ export class DuelSystem {
             dir: a.facing,
             damage: finisherDmg
           });
-          this.damageRaphael(finisherDmg, 230, true, true, a.facing);
+          this.damageBrama(finisherDmg, 230, true, true, a.facing);
           this.addResolve(18);
           a.buffTimer = TEKAD_BUFF_DURATION;
           this.emit({ type: 'tekad_buff_start', x: a.x });
@@ -1084,11 +1084,11 @@ export class DuelSystem {
     a.t = 0;
     a.buffered = false;
     a.hitDone = false;
-    a.facing = this.raphael.x >= a.x ? 1 : -1;
+    a.facing = this.brama.x >= a.x ? 1 : -1;
   }
 
   private startParry(): void {
-    this.asep.facing = this.raphael.x >= this.asep.x ? 1 : -1;
+    this.asep.facing = this.brama.x >= this.asep.x ? 1 : -1;
     this.asep.state = 'parry';
     this.asep.t = 0;
     this.asep.step = 0;
@@ -1096,8 +1096,8 @@ export class DuelSystem {
 
   private startDash(move: number): void {
     const a = this.asep;
-    const toward = this.raphael.x >= a.x ? 1 : -1;
-    // Dash where you push; otherwise back away from Raphael.
+    const toward = this.brama.x >= a.x ? 1 : -1;
+    // Dash where you push; otherwise back away from Brama.
     a.dashDir = move !== 0 ? move : -toward;
     a.state = 'dash';
     a.t = 0;
@@ -1116,12 +1116,12 @@ export class DuelSystem {
     a.step = 0;
     a.buffered = false;
     a.hitDone = false;
-    a.facing = this.raphael.x >= a.x ? 1 : -1;
+    a.facing = this.brama.x >= a.x ? 1 : -1;
   }
 
   private startSkill1(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dir = r.x >= a.x ? 1 : -1;
     const fromX = a.x;
     const targetX = this.clampArenaX(r.x + dir * 36);
@@ -1140,7 +1140,7 @@ export class DuelSystem {
 
   private startSkill2(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     a.facing = r.x >= a.x ? 1 : -1;
     a.state = 'skill2';
     a.t = 0;
@@ -1152,7 +1152,7 @@ export class DuelSystem {
   /** Phase 3 chained cross-slash (Tebasan Silang Ganda) after a riposte or Kilat hit. */
   private startFollowup(source: 'riposte' | 'skill1'): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dir = r.x >= a.x ? 1 : -1;
     a.state = 'followup';
     a.t = 0;
@@ -1171,13 +1171,13 @@ export class DuelSystem {
 
   private resolveAsepSwing(s: ComboStep): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const reach = (r.x - a.x) * a.facing;
     const hit = reach >= -8 && reach <= s.range;
     this.emit({ type: 'swing', step: a.step, x: a.x, dir: a.facing, hit });
     if (hit) {
       const heavy = a.step === this.comboSteps().length;
-      this.damageRaphael(s.damage, s.knockback, false, heavy, a.facing);
+      this.damageBrama(s.damage, s.knockback, false, heavy, a.facing);
       const resolveBase = heavy ? 10 : 6;
       this.addResolve(this.phase === 3 ? Math.round(resolveBase * 1.35) : resolveBase);
     }
@@ -1202,7 +1202,7 @@ export class DuelSystem {
     }
   }
 
-  private damageRaphael(
+  private damageBrama(
     amount: number,
     knockback: number,
     fromSpecial: boolean,
@@ -1210,14 +1210,14 @@ export class DuelSystem {
     hitDir?: number
   ): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dir = hitDir ?? a.facing;
 
     const bonus = r.state === 'stagger' ? 1.5 : 1;
     const buffMult = !fromSpecial && a.buffTimer > 0 ? 1.35 : 1;
     const dmg = Math.round(amount * bonus * buffMult * this.asepDamageMult);
     r.hp -= dmg;
-    this.emit({ type: 'hit_raphael', x: r.x, damage: dmg, heavy, dir });
+    this.emit({ type: 'hit_brama', x: r.x, damage: dmg, heavy, dir });
 
     // Phase 3 escalation at <= 50% HP: one-shot rage transition into desperation.
     // A brief in-engine stagger lets the roar / crimson aura burst breathe without
@@ -1227,7 +1227,7 @@ export class DuelSystem {
       this.phase === 3 &&
       !r.desperation &&
       r.hp > 1 &&
-      r.hp <= RAPHAEL_P3_MAX_HP * 0.5
+      r.hp <= BRAMA_P3_MAX_HP * 0.5
     ) {
       r.desperation = true;
       r.drag = false;
@@ -1239,7 +1239,7 @@ export class DuelSystem {
       r.t = 0;
       r.staggerDur = 0.9;
       r.kbVx = 0;
-      this.emit({ type: 'raphael_desperation_start', x: r.x });
+      this.emit({ type: 'brama_desperation_start', x: r.x });
     }
 
     const armored = r.state === 'windup' || r.state === 'strike';
@@ -1261,12 +1261,12 @@ export class DuelSystem {
       return;
     }
 
-    if (this.phase === 1 && r.hp <= RAPHAEL_PHASE_BREAK_HP) {
-      r.hp = RAPHAEL_PHASE_BREAK_HP;
+    if (this.phase === 1 && r.hp <= BRAMA_PHASE_BREAK_HP) {
+      r.hp = BRAMA_PHASE_BREAK_HP;
       this.pending = 'phase_break';
       this.locked = true;
-    } else if (this.phase === 2 && r.hp <= RAPHAEL_CRITICAL_HP) {
-      r.hp = RAPHAEL_CRITICAL_HP;
+    } else if (this.phase === 2 && r.hp <= BRAMA_CRITICAL_HP) {
+      r.hp = BRAMA_CRITICAL_HP;
       this.pending = 'climax';
       this.locked = true;
     } else if (this.phase === 3 && r.hp <= 1) {
@@ -1276,8 +1276,8 @@ export class DuelSystem {
     }
   }
 
-  public getRaphaelAttackKind(): RaphaelAttackKind {
-    const r = this.raphael;
+  public getBramaAttackKind(): BramaAttackKind {
+    const r = this.brama;
     if (this.mode === 'skirmish') {
       return 'elite_thrust';
     }
@@ -1308,11 +1308,11 @@ export class DuelSystem {
     return r.comboLen >= 2 && r.hitIndex === r.comboLen - 1 ? 'p2_slam' : 'p2_combo2';
   }
 
-  // ------------------------------------------------------------ Raphael
+  // ------------------------------------------------------------ Brama
 
-  private updateRaphael(dt: number): void {
+  private updateBrama(dt: number): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const phase2 = this.phase >= 2;
     const phase3 = this.phase === 3;
 
@@ -1345,32 +1345,32 @@ export class DuelSystem {
         if (r.thinkTimer <= 0 && a.state !== 'down') {
           const canEclipse =
             this.mode === 'boss' &&
-            (phase3 || (phase2 && r.hp <= RAPHAEL_ULT_UNLOCK_HP)) &&
+            (phase3 || (phase2 && r.hp <= BRAMA_ULT_UNLOCK_HP)) &&
             r.eclipseCd <= 0;
           if (phase3) {
             // --- Phase 3: pure Berserk moveset (Drag-Slash / Leap-Slam / Frenzy).
             if (canEclipse && Math.random() < (r.desperation ? 0.28 : 0.36)) {
-              this.startRaphaelSkill('p3_eclipse');
+              this.startBramaSkill('p3_eclipse');
             } else if (r.desperation && dist <= 96 && r.eruptionCd <= 0 && Math.random() < 0.5) {
               // Desperation chain: Seret Pedang -> Tebasan Silang Ganda -> Gelombang Gelap.
-              this.startRaphaelSkill('p3_desperation');
+              this.startBramaSkill('p3_desperation');
             } else if (dist <= 68) {
-              this.startRaphaelAttack(r.desperation && Math.random() < 0.5 ? 'drag' : 'close');
+              this.startBramaAttack(r.desperation && Math.random() < 0.5 ? 'drag' : 'close');
             } else if (dist >= 72 && dist <= 180) {
-              this.startRaphaelAttack(Math.random() < 0.5 ? 'leap' : 'drag');
+              this.startBramaAttack(Math.random() < 0.5 ? 'leap' : 'drag');
             } else {
               r.thinkTimer = r.desperation ? 0.05 : 0.08;
             }
           } else if (canEclipse && Math.random() < 0.36) {
-            this.startRaphaelSkill('p3_eclipse');
+            this.startBramaSkill('p3_eclipse');
           } else if (this.mode === 'boss' && phase2 && dist <= 74 && r.eruptionCd <= 0 && Math.random() < 0.42) {
-            this.startRaphaelSkill('p2_eruption');
+            this.startBramaSkill('p2_eruption');
           } else if (this.mode === 'boss' && phase2 && dist >= 74 && r.crescentCd <= 0 && Math.random() < 0.56) {
-            this.startRaphaelSkill('p2_crescent');
+            this.startBramaSkill('p2_crescent');
           } else if (dist <= 62) {
-            this.startRaphaelAttack('close');
+            this.startBramaAttack('close');
           } else if (this.mode === 'boss' && phase2 && dist >= 78 && dist <= 150 && Math.random() < 0.5) {
-            this.startRaphaelAttack('lunge');
+            this.startBramaAttack('lunge');
           } else {
             r.thinkTimer = 0.12;
           }
@@ -1383,13 +1383,13 @@ export class DuelSystem {
         if (!r.lunge && !r.leap && r.skillKind === 'none' && r.t < 0.12) {
           r.facing = dx >= 0 ? 1 : -1;
         }
-        const windup = this.raphaelWindupTime();
+        const windup = this.bramaWindupTime();
         if (r.t >= windup) {
           r.state = 'strike';
           r.t = 0;
           r.hitDone = false;
           r.eclipseHitsDone = 0;
-          this.emit({ type: 'strike', x: r.x, dir: r.facing, kind: this.getRaphaelAttackKind() });
+          this.emit({ type: 'strike', x: r.x, dir: r.facing, kind: this.getBramaAttackKind() });
         }
         break;
       }
@@ -1401,8 +1401,8 @@ export class DuelSystem {
             r.hitDone = true;
             this.projectiles.push({
               id: this.nextEntityId++,
-              owner: 'raphael',
-              kind: 'raphael_crescent',
+              owner: 'brama',
+              kind: 'brama_crescent',
               x: r.x + r.facing * 24,
               y: 214,
               vx: r.facing * 190,
@@ -1412,7 +1412,7 @@ export class DuelSystem {
               life: 1.6,
               maxLife: 1.6
             });
-            this.emit({ type: 'raphael_crescent', x: r.x + r.facing * 24, dir: r.facing });
+            this.emit({ type: 'brama_crescent', x: r.x + r.facing * 24, dir: r.facing });
           }
           if (r.t >= active) {
             r.state = 'recover';
@@ -1446,7 +1446,7 @@ export class DuelSystem {
                 hitDone: false
               });
             }
-            this.emit({ type: 'raphael_eruption', x: r.x, pillarXs });
+            this.emit({ type: 'brama_eruption', x: r.x, pillarXs });
           }
           if (r.t >= active) {
             r.state = 'recover';
@@ -1466,12 +1466,12 @@ export class DuelSystem {
           while (r.eclipseHitsDone < slashTimes.length && r.t >= slashTimes[r.eclipseHitsDone]) {
             r.eclipseHitsDone += 1;
             this.emit({
-              type: 'raphael_eclipse_slash',
+              type: 'brama_eclipse_slash',
               hitNum: r.eclipseHitsDone,
               x: r.x,
               dir: r.facing
             });
-            this.resolveRaphaelMeleeCheck(64, 11);
+            this.resolveBramaMeleeCheck(64, 11);
           }
           if (!r.hitDone && r.t >= 0.72) {
             // Earthshatter Slam: a wide marble shockwave erupts to both sides.
@@ -1487,7 +1487,7 @@ export class DuelSystem {
               damage: 18,
               hitDone: false
             });
-            this.emit({ type: 'raphael_eclipse_slam', x: r.x });
+            this.emit({ type: 'brama_eclipse_slam', x: r.x });
           }
           if (r.t >= active) {
             r.state = 'recover';
@@ -1507,20 +1507,20 @@ export class DuelSystem {
           while (r.eclipseHitsDone < slashTimes.length && r.t >= slashTimes[r.eclipseHitsDone]) {
             r.eclipseHitsDone += 1;
             this.emit({
-              type: 'raphael_desperation_slash',
+              type: 'brama_desperation_slash',
               hitNum: r.eclipseHitsDone,
               x: r.x,
               dir: r.facing
             });
-            this.resolveRaphaelMeleeCheck(72, 12);
+            this.resolveBramaMeleeCheck(72, 12);
           }
           if (!r.hitDone && r.t >= 0.66) {
             // Gelombang Gelap: a mid-range dark pressure wave crashes toward Asep.
             r.hitDone = true;
             this.projectiles.push({
               id: this.nextEntityId++,
-              owner: 'raphael',
-              kind: 'raphael_dark_wave',
+              owner: 'brama',
+              kind: 'brama_dark_wave',
               x: r.x + r.facing * 24,
               y: 208,
               vx: r.facing * 210,
@@ -1530,7 +1530,7 @@ export class DuelSystem {
               life: 1.7,
               maxLife: 1.7
             });
-            this.emit({ type: 'raphael_dark_wave', x: r.x + r.facing * 24, dir: r.facing });
+            this.emit({ type: 'brama_dark_wave', x: r.x + r.facing * 24, dir: r.facing });
           }
           if (r.t >= active) {
             r.state = 'recover';
@@ -1544,7 +1544,7 @@ export class DuelSystem {
         r.x = this.clampArenaX(r.x + r.facing * (lungeDist / active) * dt);
 
         if (!r.hitDone) {
-          this.resolveRaphaelStrike();
+          this.resolveBramaStrike();
         }
         if (r.t >= active) {
           r.state = 'recover';
@@ -1554,13 +1554,13 @@ export class DuelSystem {
       }
 
       case 'recover': {
-        if (r.t >= this.raphaelRecoverTime()) {
+        if (r.t >= this.bramaRecoverTime()) {
           r.hitIndex += 1;
           if (r.hitIndex < r.comboLen) {
             r.state = 'windup';
             r.t = 0;
             r.facing = dx >= 0 ? 1 : -1;
-            this.emit({ type: 'windup', lunge: false, leap: false, kind: this.getRaphaelAttackKind() });
+            this.emit({ type: 'windup', lunge: false, leap: false, kind: this.getBramaAttackKind() });
           } else {
             r.state = 'idle';
             r.t = 0;
@@ -1596,8 +1596,8 @@ export class DuelSystem {
     }
   }
 
-  private startRaphaelAttack(mode: 'close' | 'lunge' | 'leap' | 'drag'): void {
-    const r = this.raphael;
+  private startBramaAttack(mode: 'close' | 'lunge' | 'leap' | 'drag'): void {
+    const r = this.brama;
     r.lunge = mode === 'lunge';
     r.leap = mode === 'leap';
     r.drag = mode === 'drag';
@@ -1620,13 +1620,13 @@ export class DuelSystem {
     r.state = 'windup';
     r.t = 0;
     r.hitDone = false;
-    this.emit({ type: 'windup', lunge: r.lunge, leap: r.leap, kind: this.getRaphaelAttackKind() });
+    this.emit({ type: 'windup', lunge: r.lunge, leap: r.leap, kind: this.getBramaAttackKind() });
   }
 
-  private startRaphaelSkill(
+  private startBramaSkill(
     kind: 'p2_crescent' | 'p2_eruption' | 'p3_eclipse' | 'p3_desperation'
   ): void {
-    const r = this.raphael;
+    const r = this.brama;
     r.lunge = false;
     r.leap = false;
     r.drag = false;
@@ -1643,7 +1643,7 @@ export class DuelSystem {
       r.eruptionCd = 5.0;
     } else {
       r.eclipseCd = 14.0;
-      this.emit({ type: 'raphael_eclipse_start', x: r.x });
+      this.emit({ type: 'brama_eclipse_start', x: r.x });
     }
     r.state = 'windup';
     r.t = 0;
@@ -1651,8 +1651,8 @@ export class DuelSystem {
     this.emit({ type: 'windup', lunge: false, leap: false, kind });
   }
 
-  public raphaelWindupTime(): number {
-    const r = this.raphael;
+  public bramaWindupTime(): number {
+    const r = this.brama;
     if (this.mode === 'skirmish') {
       return 0.65;
     }
@@ -1686,8 +1686,8 @@ export class DuelSystem {
     return r.hitIndex === 0 ? 0.38 : 0.24;
   }
 
-  public raphaelRecoverTime(): number {
-    const r = this.raphael;
+  public bramaRecoverTime(): number {
+    const r = this.brama;
     if (this.mode === 'skirmish') {
       return 0.8;
     }
@@ -1721,8 +1721,8 @@ export class DuelSystem {
     return r.hitIndex >= r.comboLen - 1 ? 0.55 : 0.1;
   }
 
-  private raphaelStrikeDamage(): number {
-    const r = this.raphael;
+  private bramaStrikeDamage(): number {
+    const r = this.brama;
     if (this.mode === 'skirmish') {
       return 8;
     }
@@ -1744,9 +1744,9 @@ export class DuelSystem {
     return r.hitIndex === r.comboLen - 1 && r.comboLen > 1 ? 14 : 10;
   }
 
-  private resolveRaphaelStrike(): void {
+  private resolveBramaStrike(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const reach =
       this.mode === 'skirmish'
         ? 58
@@ -1781,12 +1781,12 @@ export class DuelSystem {
     }
 
     r.hitDone = true;
-    this.damageAsep(this.raphaelStrikeDamage());
+    this.damageAsep(this.bramaStrikeDamage());
   }
 
-  private resolveRaphaelMeleeCheck(reach: number, damage: number): void {
+  private resolveBramaMeleeCheck(reach: number, damage: number): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dist = (a.x - r.x) * r.facing;
     if (dist < -16 || dist > reach || a.state === 'down') {
       return;
@@ -1803,7 +1803,7 @@ export class DuelSystem {
 
   private updateProjectiles(dt: number): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.x += p.vx * dt;
@@ -1815,7 +1815,7 @@ export class DuelSystem {
 
       if (p.owner === 'asep') {
         if (Math.abs(p.x - r.x) <= p.radius + 14) {
-          this.damageRaphael(p.damage, 120, false, true, p.dir);
+          this.damageBrama(p.damage, 120, false, true, p.dir);
           this.addResolve(this.phase === 3 ? 14 : 10);
           this.projectiles.splice(i, 1);
         }
@@ -1877,7 +1877,7 @@ export class DuelSystem {
 
   private onPerfectParry(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dir = r.x >= a.x ? 1 : -1;
     this.emit({ type: 'parry', x: (a.x + r.x) / 2, dir });
     this.addResolve(25);
@@ -1894,7 +1894,7 @@ export class DuelSystem {
 
   private damageAsep(amount: number): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const dir = a.x >= r.x ? 1 : -1;
     if (this.phase === 3) {
       a.hp = Math.max(1, a.hp - amount);
@@ -1924,7 +1924,7 @@ export class DuelSystem {
 
   private separate(): void {
     const a = this.asep;
-    const r = this.raphael;
+    const r = this.brama;
     const gap = Math.abs(a.x - r.x);
     if (gap < 36 && a.state !== 'dash' && a.state !== 'skill1' && a.state !== 'ult' && a.state !== 'followup') {
       const push = (36 - gap) / 2;

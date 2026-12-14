@@ -743,7 +743,7 @@ export class Game {
     if (nearestNpc) {
       if (
         this.currentLocation.id === 'balairung' &&
-        (nearestNpc.id === 'panglima_raphael' || nearestNpc.id === 'putri_surni_balairung') &&
+        (nearestNpc.id === 'panglima_brama' || nearestNpc.id === 'putri_surni_balairung') &&
         !this.duelTriggered
       ) {
         this.triggerBalairungDuel();

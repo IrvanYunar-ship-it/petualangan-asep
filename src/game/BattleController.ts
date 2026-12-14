@@ -27,10 +27,10 @@ import {
   ELITE_GUARD_MAX_HP,
   PARRY_ACTIVE,
   P3_COMBO,
-  RAPHAEL_CRITICAL_HP,
-  RAPHAEL_MAX_HP,
-  RAPHAEL_P3_MAX_HP,
-  RAPHAEL_PHASE_BREAK_HP,
+  BRAMA_CRITICAL_HP,
+  BRAMA_MAX_HP,
+  BRAMA_P3_MAX_HP,
+  BRAMA_PHASE_BREAK_HP,
   RESOLVE_MAX,
   RIPOSTE_TIME,
   SKILL1_TIME,
@@ -76,7 +76,7 @@ export interface DuelHudElements {
   asepHpFill: HTMLElement;
   resolveFill: HTMLElement;
   resolveLabel: HTMLElement;
-  raphaelHpFill: HTMLElement;
+  bramaHpFill: HTMLElement;
   enemyName: HTMLElement;
   phaseMark: HTMLElement;
   phaseLabel: HTMLElement;
@@ -165,7 +165,7 @@ type BattlePhase =
   | 'ending_b_collapse'
   | 'ending_b_kneel'
   | 'ending_b_surni_dialogue'
-  | 'ending_b_raphael_wake'
+  | 'ending_b_brama_wake'
   | 'ending_b_asep_counter'
   | 'ending_b_phase3_dialogue'
   | 'ending_b_berserk_cg'
@@ -226,8 +226,8 @@ const SURNI_X = 645;
 const SURNI_CLIMAX_X = 580;
 const SURNI_P3_X = 630;
 const FINAL_ASEP_X = 415;
-const FINAL_RAPHAEL_X = 468;
-const FINAL_RAPHAEL_KNEEL_X = 498;
+const FINAL_BRAMA_X = 468;
+const FINAL_BRAMA_KNEEL_X = 498;
 const BALAIRUNG_FLOOR_Y = 230;
 const CUTIN_SPECIAL_TIME = 0.85;
 const CUTIN_BOSS_TIME = 0.85;
@@ -245,7 +245,7 @@ const ENDING_A_DEPART_TIME = 12.2;
 const ENDING_B_STRIKE_TIME = 2.45;
 const ENDING_B_COLLAPSE_TIME = 1.35;
 const ENDING_B_KNEEL_TIME = 1.95;
-const ENDING_B_RAPHAEL_WAKE_TIME = 2.15;
+const ENDING_B_BRAMA_WAKE_TIME = 2.15;
 const ENDING_B_ASEP_COUNTER_TIME = 1.25;
 const ENDING_B_MUTUAL_KILL_TIME = 13.4;
 const ENDING_B_BERSERK_CG_TIME = 4.2;
@@ -294,36 +294,36 @@ interface EndingDDuelMoment {
   label: string;
   keyHint: string;
   window: number;
-  raphaelSheet:
-    | 'raphael_wedding_arrogant'
-    | 'raphael_wedding_crown_clash'
-    | 'raphael_wedding_rabid'
-    | 'raphael_wedding_kneel_stagger';
+  bramaSheet:
+    | 'brama_wedding_arrogant'
+    | 'brama_wedding_crown_clash'
+    | 'brama_wedding_rabid'
+    | 'brama_wedding_kneel_stagger';
   asepSheet: 'asep_wedding_guard' | 'asep_wedding_rush' | 'asep_wedding_multipary' | 'asep_wedding_clash';
   asepStart?: number;
   asepSpan?: number;
-  raphaelStart?: number;
-  raphaelSpan?: number;
+  bramaStart?: number;
+  bramaSpan?: number;
   successText: string;
   /** Mash beat success cleaves the bridal crown and fires the crown-split cut-in. */
   crownSplit?: boolean;
-  /** Final counter-finisher beat, which drops Raphael and eases into a dramatic pause. */
+  /** Final counter-finisher beat, which drops Brama and eases into a dramatic pause. */
   finisher?: boolean;
 }
 
 const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
-  // Beat 1 — Asep's reckless leap against Raphael's contemptuous one-hand answer.
+  // Beat 1 — Asep's reckless leap against Brama's contemptuous one-hand answer.
   {
     kind: 'attack',
     label: 'TERJANG!',
     keyHint: '[J / SPASI / TAP TEBAS]',
     window: 1.9,
-    raphaelSheet: 'raphael_wedding_arrogant',
+    bramaSheet: 'brama_wedding_arrogant',
     asepSheet: 'asep_wedding_rush',
     asepStart: 0,
     asepSpan: 8,
-    raphaelStart: 0,
-    raphaelSpan: 5,
+    bramaStart: 0,
+    bramaSpan: 5,
     successText: 'TERJANG NEKAT!'
   },
   // Beat 2 — Asep eats the arrogant counter and snaps a desperate parry.
@@ -332,12 +332,12 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'TANGKIS!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
     window: 1.8,
-    raphaelSheet: 'raphael_wedding_arrogant',
+    bramaSheet: 'brama_wedding_arrogant',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 0,
     asepSpan: 4,
-    raphaelStart: 3,
-    raphaelSpan: 5,
+    bramaStart: 3,
+    bramaSpan: 5,
     successText: 'TANGKISAN NEKAT!'
   },
   // Beat 3 — A second bull-rush answers the elegant sabetan.
@@ -346,12 +346,12 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'TERJANG LAGI!',
     keyHint: '[J / SPASI / TAP TEBAS]',
     window: 1.7,
-    raphaelSheet: 'raphael_wedding_arrogant',
+    bramaSheet: 'brama_wedding_arrogant',
     asepSheet: 'asep_wedding_rush',
     asepStart: 0,
     asepSpan: 8,
-    raphaelStart: 2,
-    raphaelSpan: 6,
+    bramaStart: 2,
+    bramaSpan: 6,
     successText: 'NEKAT MENEMBUS!'
   },
   // Beat 4 — Mash/tap beam lock. Win the shove and the Jamang crown splits.
@@ -360,7 +360,7 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'ADU DORONG!',
     keyHint: '[J / SPASI / TAP TEBAS KERAS!]',
     window: 3.0,
-    raphaelSheet: 'raphael_wedding_crown_clash',
+    bramaSheet: 'brama_wedding_crown_clash',
     asepSheet: 'asep_wedding_clash',
     crownSplit: true,
     successText: 'MAHKOTA TERBELAH!'
@@ -371,12 +371,12 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'TANGKIS!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
     window: 1.7,
-    raphaelSheet: 'raphael_wedding_rabid',
+    bramaSheet: 'brama_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 0,
     asepSpan: 3,
-    raphaelStart: 0,
-    raphaelSpan: 4,
+    bramaStart: 0,
+    bramaSpan: 4,
     successText: 'TANGKIS PERTAMA!'
   },
   {
@@ -384,12 +384,12 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'TANGKIS LAGI!',
     keyHint: '[K / SHIFT / TAP TANGKIS]',
     window: 1.5,
-    raphaelSheet: 'raphael_wedding_rabid',
+    bramaSheet: 'brama_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 2,
     asepSpan: 3,
-    raphaelStart: 2,
-    raphaelSpan: 4,
+    bramaStart: 2,
+    bramaSpan: 4,
     successText: 'TANGKIS KEDUA!'
   },
   // Beat 7 — Heavy counter-finisher. After this comes the dramatic pause.
@@ -398,12 +398,12 @@ const ENDING_D_DUEL_MOMENTS: readonly EndingDDuelMoment[] = [
     label: 'BALAS!',
     keyHint: '[J / SPASI / TAP TEBAS]',
     window: 1.6,
-    raphaelSheet: 'raphael_wedding_rabid',
+    bramaSheet: 'brama_wedding_rabid',
     asepSheet: 'asep_wedding_multipary',
     asepStart: 4,
     asepSpan: 4,
-    raphaelStart: 0,
-    raphaelSpan: 8,
+    bramaStart: 0,
+    bramaSpan: 8,
     successText: 'BALASAN TELAK!',
     finisher: true
   }
@@ -447,32 +447,32 @@ export class BattleController {
   private cgShown = false;
   private drawSwordSfxPlayed = false;
   private climaxFromAsep = 0;
-  private climaxFromRaphael = 0;
+  private climaxFromBrama = 0;
   private climaxClashed = false;
   private climaxSwordDropped = false;
-  private climaxRaphaelLandingDone = false;
+  private climaxBramaLandingDone = false;
   private climaxSurniFromX = SURNI_X;
   private unmaskFromX = 515;
   private unmaskRoarBurstDone = false;
   private defeatGolokDropped = false;
   private defeatLandingDustDone = false;
-  private defeatFromRaphaelX = 515;
+  private defeatFromBramaX = 515;
   private departFromAsepX = FINAL_ASEP_X;
   private departFromSurniX = SURNI_CLIMAX_X;
-  private departFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
+  private departFromBramaX = FINAL_BRAMA_KNEEL_X;
   private departAsepStartX = FINAL_ASEP_X;
   private departAsepPauseX = FINAL_ASEP_X - 125;
   private departAsepExitX = FINAL_ASEP_X - 265;
   private departSurniKneelX = 468;
-  private departRaphaelStartX = FINAL_RAPHAEL_KNEEL_X;
+  private departBramaStartX = FINAL_BRAMA_KNEEL_X;
   private departCamFocusX = 475;
   private departZoomTriggered = false;
   private departPanelShown = false;
   private departTransitionStarted = false;
   private departSubtitleStep = 0;
   private cgFadeOutTimer = 0;
-  private departRaphaelRiseDustDone = false;
-  private departRaphaelSwordDropped = false;
+  private departBramaRiseDustDone = false;
+  private departBramaSwordDropped = false;
   private departFootstepTimer = 0;
   private endingAFromDefeat = false;
   private endingADropGolokDropped = false;
@@ -481,12 +481,12 @@ export class BattleController {
   private endingBGolokDropped = false;
   private endingBLandingDustDone = false;
   private endingBStrikeImpacted = false;
-  private raphaelSwordPickedUp = false;
+  private bramaSwordPickedUp = false;
   private asepGolokPickedUp = false;
   private asepCounterParryDone = false;
-  private wakeFromRaphaelX = 530;
+  private wakeFromBramaX = 530;
   private mutualKillFromAsepX = FINAL_ASEP_X;
-  private mutualKillFromRaphaelX = 495;
+  private mutualKillFromBramaX = 495;
   private mutualKillRaphSwordDropped = false;
   private mutualKillAsepGolokDropped = false;
   private mutualKillRaphDustDone = false;
@@ -507,7 +507,7 @@ export class BattleController {
   private readonly buffered = { attack: 0, parry: 0, dash: 0, ult: 0 };
 
   private lastAsepHp = -1;
-  private lastRaphaelHp = -1;
+  private lastBramaHp = -1;
   private lastResolve = -1;
   private lastResolveReady = false;
   private lastPhaseLabel = '';
@@ -521,13 +521,13 @@ export class BattleController {
   private griefAuraAccum = 0;
 
   private asepActor!: CutsceneActor;
-  private raphaelActor!: CutsceneActor;
+  private bramaActor!: CutsceneActor;
   private surniActor!: CutsceneActor;
   private guardLeftActor!: CutsceneActor;
   private guardRightActor!: CutsceneActor;
   private arrestFromAsepX = FINAL_ASEP_X;
   private arrestFromSurniX = SURNI_CLIMAX_X;
-  private arrestFromRaphaelX = FINAL_RAPHAEL_KNEEL_X;
+  private arrestFromBramaX = FINAL_BRAMA_KNEEL_X;
   private arrestRiseDustDone = false;
   private arrestShackled = false;
   private arrestCgStarted = false;
@@ -572,7 +572,7 @@ export class BattleController {
   private endingDDuelSlowMoTimer = 0;
   private endingDDuelAnimClock = 0;
   private endingDDuelFromAsepX = 380;
-  private endingDDuelFromRaphaelX = 520;
+  private endingDDuelFromBramaX = 520;
   private endingDDuelSwordDropped = false;
   private endingDDuelMashProgress = ENDING_D_MASH_START;
   private endingDDuelMashTimer = 0;
@@ -584,7 +584,7 @@ export class BattleController {
   private endingDBlackoutSpriteFaded = false;
   private endingDBetrayalImpacted = false;
   private endingDBetrayalWarningShown = false;
-  private endingDRaphaelTurnAccentDone = false;
+  private endingDBramaTurnAccentDone = false;
   private endingDBlackoutSubStep = 0;
   private endingDFailReason: 'qte' | 'duel' = 'qte';
   private endingDFailDustDone = false;
@@ -795,7 +795,7 @@ export class BattleController {
       this.phase === 'ending_b_collapse' ||
       this.phase === 'ending_b_kneel' ||
       this.phase === 'ending_b_surni_dialogue' ||
-      this.phase === 'ending_b_raphael_wake' ||
+      this.phase === 'ending_b_brama_wake' ||
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_phase3_dialogue' ||
       this.phase === 'ending_b_berserk_cg' ||
@@ -877,7 +877,7 @@ export class BattleController {
     this.hideEndingDClashMeter();
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
-    this.endingDRaphaelTurnAccentDone = false;
+    this.endingDBramaTurnAccentDone = false;
     this.endingDBlackoutSubStep = 0;
     this.endingDFailDustDone = false;
     this.endingDFailGolokDropped = false;
@@ -906,7 +906,7 @@ export class BattleController {
     this.els.duel.retryButton.textContent = '[1] Ulangi Duel';
     this.els.duel.acceptButton.textContent = '[2] Menyerah';
     this.els.duel.acceptButton.hidden = false;
-    this.els.duel.enemyName.textContent = 'RAPHAEL';
+    this.els.duel.enemyName.textContent = 'BRAMA';
     this.els.duel.phaseMark.hidden = false;
     this.els.duel.parryButton.classList.remove('is-telegraph-alert', 'is-telegraph-crimson');
     this.els.duel.banner.className = '';
@@ -922,7 +922,7 @@ export class BattleController {
     this.hideCutIn();
     this.els.cutin.overlay.removeAttribute('data-mood');
     this.hideCg();
-    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+    for (const actor of [this.asepActor, this.bramaActor, this.surniActor]) {
       if (actor) {
         actor.hidden = false;
         actor.alpha = undefined;
@@ -953,7 +953,7 @@ export class BattleController {
     this.vfx.endingCPanProgress = 0;
     this.vfx.endingBAsepX = undefined;
     this.vfx.endingBSurniX = undefined;
-    this.vfx.endingBRaphaelX = undefined;
+    this.vfx.endingBBramaX = undefined;
     this.vfx.endingAHillMode = 'walk';
     this.vfx.endingAHillResponseT = 0;
     this.invalidateHudCache();
@@ -965,14 +965,14 @@ export class BattleController {
     this.onSkirmishComplete = null;
     this.flags = flags;
     this.flags.endingDRoute = false;
-    this.flags.raphaelUnmasked = false;
+    this.flags.bramaUnmasked = false;
     this.flags.qteSuccessCount = 0;
     this.checkpointPhase = 1;
     this.endingAFromDefeat = false;
     this.endingBStrikeImpacted = false;
     this.approachFromX = Math.max(260, Math.min(340, startPlayerX));
 
-    this.els.duel.enemyName.textContent = 'RAPHAEL';
+    this.els.duel.enemyName.textContent = 'BRAMA';
     this.els.duel.phaseMark.hidden = false;
     this.els.duel.acceptButton.hidden = false;
 
@@ -981,7 +981,7 @@ export class BattleController {
     this.drawSwordSfxPlayed = false;
     this.vfx.active = true;
     this.vfx.customScene = 'none';
-    this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+    this.vfx.actorOverrides = [this.surniActor, this.bramaActor, this.asepActor];
 
     this.audio.stopAmbient();
     this.callbacks.onEnterCinematic();
@@ -1010,8 +1010,8 @@ export class BattleController {
         const asepX = Math.max(540, Math.min(635, startPlayerX));
         this.setupActors(asepX, 755, SURNI_X, false);
         this.surniActor.hidden = true;
-        this.raphaelActor.visual = 'pengawal_elit';
-        this.raphaelActor.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+        this.bramaActor.visual = 'pengawal_elit';
+        this.bramaActor.anim = { sheet: 'pengawal_elit_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
 
         this.duel.reset({
           phase: 1,
@@ -1019,8 +1019,8 @@ export class BattleController {
           arenaMinX: 460,
           arenaMaxX: 880,
           asepX,
-          raphaelX: 755,
-          raphaelHp: ELITE_GUARD_MAX_HP,
+          bramaX: 755,
+          bramaHp: ELITE_GUARD_MAX_HP,
           resolve: 0
         });
 
@@ -1028,7 +1028,7 @@ export class BattleController {
         this.clearBuffered();
         this.vfx.active = true;
         this.vfx.customScene = 'none';
-        this.vfx.actorOverrides = [this.raphaelActor, this.asepActor];
+        this.vfx.actorOverrides = [this.bramaActor, this.asepActor];
         this.invalidateHudCache();
 
         this.els.duel.enemyName.textContent = 'PENGAWAL ELIT';
@@ -1057,31 +1057,31 @@ export class BattleController {
     this.duel.reset({
       phase: 2,
       asepX: FINAL_ASEP_X,
-      raphaelX: FINAL_RAPHAEL_KNEEL_X,
-      raphaelHp: 12,
+      bramaX: FINAL_BRAMA_KNEEL_X,
+      bramaHp: 12,
       resolve: 0
     });
     this.flags = flags;
     this.flags.endingDRoute = false;
-    this.flags.raphaelUnmasked = true;
+    this.flags.bramaUnmasked = true;
     this.endingAFromDefeat = false;
     this.endingBStrikeImpacted = false;
 
-    this.setupActors(FINAL_ASEP_X, FINAL_RAPHAEL_KNEEL_X, SURNI_CLIMAX_X, true);
+    this.setupActors(FINAL_ASEP_X, FINAL_BRAMA_KNEEL_X, SURNI_CLIMAX_X, true);
     this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.anim = { sheet: 'surni_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
     this.vfx.active = true;
     this.vfx.customScene = 'none';
     this.vfx.speedlinesAlpha = 0.25;
     this.vfx.props = [];
-    this.spawnProp('raphael_sword', FINAL_RAPHAEL_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
-    this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+    this.spawnProp('brama_sword', FINAL_BRAMA_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
+    this.vfx.actorOverrides = [this.surniActor, this.bramaActor, this.asepActor];
 
     this.camera.snap(455, 860);
     this.callbacks.onEnterCinematic();
@@ -1203,8 +1203,8 @@ export class BattleController {
         const eased = this.easeInOutSine(p);
         this.asepActor.x = this.approachFromX + eased * (385 - this.approachFromX);
         this.asepActor.facing = 'right';
-        this.raphaelActor.anim = {
-          sheet: 'raphael_p1_idle',
+        this.bramaActor.anim = {
+          sheet: 'brama_p1_idle',
           frame: Math.floor(this.elapsed * 4.5) % 8,
           frameWidth: 80,
           frameHeight: 64
@@ -1238,8 +1238,8 @@ export class BattleController {
       case 'draw_sword': {
         this.phaseTimer += cutsceneDt;
         const p = Math.min(1, this.phaseTimer / DRAW_SWORD_TIME);
-        this.raphaelActor.anim = {
-          sheet: 'raphael_p1_idle',
+        this.bramaActor.anim = {
+          sheet: 'brama_p1_idle',
           frame: Math.floor(this.elapsed * 4.5) % 8,
           frameWidth: 80,
           frameHeight: 64
@@ -1322,11 +1322,11 @@ export class BattleController {
           frameWidth: 64,
           frameHeight: 64
         };
-        this.raphaelActor.yOffset = 0;
-        this.raphaelActor.lean = 0;
-        this.raphaelActor.scaleX = 1;
-        this.raphaelActor.scaleY = 1;
-        this.raphaelActor.anim = {
+        this.bramaActor.yOffset = 0;
+        this.bramaActor.lean = 0;
+        this.bramaActor.scaleX = 1;
+        this.bramaActor.scaleY = 1;
+        this.bramaActor.anim = {
           sheet: 'pengawal_elit_down',
           frame: 4,
           frameWidth: 80,
@@ -1450,8 +1450,8 @@ export class BattleController {
         break;
       }
 
-      case 'ending_b_raphael_wake': {
-        this.updateEndingBRaphaelWake(cutsceneDt);
+      case 'ending_b_brama_wake': {
+        this.updateEndingBBramaWake(cutsceneDt);
         break;
       }
 
@@ -1654,7 +1654,7 @@ export class BattleController {
 
   private setupActors(
     asepX: number,
-    raphaelX: number,
+    bramaX: number,
     surniX: number,
     unmasked: boolean
   ): void {
@@ -1666,17 +1666,17 @@ export class BattleController {
       x: asepX,
       facing: 'right'
     };
-    this.raphaelActor = {
-      id: 'raphael',
-      visual: 'raphael',
+    this.bramaActor = {
+      id: 'brama',
+      visual: 'brama',
       pose: unmasked ? 'unmasked' : 'idle',
       anim: {
-        sheet: unmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+        sheet: unmasked ? 'brama_p2_idle' : 'brama_p1_idle',
         frame: 0,
         frameWidth: 80,
         frameHeight: 64
       },
-      x: raphaelX,
+      x: bramaX,
       facing: 'left'
     };
     this.surniActor = {
@@ -1690,7 +1690,7 @@ export class BattleController {
   }
 
   private neutralizeAnim(): void {
-    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+    for (const actor of [this.asepActor, this.bramaActor, this.surniActor]) {
       actor.hidden = false;
       actor.anim = undefined;
       actor.lean = 0;
@@ -1747,8 +1747,8 @@ export class BattleController {
     this.duel.reset({
       phase,
       asepX: Math.max(250, Math.min(480, this.asepActor.x)),
-      raphaelX: phase === 1 ? 515 : Math.max(250, Math.min(540, this.raphaelActor.x)),
-      raphaelHp: phase === 1 ? RAPHAEL_MAX_HP : RAPHAEL_PHASE_BREAK_HP,
+      bramaX: phase === 1 ? 515 : Math.max(250, Math.min(540, this.bramaActor.x)),
+      bramaHp: phase === 1 ? BRAMA_MAX_HP : BRAMA_PHASE_BREAK_HP,
       resolve: phase === 1 ? 0 : 35
     });
     this.neutralizeAnim();
@@ -1759,7 +1759,7 @@ export class BattleController {
     this.callbacks.onDuelActiveChange(true);
     this.phase = 'fight_banner';
     this.phaseTimer = 0;
-    this.popBanner(phase === 1 ? 'DUEL DIMULAI!' : 'FASE 2 — RAPHAEL MENGAMUK', 'big');
+    this.popBanner(phase === 1 ? 'DUEL DIMULAI!' : 'FASE 2 — BRAMA MENGAMUK', 'big');
     this.audio.playBgm(phase === 1 ? 'battle' : 'battle_intense');
     this.audio.playQtePrompt();
     this.syncActors();
@@ -1768,13 +1768,13 @@ export class BattleController {
 
   private beginEndingDDuel(): void {
     this.endingDDuelCheckpoint = true;
-    this.flags.raphaelUnmasked = false;
-    this.raphaelActor.pose = 'idle';
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.x = 520;
+    this.flags.bramaUnmasked = false;
+    this.bramaActor.pose = 'idle';
+    this.bramaActor.darkAura = false;
+    this.bramaActor.x = 520;
     this.asepActor.x = 380;
     this.asepActor.facing = 'right';
-    this.raphaelActor.facing = 'left';
+    this.bramaActor.facing = 'left';
     this.neutralizeAnim();
     this.clearBuffered();
 
@@ -1795,7 +1795,7 @@ export class BattleController {
     this.endingDDuelFinisherDustDone = false;
     this.hideEndingDClashMeter();
     this.asepActor.anim = { sheet: 'asep_wedding_guard', frame: 0, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.anim = { sheet: 'brama_wedding_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
 
     this.vfx.active = true;
     this.vfx.customScene = 'none';
@@ -1804,7 +1804,7 @@ export class BattleController {
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
     this.els.duel.root.dataset.phase = 'qte';
@@ -1822,7 +1822,7 @@ export class BattleController {
       return;
     }
     this.asepActor.facing = 'right';
-    this.raphaelActor.facing = 'left';
+    this.bramaActor.facing = 'left';
     const hint = moment.kind === 'mash' ? this.endingDMashHint() : moment.keyHint;
     this.popBanner(`${moment.label} ${hint}`, 'big');
     this.pushText(this.asepActor.x, 148, moment.label, '#ffd875', 11);
@@ -1881,11 +1881,11 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.alert = false;
-      this.raphaelActor.glint = undefined;
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: this.flags.raphaelUnmasked ? 'raphael_wedding_unmasked_idle' : 'raphael_wedding_idle',
+      this.bramaActor.alert = false;
+      this.bramaActor.glint = undefined;
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = {
+        sheet: this.flags.bramaUnmasked ? 'brama_wedding_unmasked_idle' : 'brama_wedding_idle',
         frame: Math.floor(this.endingDDuelAnimClock * 6) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -1914,17 +1914,17 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.alert = true;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.glint = {
+    this.bramaActor.alert = true;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.glint = {
       color: moment.kind === 'parry' ? '#ff9d5c' : moment.kind === 'dash' ? '#ff4a68' : '#ffd875',
       intensity: 0.5 + 0.5 * progress,
       offsetX: -18,
       offsetY: -34
     };
-    const raphWindupFrame = (moment.raphaelStart ?? 0) + Math.min(2, Math.floor(progress * 3));
-    this.raphaelActor.anim = {
-      sheet: moment.raphaelSheet,
+    const raphWindupFrame = (moment.bramaStart ?? 0) + Math.min(2, Math.floor(progress * 3));
+    this.bramaActor.anim = {
+      sheet: moment.bramaSheet,
       frame: raphWindupFrame,
       frameWidth: 80,
       frameHeight: 64
@@ -1980,18 +1980,18 @@ export class BattleController {
     if (!moment) {
       return;
     }
-    this.raphaelActor.alert = false;
-    this.raphaelActor.glint = undefined;
+    this.bramaActor.alert = false;
+    this.bramaActor.glint = undefined;
     this.endingDDuelFromAsepX = this.asepActor.x;
-    this.endingDDuelFromRaphaelX = this.raphaelActor.x;
+    this.endingDDuelFromBramaX = this.bramaActor.x;
     this.endingDDuelSwordDropped = false;
     this.endingDDuelRushFxDone = false;
 
     if (moment.kind === 'parry') {
       this.audio.playParryDeflect();
       this.audio.playBladeHit(true);
-      this.spawnSparks((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, '#ffd875', 26);
-      this.spawnRing((this.asepActor.x + this.raphaelActor.x) * 0.5, 190, 6, 44, '#fff2b2', 3, 0.28);
+      this.spawnSparks((this.asepActor.x + this.bramaActor.x) * 0.5, 190, '#ffd875', 26);
+      this.spawnRing((this.asepActor.x + this.bramaActor.x) * 0.5, 190, 6, 44, '#fff2b2', 3, 0.28);
     } else if (moment.kind === 'dash') {
       this.audio.playDashWhoosh();
       this.spawnDust(this.asepActor.x, 224, -1, 6, '#90d8ff');
@@ -2000,8 +2000,8 @@ export class BattleController {
       this.audio.playBladeHit(true);
       this.audio.playDashWhoosh();
       this.spawnDust(this.asepActor.x - 4, 224, -1, 7, '#d4c9b8');
-      this.spawnArcSlash(this.raphaelActor.x - 10, 190, 42, 28, -1.3, 0.9, '#ffd875', '#ffffff', 7, 1, 0.3);
-      this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#ffd875', 28);
+      this.spawnArcSlash(this.bramaActor.x - 10, 190, 42, 28, -1.3, 0.9, '#ffd875', '#ffffff', 7, 1, 0.3);
+      this.spawnDirectionalSparks(this.bramaActor.x - 8, 190, 1, '#ffd875', 28);
     }
 
     if (moment.crownSplit) {
@@ -2027,13 +2027,13 @@ export class BattleController {
   /** Mash-beat win: the shove breaks the lock, then the Jamang crown cleaves apart. */
   private triggerEndingDCrownSplit(successText: string): void {
     this.hideEndingDClashMeter();
-    this.flags.raphaelUnmasked = true;
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.alert = false;
-    this.raphaelActor.glint = undefined;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_unmasked_idle',
+    this.flags.bramaUnmasked = true;
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.alert = false;
+    this.bramaActor.glint = undefined;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_unmasked_idle',
       frame: 0,
       frameWidth: 80,
       frameHeight: 64
@@ -2049,10 +2049,10 @@ export class BattleController {
     this.triggerRgbSplit(180);
     this.popBanner(successText, 'gold');
     // Golden jamang shards burst off the cleaved bridal crown
-    this.spawnSparks(this.raphaelActor.x - 2, 168, '#ffd875', 34);
-    this.spawnDirectionalSparks(this.raphaelActor.x - 6, 168, 1, '#fff2b2', 22);
-    this.spawnProp('helmet_shard', this.raphaelActor.x - 4, 196, 46, -150, 22);
-    this.spawnProp('helmet_shard', this.raphaelActor.x + 6, 196, -34, -130, -18);
+    this.spawnSparks(this.bramaActor.x - 2, 168, '#ffd875', 34);
+    this.spawnDirectionalSparks(this.bramaActor.x - 6, 168, 1, '#fff2b2', 22);
+    this.spawnProp('helmet_shard', this.bramaActor.x - 4, 196, 46, -150, 22);
+    this.spawnProp('helmet_shard', this.bramaActor.x + 6, 196, -34, -130, -18);
     this.phase = 'ending_d_duel_helm_cutin';
     this.phaseTimer = 0;
     this.showCutIn({
@@ -2080,7 +2080,7 @@ export class BattleController {
     this.els.duel.clashFill.classList.toggle('is-winning', pct >= 100);
   }
 
-  /** Beat 4 shove-lock: taps feed the meter while Raphael's weight bleeds it away. */
+  /** Beat 4 shove-lock: taps feed the meter while Brama's weight bleeds it away. */
   private updateEndingDDuelMash(
     dt: number,
     input: Readonly<InputState>,
@@ -2088,9 +2088,9 @@ export class BattleController {
   ): void {
     this.endingDDuelAnimClock += dt;
     this.asepActor.x = 393;
-    this.raphaelActor.x = 517;
+    this.bramaActor.x = 517;
     this.asepActor.facing = 'right';
-    this.raphaelActor.facing = 'left';
+    this.bramaActor.facing = 'left';
 
     const f = Math.floor(this.endingDDuelAnimClock * 11) % 8;
     this.asepActor.anim = {
@@ -2099,15 +2099,15 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_crown_clash',
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_crown_clash',
       frame: f,
       frameWidth: 80,
       frameHeight: 64
     };
-    this.raphaelActor.alert = true;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.glint = {
+    this.bramaActor.alert = true;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.glint = {
       color: '#ffd875',
       intensity: 0.55 + 0.45 * this.endingDDuelMashProgress,
       offsetX: -18,
@@ -2118,7 +2118,7 @@ export class BattleController {
     this.endingDDuelMashSparkTimer -= dt;
     if (this.endingDDuelMashSparkTimer <= 0) {
       this.endingDDuelMashSparkTimer = 0.065;
-      const seamX = (this.asepActor.x + this.raphaelActor.x) * 0.5 + (Math.random() - 0.5) * 10;
+      const seamX = (this.asepActor.x + this.bramaActor.x) * 0.5 + (Math.random() - 0.5) * 10;
       const seamY = 186 + (Math.random() - 0.5) * 14;
       this.spawnSparks(seamX, seamY, Math.random() < 0.4 ? '#ffffff' : '#ffd875', 5 + Math.floor(Math.random() * 5));
       if (Math.random() < 0.5) {
@@ -2153,7 +2153,7 @@ export class BattleController {
       this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + taps * ENDING_D_MASH_TAP_GAIN);
       this.audio.playBladeHit(true);
       this.camera.pulseZoom(1.05, 0.12);
-      this.spawnDirectionalSparks(this.raphaelActor.x - 8, 190, 1, '#fff2b2', 6);
+      this.spawnDirectionalSparks(this.bramaActor.x - 8, 190, 1, '#fff2b2', 6);
     }
     if (input.attackHeld) {
       this.endingDDuelMashProgress = Math.min(1, this.endingDDuelMashProgress + dt * ENDING_D_MASH_HOLD_GAIN);
@@ -2196,8 +2196,8 @@ export class BattleController {
     const ease = this.easeOutCubic(Math.min(1, p / 0.65));
     const asepStart = moment.asepStart ?? 0;
     const asepSpan = moment.asepSpan ?? 8;
-    const raphStart = moment.raphaelStart ?? 0;
-    const raphSpan = moment.raphaelSpan ?? 8;
+    const raphStart = moment.bramaStart ?? 0;
+    const raphSpan = moment.bramaSpan ?? 8;
     if (moment.kind === 'dash') {
       this.asepActor.x = this.endingDDuelFromAsepX + (440 - this.endingDDuelFromAsepX) * ease;
       this.asepActor.anim = {
@@ -2206,9 +2206,9 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.x = this.endingDDuelFromRaphaelX - 24 * ease;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_clash',
+      this.bramaActor.x = this.endingDDuelFromBramaX - 24 * ease;
+      this.bramaActor.anim = {
+        sheet: 'brama_wedding_clash',
         frame: 3 + Math.min(3, Math.floor(p * 4)),
         frameWidth: 80,
         frameHeight: 64
@@ -2221,20 +2221,20 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.x = this.endingDDuelFromRaphaelX + (FINAL_RAPHAEL_KNEEL_X - this.endingDDuelFromRaphaelX) * ease;
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 1.6));
-      // The rabid combo is cut short halfway through, then Raphael buckles into the kneel.
+      this.bramaActor.x = this.endingDDuelFromBramaX + (FINAL_BRAMA_KNEEL_X - this.endingDDuelFromBramaX) * ease;
+      this.bramaActor.darkAura = false;
+      this.bramaActor.flash = Math.max(0, 0.6 * (1 - p * 1.6));
+      // The rabid combo is cut short halfway through, then Brama buckles into the kneel.
       const raphToppled = p >= 0.5;
-      this.raphaelActor.anim = raphToppled
+      this.bramaActor.anim = raphToppled
         ? {
-            sheet: 'raphael_wedding_kneel_stagger',
+            sheet: 'brama_wedding_kneel_stagger',
             frame: Math.min(5, Math.floor(((p - 0.5) / 0.5) * 6)),
             frameWidth: 80,
             frameHeight: 64
           }
         : {
-            sheet: moment.raphaelSheet,
+            sheet: moment.bramaSheet,
             frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * 2 * raphSpan)),
             frameWidth: 80,
             frameHeight: 64
@@ -2242,12 +2242,12 @@ export class BattleController {
       if (!this.endingDDuelSwordDropped && p >= 0.4) {
         this.endingDDuelSwordDropped = true;
         this.audio.playWeaponDrop();
-        this.spawnProp('raphael_sword', this.raphaelActor.x + 12, 200, 36, -120, 10);
+        this.spawnProp('brama_sword', this.bramaActor.x + 12, 200, 36, -120, 10);
       }
     } else if (moment.kind === 'attack') {
-      // Reckless rush: a real lunge that closes the gap to Raphael instead of shuffling in place.
+      // Reckless rush: a real lunge that closes the gap to Brama instead of shuffling in place.
       const dashEase = this.easeOutCubic(Math.min(1, p / 0.6));
-      const rushTargetX = this.raphaelActor.x - 54;
+      const rushTargetX = this.bramaActor.x - 54;
       this.asepActor.x = this.endingDDuelFromAsepX + (rushTargetX - this.endingDDuelFromAsepX) * dashEase;
       this.asepActor.yOffset = -Math.sin(Math.min(1, p / 0.7) * Math.PI) * 10;
       const rushSpan = Math.min(1, p / 0.55);
@@ -2263,9 +2263,9 @@ export class BattleController {
         this.camera.pulseZoom(1.08, 0.3);
       }
       this.vfx.speedlinesAlpha = Math.max(this.vfx.speedlinesAlpha, 0.32 * (1 - p * 0.6));
-      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
-      this.raphaelActor.anim = {
-        sheet: moment.raphaelSheet,
+      this.bramaActor.flash = Math.max(0, 0.6 * (1 - p * 2));
+      this.bramaActor.anim = {
+        sheet: moment.bramaSheet,
         frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * raphSpan)),
         frameWidth: 80,
         frameHeight: 64
@@ -2278,9 +2278,9 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.flash = Math.max(0, 0.6 * (1 - p * 2));
-      this.raphaelActor.anim = {
-        sheet: moment.raphaelSheet,
+      this.bramaActor.flash = Math.max(0, 0.6 * (1 - p * 2));
+      this.bramaActor.anim = {
+        sheet: moment.bramaSheet,
         frame: raphStart + Math.min(raphSpan - 1, Math.floor(p * raphSpan)),
         frameWidth: 80,
         frameHeight: 64
@@ -2289,7 +2289,7 @@ export class BattleController {
 
     if (p >= 1) {
       this.asepActor.yOffset = 0;
-      this.raphaelActor.flash = 0;
+      this.bramaActor.flash = 0;
       if (moment.finisher) {
         // Hang on the killing blow for a beat before the tableau settles.
         this.endingDDuelFinisherDustDone = false;
@@ -2306,7 +2306,7 @@ export class BattleController {
         this.startEndingDStandoffCg();
       } else {
         this.asepActor.x = 395;
-        this.raphaelActor.x = 515;
+        this.bramaActor.x = 515;
         this.phase = 'ending_d_duel';
         this.endingDDuelTimer = ENDING_D_DUEL_MOMENTS[this.endingDDuelIndex].window;
         this.endingDDuelArmDelay = 0.14;
@@ -2323,12 +2323,12 @@ export class BattleController {
     this.asepActor.x = FINAL_ASEP_X;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_wedding_multipary', frame: 7, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.alert = false;
-    this.raphaelActor.glint = undefined;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.alert = false;
+    this.bramaActor.glint = undefined;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.facing = 'left';
     this.surniActor.anim = {
@@ -2342,8 +2342,8 @@ export class BattleController {
       this.endingDDuelFinisherDustDone = true;
       this.audio.playHeavyImpact();
       this.camera.shake(4.5, 0.35);
-      this.spawnDust(this.raphaelActor.x, 224, -1, 10, '#d4c9b8');
-      this.spawnRing(this.raphaelActor.x, 218, 6, 46, '#fff2b2', 3, 0.4);
+      this.spawnDust(this.bramaActor.x, 224, -1, 10, '#d4c9b8');
+      this.spawnRing(this.bramaActor.x, 218, 6, 46, '#fff2b2', 3, 0.4);
     }
 
     if (this.phaseTimer >= ENDING_D_FINISHER_PAUSE_TIME) {
@@ -2358,11 +2358,11 @@ export class BattleController {
       this.hideCutIn();
       this.endingDDuelIndex += 1;
       this.asepActor.x = 395;
-      this.raphaelActor.x = 515;
-      this.raphaelActor.pose = 'unmasked';
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_unmasked_idle',
+      this.bramaActor.x = 515;
+      this.bramaActor.pose = 'unmasked';
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = {
+        sheet: 'brama_wedding_unmasked_idle',
         frame: 0,
         frameWidth: 80,
         frameHeight: 64
@@ -2383,10 +2383,10 @@ export class BattleController {
     this.asepActor.x = FINAL_ASEP_X;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_wedding_clash', frame: 9, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.facing = 'left';
     this.surniActor.anim = { sheet: 'surni_wedding_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
@@ -2407,7 +2407,7 @@ export class BattleController {
     this.checkpointPhase = 2;
     this.duel.beginPhase2();
     this.pushText(this.duel.asep.x, 150, 'SECOND WIND!', '#7be0a0', 10);
-    this.raphaelActor.pose = 'unmasked';
+    this.bramaActor.pose = 'unmasked';
     this.neutralizeAnim();
     this.clearBuffered();
     this.invalidateHudCache();
@@ -2415,7 +2415,7 @@ export class BattleController {
     this.callbacks.onDuelActiveChange(true);
     this.phase = 'phase2_banner';
     this.phaseTimer = 0;
-    this.popBanner('FASE 2 — RAPHAEL MENGAMUK', 'big');
+    this.popBanner('FASE 2 — BRAMA MENGAMUK', 'big');
     this.audio.playBgm('battle_intense');
     this.audio.playQtePrompt();
     this.syncActors();
@@ -2423,9 +2423,9 @@ export class BattleController {
   }
 
   private beginPhaseThree(): void {
-    this.duel.beginPhase3(this.asepActor.x, this.raphaelActor.x);
+    this.duel.beginPhase3(this.asepActor.x, this.bramaActor.x);
     this.pushText(this.duel.asep.x, 150, 'SECOND WIND!', '#7be0a0', 10);
-    this.raphaelActor.pose = 'unmasked';
+    this.bramaActor.pose = 'unmasked';
     this.neutralizeAnim();
     this.surniActor.x = SURNI_P3_X;
     this.surniActor.yOffset = -4;
@@ -2494,10 +2494,10 @@ export class BattleController {
     }
     this.duel.update(fightDt, duelInput);
 
-    // Surface the CLASH window when Asep's Tekad is full and Raphael commits to a
+    // Surface the CLASH window when Asep's Tekad is full and Brama commits to a
     // clashable Drag-Slash / Gerhana Darah so the adu-bilah is easy to read.
     if (this.duelMode === 'boss' && this.duel.phase === 3) {
-      const r = this.duel.raphael;
+      const r = this.duel.brama;
       const clashable =
         (r.drag || r.skillKind === 'p3_desperation' || r.skillKind === 'p3_eclipse') &&
         (r.state === 'windup' || r.state === 'strike');
@@ -2506,7 +2506,7 @@ export class BattleController {
         this.clashPromptTimer = 0.85;
         this.pushText(this.duel.asep.x, 136, 'CLASH! TEKAN [E / U]', '#ffe08a', 10);
         this.audio.playFinalClashPrompt();
-        // Big cross-flash glinting off Raphael's blade to sell the steel-lock opening.
+        // Big cross-flash glinting off Brama's blade to sell the steel-lock opening.
         const gx = r.x + r.facing * 12;
         const gy = 178 + this.floorYOffset;
         this.spawnArcSlash(gx, gy, 26, 18, -1.25, 0.95, '#ffd875', '#ffffff', 3.5, r.facing, 0.22);
@@ -2583,18 +2583,18 @@ export class BattleController {
     this.camera.shake(5.5, 0.32);
     this.vfx.flashAlpha = 0.45;
     this.vfx.flashColor = '#ffe8a8';
-    this.spawnSparks(this.duel.raphael.x, 194 + this.floorYOffset, '#ffd875', 22);
-    this.spawnDust(this.duel.raphael.x, 224 + this.floorYOffset, -this.duel.raphael.facing, 6, '#d4c9b8');
+    this.spawnSparks(this.duel.brama.x, 194 + this.floorYOffset, '#ffd875', 22);
+    this.spawnDust(this.duel.brama.x, 224 + this.floorYOffset, -this.duel.brama.facing, 6, '#d4c9b8');
     this.neutralizeAnim();
     this.asepActor.x = this.duel.asep.x;
     this.asepActor.facing = this.duel.asep.facing >= 0 ? 'right' : 'left';
     this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
-    this.skirmishFromEnemyX = this.duel.raphael.x;
+    this.skirmishFromEnemyX = this.duel.brama.x;
     this.skirmishCollapseDustDone = false;
-    this.raphaelActor.x = this.skirmishFromEnemyX;
-    this.raphaelActor.facing = this.duel.raphael.facing >= 0 ? 'right' : 'left';
-    this.raphaelActor.visual = 'pengawal_elit';
-    this.raphaelActor.anim = { sheet: 'pengawal_elit_down', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = this.skirmishFromEnemyX;
+    this.bramaActor.facing = this.duel.brama.facing >= 0 ? 'right' : 'left';
+    this.bramaActor.visual = 'pengawal_elit';
+    this.bramaActor.anim = { sheet: 'pengawal_elit_down', frame: 0, frameWidth: 80, frameHeight: 64 };
     this.phase = 'skirmish_victory_collapse';
     this.phaseTimer = 0;
   }
@@ -2603,14 +2603,14 @@ export class BattleController {
     this.phaseTimer += dt;
     const p = Math.min(1, this.phaseTimer / 1.1);
     const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.8));
-    const pushDir = this.raphaelActor.facing === 'left' ? 1 : -1;
+    const pushDir = this.bramaActor.facing === 'left' ? 1 : -1;
 
-    this.raphaelActor.x = Math.min(865, Math.max(475, this.skirmishFromEnemyX + pushDir * 18 * fallEase));
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = {
+    this.bramaActor.x = Math.min(865, Math.max(475, this.skirmishFromEnemyX + pushDir * 18 * fallEase));
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = {
       sheet: 'pengawal_elit_down',
       frame: Math.min(4, Math.floor(fallEase * 5)),
       frameWidth: 80,
@@ -2621,12 +2621,12 @@ export class BattleController {
       this.skirmishCollapseDustDone = true;
       this.audio.playWeaponDrop();
       this.audio.playHeavyImpact();
-      this.spawnDust(this.raphaelActor.x, 224 + this.floorYOffset, pushDir, 7, '#d4c9b8');
+      this.spawnDust(this.bramaActor.x, 224 + this.floorYOffset, pushDir, 7, '#d4c9b8');
       this.camera.shake(2.8, 0.18);
     }
 
     if (p >= 1) {
-      this.raphaelActor.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      this.bramaActor.anim = { sheet: 'pengawal_elit_down', frame: 4, frameWidth: 80, frameHeight: 64 };
       this.phase = 'skirmish_victory_dialogue';
       this.dialogue.start(getKoridorGuardVictoryLines(this.flags), () => {
         const done = this.onSkirmishComplete;
@@ -2702,7 +2702,7 @@ export class BattleController {
     const p3 = this.duel.phase === 3 && this.duelMode === 'boss';
     this.vfx.speedlinesAlpha = p3 ? 0.62 : 0.55;
     this.vfx.spotlightAlpha = p3 ? 0.5 : 0.42;
-    this.vfx.spotlightX = (this.duel.asep.x + this.duel.raphael.x) * 0.5;
+    this.vfx.spotlightX = (this.duel.asep.x + this.duel.brama.x) * 0.5;
     if (p3) {
       this.vfx.flashAlpha = Math.max(this.vfx.flashAlpha, 0.45);
       this.vfx.flashColor = '#8c1f2e';
@@ -2721,17 +2721,17 @@ export class BattleController {
     this.setHudVisible(false);
     // Boss Super-Freeze: red-black freeze that warns the player to Dash / Parry / CLASH.
     this.vfx.spotlightAlpha = 0.82;
-    this.vfx.spotlightX = this.duel.raphael.x;
+    this.vfx.spotlightX = this.duel.brama.x;
     this.vfx.speedlinesAlpha = 0.95;
     this.vfx.flashAlpha = 0.7;
     this.vfx.flashColor = '#ff2b40';
-    this.spawnRing(this.duel.raphael.x, 190 + this.floorYOffset, 10, 58, '#ff5b5b', 4.5, 0.6);
-    this.spawnDirectionalSparks(this.duel.raphael.x, 194 + this.floorYOffset, -1, '#ff4d5a', 20);
+    this.spawnRing(this.duel.brama.x, 190 + this.floorYOffset, 10, 58, '#ff5b5b', 4.5, 0.6);
+    this.spawnDirectionalSparks(this.duel.brama.x, 194 + this.floorYOffset, -1, '#ff4d5a', 20);
     this.audio.playTelegraphGlint(true);
     this.audio.playQtePrompt();
     this.audio.playSkillBurst();
     this.showCutIn({
-      cg: 'raphael_berserk',
+      cg: 'brama_berserk',
       title: 'GERHANA DARAH',
       shout: 'BERSIAPLAH... BADAI BAJA DATANG!',
       side: 'right',
@@ -2757,10 +2757,10 @@ export class BattleController {
     this.phaseTimer = 0;
     this.setHudVisible(false);
     this.callbacks.onDuelActiveChange(false);
-    this.flags.raphaelUnmasked = true;
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.alert = false;
-    this.raphaelActor.flash = 0;
+    this.flags.bramaUnmasked = true;
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.alert = false;
+    this.bramaActor.flash = 0;
     this.audio.playCutInDrop();
     this.audio.playArmorShatter();
     this.audio.playHeavyImpact();
@@ -2769,7 +2769,7 @@ export class BattleController {
     this.vfx.speedlinesAlpha = 0.7;
     this.hitStopTimer = 0.18;
     this.camera.shake(7, 0.5);
-    this.spawnSparks(this.duel.raphael.x, 180, '#ffd875', 30);
+    this.spawnSparks(this.duel.brama.x, 180, '#ffd875', 30);
     this.showCutIn({
       cg: 'cutin_helm_pecah',
       title: 'HELM PECAH!',
@@ -2785,16 +2785,16 @@ export class BattleController {
     this.unmaskRoarBurstDone = false;
     this.vfx.speedlinesAlpha = 0;
     this.neutralizeAnim();
-    this.unmaskFromX = this.duel.raphael.x;
-    this.raphaelActor.x = this.unmaskFromX;
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.darkAura = true;
+    this.unmaskFromX = this.duel.brama.x;
+    this.bramaActor.x = this.unmaskFromX;
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.darkAura = true;
     this.asepActor.x = this.duel.asep.x;
-    this.asepActor.facing = this.raphaelActor.x >= this.asepActor.x ? 'right' : 'left';
-    this.raphaelActor.facing = this.asepActor.facing === 'right' ? 'left' : 'right';
+    this.asepActor.facing = this.bramaActor.x >= this.asepActor.x ? 'right' : 'left';
+    this.bramaActor.facing = this.asepActor.facing === 'right' ? 'left' : 'right';
 
     // Shattered helmet pieces scatter onto the Balairung marble
-    const dir = this.raphaelActor.facing === 'left' ? 1 : -1;
+    const dir = this.bramaActor.facing === 'left' ? 1 : -1;
     this.spawnProp('helmet_shard', this.unmaskFromX, 184, dir * 75, -155, 11);
     this.spawnProp('helmet_shard', this.unmaskFromX + 4, 186, dir * 42, -190, -14);
     this.spawnProp('helmet_shard', this.unmaskFromX - 4, 188, -dir * 38, -135, 9);
@@ -2808,15 +2808,15 @@ export class BattleController {
     const p = Math.min(1, this.phaseTimer / UNMASK_ACT_TIME);
     const slideP = Math.min(1, p / 0.45);
     const eased = this.easeOutCubic(slideP);
-    const pushDir = this.raphaelActor.facing === 'left' ? 1 : -1;
+    const pushDir = this.bramaActor.facing === 'left' ? 1 : -1;
     const targetX = Math.max(ARENA_MIN_X + 20, Math.min(ARENA_MAX_X - 20, this.unmaskFromX + pushDir * 28));
 
-    this.raphaelActor.x = this.unmaskFromX + (targetX - this.unmaskFromX) * eased;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.darkAura = true;
+    this.bramaActor.x = this.unmaskFromX + (targetX - this.unmaskFromX) * eased;
+    this.bramaActor.lean = 0;
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.darkAura = true;
     let enrageFrame = 0;
     if (p < 0.15) {
       enrageFrame = 0;
@@ -2831,8 +2831,8 @@ export class BattleController {
     } else {
       enrageFrame = 5;
     }
-    this.raphaelActor.anim = {
-      sheet: 'raphael_p2_enrage',
+    this.bramaActor.anim = {
+      sheet: 'brama_p2_enrage',
       frame: enrageFrame,
       frameWidth: 80,
       frameHeight: 64
@@ -2841,8 +2841,8 @@ export class BattleController {
     if (!this.unmaskRoarBurstDone && p >= 0.5) {
       this.unmaskRoarBurstDone = true;
       this.audio.playHeavyImpact();
-      this.spawnRing(this.raphaelActor.x, 194, 8, 58, '#ff3b4a', 3.5, 0.36);
-      this.spawnDust(this.raphaelActor.x, 224, pushDir, 10, '#7a1b2c');
+      this.spawnRing(this.bramaActor.x, 194, 8, 58, '#ff3b4a', 3.5, 0.36);
+      this.spawnDust(this.bramaActor.x, 224, pushDir, 10, '#7a1b2c');
       this.vfx.flashAlpha = 0.42;
       this.vfx.flashColor = '#ff3b4a';
       this.camera.shake(6, 0.35);
@@ -2864,11 +2864,11 @@ export class BattleController {
     };
 
     if (p >= 1) {
-      this.duel.raphael.x = this.raphaelActor.x;
+      this.duel.brama.x = this.bramaActor.x;
       this.phase = 'unmask_dialogue';
-      this.raphaelActor.lean = 0;
-      this.raphaelActor.scaleX = 1;
-      this.raphaelActor.scaleY = 1;
+      this.bramaActor.lean = 0;
+      this.bramaActor.scaleX = 1;
+      this.bramaActor.scaleY = 1;
       this.dialogue.start(getBattleUnmaskLines(this.flags), () => this.beginPhaseTwo());
     }
   }
@@ -2878,18 +2878,18 @@ export class BattleController {
     this.phaseTimer = 0;
     this.climaxClashed = false;
     this.climaxSwordDropped = false;
-    this.climaxRaphaelLandingDone = false;
+    this.climaxBramaLandingDone = false;
     this.climaxFromAsep = this.asepActor.x;
-    this.climaxFromRaphael = this.raphaelActor.x;
+    this.climaxFromBrama = this.bramaActor.x;
     this.climaxSurniFromX = this.surniActor.x;
-    this.flags.raphaelUnmasked = true;
+    this.flags.bramaUnmasked = true;
     this.setHudVisible(false);
     this.callbacks.onDuelActiveChange(false);
     this.vfx.speedlinesAlpha = 0.75;
     this.audio.playQtePrompt();
     this.neutralizeAnim();
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.darkAura = true;
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.darkAura = true;
     this.popBanner('ADU PEDANG PENENTU...', 'big');
   }
 
@@ -2901,10 +2901,10 @@ export class BattleController {
       const eased = this.easeInOutSine(p);
 
       this.asepActor.x = this.climaxFromAsep + (FINAL_ASEP_X - this.climaxFromAsep) * eased;
-      this.raphaelActor.x =
-        this.climaxFromRaphael + (FINAL_RAPHAEL_X - this.climaxFromRaphael) * eased;
+      this.bramaActor.x =
+        this.climaxFromBrama + (FINAL_BRAMA_X - this.climaxFromBrama) * eased;
       this.asepActor.facing = 'right';
-      this.raphaelActor.facing = 'left';
+      this.bramaActor.facing = 'left';
       this.surniActor.anim = {
         sheet: 'surni_idle_battle',
         frame: Math.floor(this.elapsed * 4.5) % 8,
@@ -2914,7 +2914,7 @@ export class BattleController {
 
       if (p < 0.84) {
         this.applyCutsceneRun(this.asepActor, dt, 13, 0.16, '#e2d7c5');
-        this.applyCutsceneRun(this.raphaelActor, dt, 12, 0.16, '#9e1124');
+        this.applyCutsceneRun(this.bramaActor, dt, 12, 0.16, '#9e1124');
       } else {
         const preFrame = p < 0.94 ? 2 : 3;
         this.asepActor.yOffset = 0;
@@ -2922,11 +2922,11 @@ export class BattleController {
         this.asepActor.scaleX = 1;
         this.asepActor.scaleY = 1;
         this.asepActor.anim = { sheet: 'asep_atk3', frame: preFrame, frameWidth: 64, frameHeight: 64 };
-        this.raphaelActor.yOffset = 0;
-        this.raphaelActor.lean = 0;
-        this.raphaelActor.scaleX = 1;
-        this.raphaelActor.scaleY = 1;
-        this.raphaelActor.anim = { sheet: 'raphael_p2_slam', frame: preFrame, frameWidth: 80, frameHeight: 64 };
+        this.bramaActor.yOffset = 0;
+        this.bramaActor.lean = 0;
+        this.bramaActor.scaleX = 1;
+        this.bramaActor.scaleY = 1;
+        this.bramaActor.anim = { sheet: 'brama_p2_slam', frame: preFrame, frameWidth: 80, frameHeight: 64 };
       }
 
       if (p >= 1) {
@@ -2934,9 +2934,9 @@ export class BattleController {
         this.asepActor.yOffset = 0;
         this.asepActor.lean = 0;
         this.asepActor.anim = { sheet: 'asep_atk3', frame: 4, frameWidth: 64, frameHeight: 64 };
-        this.raphaelActor.yOffset = 0;
-        this.raphaelActor.lean = 0;
-        this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 0, frameWidth: 80, frameHeight: 64 };
+        this.bramaActor.yOffset = 0;
+        this.bramaActor.lean = 0;
+        this.bramaActor.anim = { sheet: 'brama_p2_stagger', frame: 0, frameWidth: 80, frameHeight: 64 };
         this.audio.playSwordClash();
         this.audio.playHeavyImpact();
         this.audio.playHelmetClang();
@@ -2957,7 +2957,7 @@ export class BattleController {
       return;
     }
 
-    // Stage 2: Raphael staggers back, drops his sword, and collapses onto one knee while Surni rushes closer
+    // Stage 2: Brama staggers back, drops his sword, and collapses onto one knee while Surni rushes closer
     const postT = this.phaseTimer - CLIMAX_CHARGE_TIME;
     const postDur = CLIMAX_TOTAL_TIME - CLIMAX_CHARGE_TIME;
     const p2 = Math.min(1, postT / postDur);
@@ -2965,29 +2965,29 @@ export class BattleController {
     if (!this.climaxSwordDropped && postT >= 0.08) {
       this.climaxSwordDropped = true;
       this.audio.playWeaponDrop();
-      this.spawnProp('raphael_sword', FINAL_RAPHAEL_X + 8, 196, 86, -145, 13);
+      this.spawnProp('brama_sword', FINAL_BRAMA_X + 8, 196, 86, -145, 13);
     }
 
-    // Raphael is thrown backward and lands flat supine on the marble floor
+    // Brama is thrown backward and lands flat supine on the marble floor
     const staggerP = Math.min(1, postT / 0.85);
     const staggerEase = this.easeOutCubic(staggerP);
-    this.raphaelActor.x = FINAL_RAPHAEL_X + (FINAL_RAPHAEL_KNEEL_X - FINAL_RAPHAEL_X) * staggerEase;
+    this.bramaActor.x = FINAL_BRAMA_X + (FINAL_BRAMA_KNEEL_X - FINAL_BRAMA_X) * staggerEase;
     const fallP = Math.max(0, Math.min(1, (postT - 0.12) / 0.88));
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = {
-      sheet: 'raphael_p2_down',
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = {
+      sheet: 'brama_p2_down',
       frame: Math.min(4, Math.floor(fallP * 5)),
       frameWidth: 80,
       frameHeight: 64
     };
-    this.raphaelActor.darkAura = postT < 0.7;
-    if (!this.climaxRaphaelLandingDone && fallP >= 0.52) {
-      this.climaxRaphaelLandingDone = true;
+    this.bramaActor.darkAura = postT < 0.7;
+    if (!this.climaxBramaLandingDone && fallP >= 0.52) {
+      this.climaxBramaLandingDone = true;
       this.audio.playHeavyImpact();
-      this.spawnDust(this.raphaelActor.x, 224, 1, 8, '#d4c9b8');
+      this.spawnDust(this.bramaActor.x, 224, 1, 8, '#d4c9b8');
       this.camera.shake(3.2, 0.2);
     }
 
@@ -3011,7 +3011,7 @@ export class BattleController {
       };
     }
 
-    // Asep catches his breath facing Raphael
+    // Asep catches his breath facing Brama
     this.asepActor.x = FINAL_ASEP_X;
     this.asepActor.lean = 0;
     this.asepActor.yOffset = 0;
@@ -3035,7 +3035,7 @@ export class BattleController {
     this.phaseTimer = 0;
     this.defeatGolokDropped = false;
     this.defeatLandingDustDone = false;
-    this.defeatFromRaphaelX = this.duel.raphael.x;
+    this.defeatFromBramaX = this.duel.brama.x;
     this.audio.stopBgm();
     this.audio.playHeavyImpact();
     this.vfx.flashAlpha = 0.6;
@@ -3082,37 +3082,37 @@ export class BattleController {
     // Enemy takes calm steps forward
     const stepP = Math.max(0, Math.min(1, (this.phaseTimer - 0.35) / 0.9));
     const stepEase = this.easeInOutSine(stepP);
-    const dir = this.asepActor.x >= this.defeatFromRaphaelX ? 1 : -1;
+    const dir = this.asepActor.x >= this.defeatFromBramaX ? 1 : -1;
     const minBound = this.duel.arenaMinX + 20;
     const maxBound = this.duel.arenaMaxX - 20;
-    const targetRX = Math.max(minBound, Math.min(maxBound, this.defeatFromRaphaelX + dir * 24));
-    this.raphaelActor.x = this.defeatFromRaphaelX + (targetRX - this.defeatFromRaphaelX) * stepEase;
-    this.raphaelActor.facing = dir >= 0 ? 'right' : 'left';
-    this.raphaelActor.alert = false;
-    this.raphaelActor.glint = undefined;
-    this.raphaelActor.flash = 0;
+    const targetRX = Math.max(minBound, Math.min(maxBound, this.defeatFromBramaX + dir * 24));
+    this.bramaActor.x = this.defeatFromBramaX + (targetRX - this.defeatFromBramaX) * stepEase;
+    this.bramaActor.facing = dir >= 0 ? 'right' : 'left';
+    this.bramaActor.alert = false;
+    this.bramaActor.glint = undefined;
+    this.bramaActor.flash = 0;
     if (this.duelMode === 'skirmish') {
       const isStepping = stepP > 0 && stepP < 0.92;
-      this.raphaelActor.visual = 'pengawal_elit';
-      this.raphaelActor.lean = 0;
-      this.raphaelActor.yOffset = 0;
-      this.raphaelActor.scaleX = 1;
-      this.raphaelActor.scaleY = 1;
-      this.raphaelActor.anim = {
+      this.bramaActor.visual = 'pengawal_elit';
+      this.bramaActor.lean = 0;
+      this.bramaActor.yOffset = 0;
+      this.bramaActor.scaleX = 1;
+      this.bramaActor.scaleY = 1;
+      this.bramaActor.anim = {
         sheet: isStepping ? 'pengawal_elit_walk' : 'pengawal_elit_idle',
         frame: Math.floor(this.elapsed * (isStepping ? 8.5 : 6.5)) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
     } else if (stepP > 0 && stepP < 0.92) {
-      this.applyCutsceneRun(this.raphaelActor, dt, 9, 0.08, '#cfc3b0');
+      this.applyCutsceneRun(this.bramaActor, dt, 9, 0.08, '#cfc3b0');
     } else {
-      this.raphaelActor.yOffset = 0;
-      this.raphaelActor.lean = 0;
-      this.raphaelActor.scaleX = 1;
-      this.raphaelActor.scaleY = 1;
-      this.raphaelActor.anim = {
-        sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+      this.bramaActor.yOffset = 0;
+      this.bramaActor.lean = 0;
+      this.bramaActor.scaleX = 1;
+      this.bramaActor.scaleY = 1;
+      this.bramaActor.anim = {
+        sheet: this.flags.bramaUnmasked ? 'brama_p2_idle' : 'brama_p1_idle',
         frame: Math.floor(this.elapsed * 4.5) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -3145,8 +3145,8 @@ export class BattleController {
     this.vfx.props = [];
     this.vfx.spotlightAlpha = 0;
     this.asepActor.x = 380;
-    this.raphaelActor.x = 520;
-    this.raphaelActor.pose = phase === 2 ? 'unmasked' : 'idle';
+    this.bramaActor.x = 520;
+    this.bramaActor.pose = phase === 2 ? 'unmasked' : 'idle';
     this.neutralizeAnim();
     this.beginFight(phase);
   }
@@ -3170,7 +3170,7 @@ export class BattleController {
 
   private syncActors(): void {
     const a = this.duel.asep;
-    const r = this.duel.raphael;
+    const r = this.duel.brama;
     const t = this.elapsed;
 
     // --- Asep
@@ -3475,15 +3475,15 @@ export class BattleController {
       ac.alpha = Math.floor(t * 18) % 2 === 0 ? 0.5 : 1;
     }
 
-    // --- Enemy (Raphael or Pengawal Elit)
-    const rc = this.raphaelActor;
+    // --- Enemy (Brama or Pengawal Elit)
+    const rc = this.bramaActor;
     const isSkirmish = this.duelMode === 'skirmish';
-    const isPhase2 = !isSkirmish && (this.duel.phase >= 2 || this.flags.raphaelUnmasked);
+    const isPhase2 = !isSkirmish && (this.duel.phase >= 2 || this.flags.bramaUnmasked);
     const isPhase3 = !isSkirmish && this.duel.phase === 3;
-    const attackKind = this.duel.getRaphaelAttackKind();
+    const attackKind = this.duel.getBramaAttackKind();
     rc.x = r.x;
     rc.facing = r.facing >= 0 ? 'right' : 'left';
-    rc.visual = isSkirmish ? 'pengawal_elit' : 'raphael';
+    rc.visual = isSkirmish ? 'pengawal_elit' : 'brama';
     rc.pose = isPhase2 ? 'unmasked' : 'idle';
     rc.anim = undefined;
     rc.lean = 0;
@@ -3509,7 +3509,7 @@ export class BattleController {
           };
           break;
         case 'windup': {
-          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelWindupTime()));
+          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.bramaWindupTime()));
           rc.anim = { sheet: 'pengawal_elit_windup', frame: Math.floor(p * 8), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = -3 * p;
           rc.flash = 0.14 + 0.22 * Math.abs(Math.sin(t * 30));
@@ -3529,7 +3529,7 @@ export class BattleController {
           break;
         }
         case 'recover': {
-          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.raphaelRecoverTime()));
+          const p = Math.min(0.999, r.t / Math.max(0.05, this.duel.bramaRecoverTime()));
           rc.anim = { sheet: 'pengawal_elit_thrust', frame: 4 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4 * (1 - p);
           break;
@@ -3555,14 +3555,14 @@ export class BattleController {
       case 'idle':
         if (r.moving) {
           rc.anim = {
-            sheet: isPhase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
+            sheet: isPhase2 ? 'brama_p2_walk' : 'brama_p1_walk',
             frame: Math.floor(t * (isPhase3 ? 13 : isPhase2 ? 11.5 : 8.5)) % 8,
             frameWidth: 80,
             frameHeight: 64
           };
         } else {
           rc.anim = {
-            sheet: isPhase3 ? 'raphael_p3_idle' : isPhase2 ? 'raphael_p2_idle' : 'raphael_p1_idle',
+            sheet: isPhase3 ? 'brama_p3_idle' : isPhase2 ? 'brama_p2_idle' : 'brama_p1_idle',
             frame: Math.floor(t * (isPhase3 ? 9 : isPhase2 ? 8.5 : 7.2)) % 8,
             frameWidth: 80,
             frameHeight: 64
@@ -3571,51 +3571,51 @@ export class BattleController {
         break;
 
       case 'windup': {
-        const windupDur = this.duel.raphaelWindupTime();
+        const windupDur = this.duel.bramaWindupTime();
         const p = Math.min(0.999, r.t / Math.max(0.05, windupDur));
         if (attackKind === 'p3_leap') {
           // Leap-Slam Beruntun: crouch -> coil -> airborne (slam impact on strike).
-          rc.anim = { sheet: 'raphael_p3_slam_chain', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_slam_chain', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
           rc.alert = true;
         } else if (attackKind === 'p3_drag') {
           // Drag-Slash: blade grinds low before the brutal upward rip.
-          rc.anim = { sheet: 'raphael_p3_drag', frame: Math.min(3, Math.floor(p * 4)), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_drag', frame: Math.min(3, Math.floor(p * 4)), frameWidth: 80, frameHeight: 64 };
           rc.alert = true;
           rc.shiftX = -2 + 3 * p;
         } else if (attackKind === 'p3_desperation') {
           // Desperation roar/coil before the cross-slash chain.
-          rc.anim = { sheet: 'raphael_p3_desperation', frame: Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_desperation', frame: Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
           rc.alert = true;
           rc.darkAura = true;
         } else if (attackKind === 'p3_frenzy') {
           // Frenzy 4-Hit Silang: first two cuts use the frenzy sheet, the last two
           // the desperation sheet so the final cross flurry reads distinctly.
           if (r.hitIndex >= 2) {
-            rc.anim = { sheet: 'raphael_p3_desperation', frame: 6, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_desperation', frame: 6, frameWidth: 80, frameHeight: 64 };
           } else {
             const wFrame = r.hitIndex === 0 ? 0 : 3;
-            rc.anim = { sheet: 'raphael_p3_frenzy', frame: wFrame, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_frenzy', frame: wFrame, frameWidth: 80, frameHeight: 64 };
           }
         } else if (attackKind === 'p2_crescent') {
-          rc.anim = { sheet: 'raphael_skill_crescent', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_crescent', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p2_eruption') {
-          rc.anim = { sheet: 'raphael_skill_eruption', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_eruption', frame: Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_eclipse') {
-          rc.anim = { sheet: 'raphael_ult_eclipse', frame: Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_ult_eclipse', frame: Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
           rc.alert = true;
           rc.darkAura = true;
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
             attackKind === 'p1_cleave'
-              ? 'raphael_p1_cleave'
+              ? 'brama_p1_cleave'
               : attackKind === 'p2_lunge'
-                ? 'raphael_p2_lunge'
+                ? 'brama_p2_lunge'
                 : isSlam
-                  ? 'raphael_p2_slam'
+                  ? 'brama_p2_slam'
                   : attackKind === 'p2_combo2'
-                    ? 'raphael_p2_combo2'
-                    : 'raphael_p2_combo1';
+                    ? 'brama_p2_combo2'
+                    : 'brama_p2_combo1';
           const windupFrames = 3;
           rc.anim = { sheet, frame: Math.min(windupFrames - 1, Math.floor(p * windupFrames)), frameWidth: 80, frameHeight: 64 };
         }
@@ -3650,13 +3650,13 @@ export class BattleController {
         const p = Math.min(0.999, r.t / activeDur);
         if (attackKind === 'p3_leap') {
           // Leap-Slam Beruntun: airborne crash (3) -> ground-shatter impact (4).
-          rc.anim = { sheet: 'raphael_p3_slam_chain', frame: 3 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_slam_chain', frame: 3 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 5;
           rc.scaleX = 1.05;
           rc.scaleY = 0.96;
         } else if (attackKind === 'p3_drag') {
           // Drag-Slash: two-frame brutal upward rip (frames 4-5).
-          rc.anim = { sheet: 'raphael_p3_drag', frame: 4 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_drag', frame: 4 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4;
         } else if (attackKind === 'p3_desperation') {
           // Desperation: roar -> cross-slash 1 (frame 2) -> cross-slash 2 (frame 4)
@@ -3677,22 +3677,22 @@ export class BattleController {
           } else {
             dFrame = 8;
           }
-          rc.anim = { sheet: 'raphael_p3_desperation', frame: dFrame, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_desperation', frame: dFrame, frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4;
           rc.darkAura = true;
         } else if (attackKind === 'p3_frenzy') {
           if (r.hitIndex >= 2) {
-            rc.anim = { sheet: 'raphael_p3_desperation', frame: r.hitIndex === 2 ? 2 : 4, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_desperation', frame: r.hitIndex === 2 ? 2 : 4, frameWidth: 80, frameHeight: 64 };
           } else {
             const base = r.hitIndex === 0 ? 1 : 4;
-            rc.anim = { sheet: 'raphael_p3_frenzy', frame: base + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_frenzy', frame: base + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
           }
           rc.shiftX = 4;
         } else if (attackKind === 'p2_crescent') {
-          rc.anim = { sheet: 'raphael_skill_crescent', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_crescent', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 4;
         } else if (attackKind === 'p2_eruption') {
-          rc.anim = { sheet: 'raphael_skill_eruption', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_eruption', frame: 3 + Math.floor(p * 3), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 2;
         } else if (attackKind === 'p3_eclipse') {
           // Beat-map to DuelSystem: drag-charge -> swing1 (0.14s) -> swing2 (0.38s)
@@ -3712,21 +3712,21 @@ export class BattleController {
           } else {
             eclipseFrame = 12;
           }
-          rc.anim = { sheet: 'raphael_ult_eclipse', frame: Math.min(12, eclipseFrame), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_ult_eclipse', frame: Math.min(12, eclipseFrame), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = 5;
           rc.darkAura = true;
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
             attackKind === 'p1_cleave'
-              ? 'raphael_p1_cleave'
+              ? 'brama_p1_cleave'
               : attackKind === 'p2_lunge'
-                ? 'raphael_p2_lunge'
+                ? 'brama_p2_lunge'
                 : isSlam
-                  ? 'raphael_p2_slam'
+                  ? 'brama_p2_slam'
                   : attackKind === 'p2_combo2'
-                    ? 'raphael_p2_combo2'
-                    : 'raphael_p2_combo1';
+                    ? 'brama_p2_combo2'
+                    : 'brama_p2_combo1';
           const strikeStart = 3;
           rc.anim = { sheet, frame: strikeStart + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
           rc.shiftX = r.lunge ? 5 : 3;
@@ -3737,44 +3737,44 @@ export class BattleController {
       }
 
       case 'recover': {
-        const recDur = Math.max(0.05, this.duel.raphaelRecoverTime());
+        const recDur = Math.max(0.05, this.duel.bramaRecoverTime());
         if (attackKind === 'p3_leap') {
           const p = Math.min(0.999, r.t / recDur);
-          rc.anim = { sheet: 'raphael_p3_slam_chain', frame: 5 + Math.min(2, Math.floor(p * 3)), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_slam_chain', frame: 5 + Math.min(2, Math.floor(p * 3)), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_drag') {
           const p = Math.min(0.999, r.t / recDur);
-          rc.anim = { sheet: 'raphael_p3_drag', frame: 6 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_drag', frame: 6 + Math.min(1, Math.floor(p * 2)), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_desperation') {
-          rc.anim = { sheet: 'raphael_p3_desperation', frame: 9, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_p3_desperation', frame: 9, frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_frenzy') {
           if (r.hitIndex >= 3) {
-            rc.anim = { sheet: 'raphael_p3_desperation', frame: 9, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_desperation', frame: 9, frameWidth: 80, frameHeight: 64 };
           } else if (r.hitIndex === 2) {
-            rc.anim = { sheet: 'raphael_p3_desperation', frame: 5, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_desperation', frame: 5, frameWidth: 80, frameHeight: 64 };
           } else {
             const rFrame = r.hitIndex === 0 ? 3 : 6;
-            rc.anim = { sheet: 'raphael_p3_frenzy', frame: rFrame, frameWidth: 80, frameHeight: 64 };
+            rc.anim = { sheet: 'brama_p3_frenzy', frame: rFrame, frameWidth: 80, frameHeight: 64 };
           }
         } else if (attackKind === 'p2_crescent') {
           const p = Math.min(0.999, r.t / recDur);
-          rc.anim = { sheet: 'raphael_skill_crescent', frame: 6 + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_crescent', frame: 6 + Math.floor(p * 2), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p2_eruption') {
           const p = Math.min(0.999, r.t / recDur);
-          rc.anim = { sheet: 'raphael_skill_eruption', frame: 6 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_skill_eruption', frame: 6 + Math.floor(p * 4), frameWidth: 80, frameHeight: 64 };
         } else if (attackKind === 'p3_eclipse') {
-          rc.anim = { sheet: 'raphael_ult_eclipse', frame: 13, frameWidth: 80, frameHeight: 64 };
+          rc.anim = { sheet: 'brama_ult_eclipse', frame: 13, frameWidth: 80, frameHeight: 64 };
         } else {
           const isSlam = attackKind === 'p2_slam';
           const sheet =
             attackKind === 'p1_cleave'
-              ? 'raphael_p1_cleave'
+              ? 'brama_p1_cleave'
               : attackKind === 'p2_lunge'
-                ? 'raphael_p2_lunge'
+                ? 'brama_p2_lunge'
                 : isSlam
-                  ? 'raphael_p2_slam'
+                  ? 'brama_p2_slam'
                   : attackKind === 'p2_combo2'
-                    ? 'raphael_p2_combo2'
-                    : 'raphael_p2_combo1';
+                    ? 'brama_p2_combo2'
+                    : 'brama_p2_combo1';
           const recStart = 5;
           const recCount = isSlam ? 5 : 3;
           const p = Math.min(0.999, r.t / recDur);
@@ -3785,7 +3785,7 @@ export class BattleController {
 
       case 'hurt':
         rc.anim = {
-          sheet: isPhase2 ? 'raphael_p2_stagger' : 'raphael_p1_stagger',
+          sheet: isPhase2 ? 'brama_p2_stagger' : 'brama_p1_stagger',
           frame: 0,
           frameWidth: 80,
           frameHeight: 64
@@ -3797,7 +3797,7 @@ export class BattleController {
       case 'stagger': {
         const p = Math.min(0.999, r.t / Math.max(0.1, r.staggerDur));
         rc.anim = {
-          sheet: isPhase2 ? 'raphael_p2_stagger' : 'raphael_p1_stagger',
+          sheet: isPhase2 ? 'brama_p2_stagger' : 'brama_p1_stagger',
           frame: Math.min(5, Math.floor(p * 6)),
           frameWidth: 80,
           frameHeight: 64
@@ -3829,7 +3829,7 @@ export class BattleController {
 
   private emitContinuousMotionVfx(dt: number): void {
     const a = this.duel.asep;
-    const r = this.duel.raphael;
+    const r = this.duel.brama;
 
     // Keep spotlight centered on duelists during Amarah Pengawal, then fade cleanly
     if (a.state === 'special') {
@@ -3844,7 +3844,7 @@ export class BattleController {
       }
     }
 
-    // Afterimages on Asep Dash, Amarah Pengawal, Kilat Golok, Surya Ult, Tekad Membara, and Raphael Thrust/Eclipse
+    // Afterimages on Asep Dash, Amarah Pengawal, Kilat Golok, Surya Ult, Tekad Membara, and Brama Thrust/Eclipse
     this.afterimageAccum += dt;
     if (this.afterimageAccum >= 0.032) {
       if (a.state === 'dash') {
@@ -3873,7 +3873,7 @@ export class BattleController {
         (r.lunge || r.leap || r.drag || r.skillKind === 'p3_eclipse' || r.skillKind === 'p3_desperation')
       ) {
         this.afterimageAccum = 0;
-        this.spawnAfterimage(this.raphaelActor, '#9e1124', 0.58, 0.22);
+        this.spawnAfterimage(this.bramaActor, '#9e1124', 0.58, 0.22);
       }
     }
 
@@ -3893,7 +3893,7 @@ export class BattleController {
             this.spawnArcSlash(proj.x, proj.y + dy, 16, 22, -1.25, 1.25, '#fff3c4', '#ffd875', 6, proj.dir, 0.09);
             this.spawnSparks(proj.x - proj.dir * 8, proj.y + dy, '#ffd875', 2);
           }
-        } else if (proj.kind === 'raphael_dark_wave') {
+        } else if (proj.kind === 'brama_dark_wave') {
           // Gelombang Gelap: a dark-crimson pressure wave screeching low over the marble.
           this.spawnArcSlash(proj.x, proj.y + dy, 18, 16, -0.85, 0.75, '#8c0f22', '#ff7a8c', 6.5, proj.dir, 0.1);
           this.spawnArcSlash(proj.x, proj.y + dy, 12, 11, -0.6, 0.6, '#3a0710', '#c23b4a', 4, proj.dir, 0.09);
@@ -3938,7 +3938,7 @@ export class BattleController {
       this.chargeSparkAccum = 0;
     }
 
-    // Raphael's Dragging Greatsword Charge: the blade grinds the marble, trailing fire & stone.
+    // Brama's Dragging Greatsword Charge: the blade grinds the marble, trailing fire & stone.
     if (r.state === 'strike' && r.skillKind === 'p3_eclipse' && r.t < 0.62) {
       this.bossDragAccum += dt;
       if (this.bossDragAccum >= 0.04) {
@@ -4027,8 +4027,8 @@ export class BattleController {
         return 0.48;
       case 'ending_b_kneel':
         return 0.58;
-      case 'ending_b_raphael_wake':
-        return this.phaseTimer / ENDING_B_RAPHAEL_WAKE_TIME >= 0.72 ? 0.45 : 0.65;
+      case 'ending_b_brama_wake':
+        return this.phaseTimer / ENDING_B_BRAMA_WAKE_TIME >= 0.72 ? 0.45 : 0.65;
       case 'ending_b_asep_counter':
         return 0.48;
       case 'ending_b_finisher_prompt':
@@ -4054,8 +4054,8 @@ export class BattleController {
   private updateCamera(dt: number): void {
     const worldWidth = this.duelMode === 'skirmish' ? 960 : 860;
     const midActors =
-      this.asepActor && this.raphaelActor
-        ? (this.asepActor.x + this.raphaelActor.x) / 2
+      this.asepActor && this.bramaActor
+        ? (this.asepActor.x + this.bramaActor.x) / 2
         : 455;
 
     if (this.phase === 'approach' || this.phase === 'draw_sword') {
@@ -4067,16 +4067,16 @@ export class BattleController {
       return;
     }
 
-    if (this.phase === 'skirmish_victory_collapse' && this.raphaelActor) {
+    if (this.phase === 'skirmish_victory_collapse' && this.bramaActor) {
       const p = Math.min(1, this.phaseTimer / 1.1);
-      const focusX = this.asepActor ? (this.asepActor.x + this.raphaelActor.x) / 2 : this.raphaelActor.x;
+      const focusX = this.asepActor ? (this.asepActor.x + this.bramaActor.x) / 2 : this.bramaActor.x;
       this.camera.focusPoint(focusX, worldWidth, 1.02 + 0.1 * p, dt);
       return;
     }
 
-    if (this.phase === 'unmask_act' && this.raphaelActor) {
+    if (this.phase === 'unmask_act' && this.bramaActor) {
       const p = Math.min(1, this.phaseTimer / UNMASK_ACT_TIME);
-      this.camera.focusPoint((midActors + this.raphaelActor.x) * 0.5, worldWidth, 1.04 + 0.08 * p, dt);
+      this.camera.focusPoint((midActors + this.bramaActor.x) * 0.5, worldWidth, 1.04 + 0.08 * p, dt);
       return;
     }
 
@@ -4140,13 +4140,13 @@ export class BattleController {
       return;
     }
 
-    if (this.phase === 'ending_b_raphael_wake' && this.raphaelActor) {
-      const p = Math.min(1, this.phaseTimer / ENDING_B_RAPHAEL_WAKE_TIME);
-      this.camera.focusPoint(this.raphaelActor.x - 24, 860, 1.05 + 0.08 * p, dt);
+    if (this.phase === 'ending_b_brama_wake' && this.bramaActor) {
+      const p = Math.min(1, this.phaseTimer / ENDING_B_BRAMA_WAKE_TIME);
+      this.camera.focusPoint(this.bramaActor.x - 24, 860, 1.05 + 0.08 * p, dt);
       return;
     }
 
-    if (this.phase === 'ending_b_asep_counter' && this.asepActor && this.raphaelActor) {
+    if (this.phase === 'ending_b_asep_counter' && this.asepActor && this.bramaActor) {
       const p = Math.min(1, this.phaseTimer / ENDING_B_ASEP_COUNTER_TIME);
       this.camera.focusPoint(midActors, 860, 1.1 + 0.05 * p, dt);
       return;
@@ -4194,7 +4194,7 @@ export class BattleController {
       return;
     }
 
-    if (this.phase === 'ending_d_betrayal' && this.asepActor && this.raphaelActor) {
+    if (this.phase === 'ending_d_betrayal' && this.asepActor && this.bramaActor) {
       const p = Math.min(1, this.phaseTimer / ENDING_D_BETRAYAL_TIME);
       this.camera.focusPoint(midActors, 860, 1.02 + 0.14 * p, dt);
       return;
@@ -4236,7 +4236,7 @@ export class BattleController {
       this.phase === 'defeat_panel' ||
       this.phase === 'ending_b_finisher_prompt';
 
-    if (inDuel && this.asepActor && this.raphaelActor) {
+    if (inDuel && this.asepActor && this.bramaActor) {
       this.camera.follow(midActors, 'right', worldWidth, dt);
     } else {
       this.camera.follow(455, 'right', 860, dt);
@@ -4396,7 +4396,7 @@ export class BattleController {
         break;
       }
 
-      case 'hit_raphael': {
+      case 'hit_brama': {
         this.audio.playBladeHit(fx.heavy);
         if (fx.heavy) {
           this.audio.playHeavyImpact();
@@ -4472,7 +4472,7 @@ export class BattleController {
       case 'windup':
         this.audio.playTelegraphGlint(this.duel.phase >= 2);
         if (fx.lunge) {
-          this.spawnDust(this.duel.raphael.x, 220 + dy, -this.duel.raphael.facing, 4, '#a61c2c');
+          this.spawnDust(this.duel.brama.x, 220 + dy, -this.duel.brama.facing, 4, '#a61c2c');
         }
         break;
 
@@ -4480,7 +4480,7 @@ export class BattleController {
         if (fx.kind === 'elite_thrust') {
           this.audio.playSpearThrust();
         } else {
-          this.audio.playRaphaelCleave(
+          this.audio.playBramaCleave(
             fx.kind === 'p2_slam' ||
               fx.kind === 'p3_leap' ||
               fx.kind === 'p3_frenzy' ||
@@ -4546,10 +4546,10 @@ export class BattleController {
           this.spawnDirectionalSparks(x + d * 24, 192, d, '#ff4d5a', 14);
           this.camera.kick(d * 3.5, 0);
         } else if (fx.kind === 'p2_crescent') {
-          // The crescent shard wave is spawned by the raphael_crescent event; only kick up marble dust here.
+          // The crescent shard wave is spawned by the brama_crescent event; only kick up marble dust here.
           this.spawnDust(x + d * 6, 220 + dy, -d, 4, '#d4c9b8');
         } else if (fx.kind === 'p2_eruption') {
-          // Pillar eruption VFX come from the raphael_eruption event; just settle dust at the plunge.
+          // Pillar eruption VFX come from the brama_eruption event; just settle dust at the plunge.
           this.spawnDust(x, 220 + dy, 0, 4, '#d4c9b8');
         } else if (fx.kind === 'p3_eclipse') {
           // Drag-charge scrape at the feet; the real slash/slam VFX arrive from the dedicated eclipse events.
@@ -4700,7 +4700,7 @@ export class BattleController {
         this.audio.playSkillBurst();
         this.audio.playBladeHit(true);
         this.audio.playArmorShatter();
-        // Heavy Slam Finisher: the great blade drags Raphael back, splitting the marble.
+        // Heavy Slam Finisher: the great blade drags Brama back, splitting the marble.
         this.spawnArcSlash(hitX - dir * 4, 190 + dy, 58, 38, -1.6, 0.95, p3 ? '#ffb45a' : '#ffe9a8', '#ffffff', 12, dir, 0.38);
         this.spawnArcSlash(hitX, 190 + dy, 46, 28, -1.4, 0.85, p3 ? '#ff7a66' : '#dfe9ff', '#ffffff', 7, dir, 0.32);
         this.spawnDirectionalSparks(hitX, 192 + dy, dir, p3 ? '#ffc06a' : '#ffe9a8', 52);
@@ -4776,9 +4776,9 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_desperation_start': {
+      case 'brama_desperation_start': {
         // First drop to <= 50% HP: fury roar + crimson-black aura detonation.
-        this.audio.playRaphaelCleave(true);
+        this.audio.playBramaCleave(true);
         this.audio.playSkillBurst();
         this.audio.playMutualKillImpact();
         this.audio.playTelegraphGlint(true);
@@ -4794,20 +4794,20 @@ export class BattleController {
         this.vfx.flashAlpha = 0.9;
         this.vfx.flashColor = '#3a0710';
         this.vfx.speedlinesAlpha = 0.8;
-        this.raphaelActor.darkAura = true;
+        this.bramaActor.darkAura = true;
         this.clashSlowMoTimer = 0.35;
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.2);
         this.camera.pulseZoom(1.16, 0.5);
         this.camera.shake(9, 0.5);
         this.pushText(fx.x, 140 + dy, 'AMUK KEGELAPAN!', '#ff4d5a', 12);
-        this.popBanner('RAPHAEL MENGAMUK!', 'miss');
+        this.popBanner('BRAMA MENGAMUK!', 'miss');
         break;
       }
 
-      case 'raphael_desperation_slash': {
+      case 'brama_desperation_slash': {
         // Tebasan Silang Ganda: two fast crimson cross cuts during the desperation chain.
         const d = fx.dir;
-        this.audio.playRaphaelCleave(true);
+        this.audio.playBramaCleave(true);
         this.audio.playSwordClash();
         const flip = fx.hitNum % 2 === 1 ? 1 : -1;
         this.spawnArcSlash(fx.x - d * 4, 192 + dy, 42, 26, -1.35 * flip, 1.0 * flip, '#ff3b52', '#ffd6db', 8, d, 0.24);
@@ -4820,10 +4820,10 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_dark_wave': {
+      case 'brama_dark_wave': {
         // Gelombang Gelap: a dark-crimson pressure wave screeches forward.
         this.audio.playSkillBurst();
-        this.audio.playRaphaelCleave(true);
+        this.audio.playBramaCleave(true);
         this.spawnArcSlash(fx.x, 206 + dy, 26, 20, -0.8, 0.7, '#3a0710', '#ff7a8c', 8, fx.dir, 0.26);
         this.spawnArcSlash(fx.x, 208 + dy, 18, 14, -0.6, 0.6, '#6e0d1c', '#c8a0ff', 4.5, fx.dir, 0.22);
         this.spawnDirectionalSparks(fx.x, 204 + dy, fx.dir, '#c8a0ff', 16);
@@ -4845,9 +4845,9 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_crescent': {
+      case 'brama_crescent': {
         // Cungkilan Gelombang Batu Tanah: greatsword gouges the marble, hurling a low shard wave.
-        this.audio.playRaphaelCleave();
+        this.audio.playBramaCleave();
         this.audio.playHeavyImpact();
         this.spawnArcSlash(fx.x, 216 + dy, 30, 12, -0.5, 0.6, '#d4c9b8', '#fff3d6', 6.5, fx.dir, 0.22);
         this.spawnSlash(fx.x, 218 + dy, fx.x + fx.dir * 42, 216 + dy, '#e8dcc8', 4);
@@ -4859,8 +4859,8 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_eruption': {
-        // Tancap Pedang Pecah Marmer: two-handed plunge sends cracks racing out from Raphael.
+      case 'brama_eruption': {
+        // Tancap Pedang Pecah Marmer: two-handed plunge sends cracks racing out from Brama.
         this.audio.playSkillBurst();
         this.audio.playHeavyImpact();
         this.audio.playHelmetClang();
@@ -4873,7 +4873,7 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_eclipse_start': {
+      case 'brama_eclipse_start': {
         // Dragging Greatsword Charge begins after the boss super-freeze.
         this.audio.playSkillBurst();
         this.spawnRing(fx.x, 192 + dy, 8, 58, '#ff3b4a', 3.2, 0.4);
@@ -4882,8 +4882,8 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_eclipse_slash': {
-        this.audio.playRaphaelCleave(true);
+      case 'brama_eclipse_slash': {
+        this.audio.playBramaCleave(true);
         this.audio.playHeavyImpact();
         this.spawnArcSlash(fx.x + fx.dir * 18, 192 + dy, 50, 30, -1.4, 1.0, '#9e0b1c', '#ffd6db', 10, fx.dir, 0.24);
         this.spawnDirectionalSparks(fx.x + fx.dir * 24, 192 + dy, fx.dir, '#ff4d5a', 16);
@@ -4894,7 +4894,7 @@ export class BattleController {
         break;
       }
 
-      case 'raphael_eclipse_slam': {
+      case 'brama_eclipse_slam': {
         // Earthshatter Slam: the marble splits outward in a wide left-right shockwave.
         this.audio.playSkillBurst();
         this.audio.playMutualKillImpact();
@@ -4934,7 +4934,7 @@ export class BattleController {
 
   private invalidateHudCache(): void {
     this.lastAsepHp = -1;
-    this.lastRaphaelHp = -1;
+    this.lastBramaHp = -1;
     this.lastResolve = -1;
     this.lastResolveReady = false;
     this.lastPhaseLabel = '';
@@ -4944,7 +4944,7 @@ export class BattleController {
   private updateHud(): void {
     const hud = this.els.duel;
     const a = this.duel.asep;
-    const r = this.duel.raphael;
+    const r = this.duel.brama;
 
     const asepHp = Math.round((a.hp / ASEP_MAX_HP) * 100);
     if (asepHp !== this.lastAsepHp) {
@@ -4953,22 +4953,22 @@ export class BattleController {
       hud.asepHpFill.classList.toggle('is-low', asepHp <= 30);
     }
 
-    let raphaelHp: number;
+    let bramaHp: number;
     if (this.duelMode === 'skirmish') {
-      raphaelHp = (r.hp / ELITE_GUARD_MAX_HP) * 100;
+      bramaHp = (r.hp / ELITE_GUARD_MAX_HP) * 100;
     } else if (this.duel.phase === 1) {
-      raphaelHp =
-        ((r.hp - RAPHAEL_PHASE_BREAK_HP) / (RAPHAEL_MAX_HP - RAPHAEL_PHASE_BREAK_HP)) * 100;
+      bramaHp =
+        ((r.hp - BRAMA_PHASE_BREAK_HP) / (BRAMA_MAX_HP - BRAMA_PHASE_BREAK_HP)) * 100;
     } else if (this.duel.phase === 2) {
-      raphaelHp =
-        ((r.hp - RAPHAEL_CRITICAL_HP) / (RAPHAEL_PHASE_BREAK_HP - RAPHAEL_CRITICAL_HP)) * 100;
+      bramaHp =
+        ((r.hp - BRAMA_CRITICAL_HP) / (BRAMA_PHASE_BREAK_HP - BRAMA_CRITICAL_HP)) * 100;
     } else {
-      raphaelHp = (r.hp / RAPHAEL_P3_MAX_HP) * 100;
+      bramaHp = (r.hp / BRAMA_P3_MAX_HP) * 100;
     }
-    raphaelHp = Math.max(0, Math.min(100, Math.round(raphaelHp)));
-    if (raphaelHp !== this.lastRaphaelHp) {
-      this.lastRaphaelHp = raphaelHp;
-      hud.raphaelHpFill.style.width = `${raphaelHp}%`;
+    bramaHp = Math.max(0, Math.min(100, Math.round(bramaHp)));
+    if (bramaHp !== this.lastBramaHp) {
+      this.lastBramaHp = bramaHp;
+      hud.bramaHpFill.style.width = `${bramaHp}%`;
     }
 
     const resolve = Math.round((a.resolve / RESOLVE_MAX) * 100);
@@ -5429,17 +5429,17 @@ export class BattleController {
     this.asepActor.facing = 'right';
     this.asepActor.lean = 0;
     this.asepActor.yOffset = 0;
-    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
-    this.raphaelActor.glint = undefined;
-    this.raphaelActor.flash = 0;
+    this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.facing = 'left';
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.glint = undefined;
+    this.bramaActor.flash = 0;
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.facing = 'left';
     this.surniActor.yOffset = 0;
@@ -5480,7 +5480,7 @@ export class BattleController {
       this.endingADropGolokDropped = false;
       this.vfx.active = true;
       this.vfx.customScene = 'none';
-      this.vfx.actorOverrides = [this.surniActor, this.raphaelActor, this.asepActor];
+      this.vfx.actorOverrides = [this.surniActor, this.bramaActor, this.asepActor];
       this.asepActor.anim = { sheet: 'asep_drop_golok', frame: 0, frameWidth: 64, frameHeight: 64 };
       this.phase = 'ending_a_drop_golok';
       this.phaseTimer = 0;
@@ -5513,15 +5513,15 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.alert = false;
-    this.raphaelActor.glint = undefined;
-    this.raphaelActor.flash = 0;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.alert = false;
+    this.bramaActor.glint = undefined;
+    this.bramaActor.flash = 0;
 
     // The golok leaves his grip around frame 3, synced with the falling prop.
     if (!this.endingADropGolokDropped && frame >= 3) {
@@ -5549,13 +5549,13 @@ export class BattleController {
       this.departPanelShown = false;
       this.departTransitionStarted = false;
       this.departSubtitleStep = 0;
-      this.departRaphaelRiseDustDone = false;
-      this.departRaphaelSwordDropped = false;
+      this.departBramaRiseDustDone = false;
+      this.departBramaSwordDropped = false;
       this.departFootstepTimer = 0;
 
       this.departFromAsepX = this.asepActor.x;
       this.departFromSurniX = this.surniActor.x;
-      this.departFromRaphaelX = this.raphaelActor.x;
+      this.departFromBramaX = this.bramaActor.x;
 
       this.departAsepStartX = this.endingAFromDefeat
         ? Math.min(FINAL_ASEP_X, Math.max(300, this.asepActor.x))
@@ -5563,17 +5563,17 @@ export class BattleController {
       this.departAsepPauseX = this.departAsepStartX - 115;
       this.departAsepExitX = Math.max(85, this.departAsepStartX - 255);
       this.departSurniKneelX = Math.max(this.departAsepStartX + 48, 468);
-      this.departRaphaelStartX = this.endingAFromDefeat
-        ? Math.max(this.departSurniKneelX + 34, this.raphaelActor.x)
-        : this.raphaelActor.x;
+      this.departBramaStartX = this.endingAFromDefeat
+        ? Math.max(this.departSurniKneelX + 34, this.bramaActor.x)
+        : this.bramaActor.x;
       this.departCamFocusX = 475;
 
       this.surniActor.hidden = false;
       this.asepActor.alpha = 1;
-      this.raphaelActor.darkAura = false;
+      this.bramaActor.darkAura = false;
       if (this.endingAFromDefeat) {
-        this.flags.raphaelUnmasked = true;
-        this.raphaelActor.pose = 'unmasked';
+        this.flags.bramaUnmasked = true;
+        this.bramaActor.pose = 'unmasked';
       }
       this.hideEndingAHugPanel();
     });
@@ -5741,96 +5741,96 @@ export class BattleController {
         frameHeight: 64
       };
     } else {
-      // Zero-pixel handoff into dual-character standing raphael_surni_hug sheet
+      // Zero-pixel handoff into dual-character standing brama_surni_hug sheet
       this.surniActor.hidden = true;
     }
 
-    // --------------------------------------------------------- Raphael (Severely injured, UNARMED, limps, kneels & hugs Surni)
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.pose = 'unmasked';
+    // --------------------------------------------------------- Brama (Severely injured, UNARMED, limps, kneels & hugs Surni)
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.pose = 'unmasked';
 
-    if (this.endingAFromDefeat && !this.departRaphaelSwordDropped && t >= 0.2) {
-      this.departRaphaelSwordDropped = true;
-      if (!this.vfx.props.some((prop) => prop.kind === 'raphael_sword')) {
+    if (this.endingAFromDefeat && !this.departBramaSwordDropped && t >= 0.2) {
+      this.departBramaSwordDropped = true;
+      if (!this.vfx.props.some((prop) => prop.kind === 'brama_sword')) {
         this.audio.playWeaponDrop();
-        this.spawnProp('raphael_sword', this.departFromRaphaelX + 18, 202, 28, -70, 8);
+        this.spawnProp('brama_sword', this.departFromBramaX + 18, 202, 28, -70, 8);
       }
     }
 
     if (t < 1.15) {
-      this.raphaelActor.x = this.departFromRaphaelX;
-      this.raphaelActor.facing = 'left';
+      this.bramaActor.x = this.departFromBramaX;
+      this.bramaActor.facing = 'left';
       if (this.endingAFromDefeat) {
-        this.raphaelActor.anim = {
-          sheet: 'raphael_unarmed_rise',
+        this.bramaActor.anim = {
+          sheet: 'brama_unarmed_rise',
           frame: 7,
           frameWidth: 80,
           frameHeight: 64
         };
       } else {
-        this.raphaelActor.anim = {
-          sheet: 'raphael_p2_down',
+        this.bramaActor.anim = {
+          sheet: 'brama_p2_down',
           frame: 4,
           frameWidth: 80,
           frameHeight: 64
         };
       }
     } else if (t < 2.95) {
-      this.raphaelActor.facing = 'left';
+      this.bramaActor.facing = 'left';
       if (this.endingAFromDefeat) {
-        this.raphaelActor.x = this.departRaphaelStartX;
-        this.raphaelActor.anim = {
-          sheet: 'raphael_unarmed_rise',
+        this.bramaActor.x = this.departBramaStartX;
+        this.bramaActor.anim = {
+          sheet: 'brama_unarmed_rise',
           frame: 6 + (Math.floor(t * 2) % 2),
           frameWidth: 80,
           frameHeight: 64
         };
       } else {
         const riseP = (t - 1.15) / 1.8;
-        this.raphaelActor.x = this.departFromRaphaelX;
-        this.raphaelActor.anim = {
-          sheet: 'raphael_unarmed_rise',
+        this.bramaActor.x = this.departFromBramaX;
+        this.bramaActor.anim = {
+          sheet: 'brama_unarmed_rise',
           frame: Math.min(7, Math.floor(riseP * 8)),
           frameWidth: 80,
           frameHeight: 64
         };
-        if (!this.departRaphaelRiseDustDone && t >= 1.9) {
-          this.departRaphaelRiseDustDone = true;
-          this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
+        if (!this.departBramaRiseDustDone && t >= 1.9) {
+          this.departBramaRiseDustDone = true;
+          this.spawnDust(this.bramaActor.x, 226, 1, 4, '#d4c9b8');
         }
       }
     } else if (t < 4.45) {
       const limpP = (t - 2.95) / 1.5;
       const limpEase = this.easeInOutSine(limpP);
-      const fromX = this.endingAFromDefeat ? this.departRaphaelStartX : this.departFromRaphaelX;
+      const fromX = this.endingAFromDefeat ? this.departBramaStartX : this.departFromBramaX;
       const targetX = this.departSurniKneelX + 18;
-      this.raphaelActor.x = fromX + (targetX - fromX) * limpEase;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim = {
-        sheet: 'raphael_injured_walk',
+      this.bramaActor.x = fromX + (targetX - fromX) * limpEase;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.anim = {
+        sheet: 'brama_injured_walk',
         frame: Math.floor((t - 2.95) * 5.0) % 6,
         frameWidth: 80,
         frameHeight: 64
       };
     } else if (t < 5.85) {
       const hugInP = (t - 4.45) / 1.4;
-      this.raphaelActor.x = this.departSurniKneelX + 7;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim = {
-        sheet: 'raphael_surni_hug',
+      this.bramaActor.x = this.departSurniKneelX + 7;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.anim = {
+        sheet: 'brama_surni_hug',
         frame: Math.min(5, Math.floor(hugInP * 6)),
         frameWidth: 96,
         frameHeight: 64
       };
     } else {
-      this.raphaelActor.x = this.departSurniKneelX + 7;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim = {
-        sheet: 'raphael_surni_hug',
+      this.bramaActor.x = this.departSurniKneelX + 7;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.anim = {
+        sheet: 'brama_surni_hug',
         frame: 6 + (Math.floor((t - 5.85) * 3.2) % 6),
         frameWidth: 96,
         frameHeight: 64
@@ -5903,12 +5903,12 @@ export class BattleController {
     const t = this.phaseTimer;
     const p = Math.min(1, t / ENDING_B_STRIKE_TIME);
 
-    // Keep defeated Raphael resting flat on the marble throughout the strike
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    // Keep defeated Brama resting flat on the marble throughout the strike
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
 
     // 0.00..1.00s: fast sprint; 1.00..1.95s: dramatic slow-motion cleave; 1.95..2.45s: stunned silence hold
     if (t < 1.0) {
@@ -5994,7 +5994,7 @@ export class BattleController {
       // Fatal tragic clash: crisp impact flash, abrupt BGM silence, then 0.50s silent shock hold
       this.audio.stopBgm();
       this.audio.playCutInDrop();
-      this.audio.playRaphaelCleave(true);
+      this.audio.playBramaCleave(true);
       this.audio.playBladeHit(true);
       this.spawnArcSlash(468, 192, 42, 28, -1.25, 0.85, '#ff4d5a', '#ffffff', 8, 1, 0.34);
       this.spawnRing(470, 192, 6, 46, '#ff9aa2', 3, 0.32);
@@ -6006,7 +6006,7 @@ export class BattleController {
       this.vfx.speedlinesAlpha = 0;
       this.hitStopTimer = 0.22;
       this.camera.shake(6.5, 0.4);
-      this.raphaelActor.x = 530;
+      this.bramaActor.x = 530;
     }
 
     if (p >= 1) {
@@ -6022,12 +6022,12 @@ export class BattleController {
     const p = Math.min(1, this.phaseTimer / ENDING_B_COLLAPSE_TIME);
     const fallEase = this.easeOutCubic(Math.min(1, this.phaseTimer / 0.95));
 
-    // Keep defeated Raphael resting flat on the marble throughout collapse
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    // Keep defeated Brama resting flat on the marble throughout collapse
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
 
     // Surni collapses tragically onto the marble floor in total silence
     this.surniActor.x = 472 + 10 * fallEase;
@@ -6080,12 +6080,12 @@ export class BattleController {
     this.phaseTimer += dt;
     const p = Math.min(1, this.phaseTimer / ENDING_B_KNEEL_TIME);
 
-    // Keep Raphael fallen on the floor during Surni's final seconds
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+    // Keep Brama fallen on the floor during Surni's final seconds
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
 
     // Surni weakly lifts trembling hand toward Asep after collapsing
     this.surniActor.yOffset = 0;
@@ -6136,17 +6136,17 @@ export class BattleController {
       this.dialogue.start(getEndingBSurniDeathLines(this.flags), () => {
         this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
         this.vfx.spotlightAlpha = 0;
-        this.raphaelSwordPickedUp = false;
-        this.wakeFromRaphaelX = this.raphaelActor.x;
-        this.phase = 'ending_b_raphael_wake';
+        this.bramaSwordPickedUp = false;
+        this.wakeFromBramaX = this.bramaActor.x;
+        this.phase = 'ending_b_brama_wake';
         this.phaseTimer = 0;
       });
     }
   }
 
-  private updateEndingBRaphaelWake(dt: number): void {
+  private updateEndingBBramaWake(dt: number): void {
     this.phaseTimer += dt;
-    const p = Math.min(1, this.phaseTimer / ENDING_B_RAPHAEL_WAKE_TIME);
+    const p = Math.min(1, this.phaseTimer / ENDING_B_BRAMA_WAKE_TIME);
 
     // Surni lies completely motionless now
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
@@ -6161,37 +6161,37 @@ export class BattleController {
         ? { sheet: 'asep_kneel', frame: 4, frameWidth: 64, frameHeight: 64 }
         : { sheet: 'asep_pickup_parry', frame: 1, frameWidth: 64, frameHeight: 64 };
 
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.facing = 'left';
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.facing = 'left';
 
     if (p < 0.78) {
       const pickP = p / 0.78;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p3_pickup',
+      this.bramaActor.anim = {
+        sheet: 'brama_p3_pickup',
         frame: Math.min(7, Math.floor(pickP * 8)),
         frameWidth: 80,
         frameHeight: 64
       };
-      if (!this.raphaelSwordPickedUp && p >= 0.52) {
-        this.raphaelSwordPickedUp = true;
-        this.vfx.props = this.vfx.props.filter((prop) => prop.kind !== 'raphael_sword');
+      if (!this.bramaSwordPickedUp && p >= 0.52) {
+        this.bramaSwordPickedUp = true;
+        this.vfx.props = this.vfx.props.filter((prop) => prop.kind !== 'brama_sword');
         this.audio.playSwordPickup();
-        this.raphaelActor.darkAura = true;
-        this.spawnSparks(this.raphaelActor.x - 10, 212, '#ff4d5a', 14);
-        this.spawnDust(this.raphaelActor.x, 224, -1, 5, '#7a1b2c');
+        this.bramaActor.darkAura = true;
+        this.spawnSparks(this.bramaActor.x - 10, 212, '#ff4d5a', 14);
+        this.spawnDust(this.bramaActor.x, 224, -1, 5, '#7a1b2c');
       }
     } else {
       // Sneaky vicious crimson lunge toward kneeling Asep!
       const lungeP = (p - 0.78) / 0.22;
       const lungeEase = this.easeOutCubic(lungeP);
       const targetX = this.asepActor.x + 36;
-      this.raphaelActor.x = this.wakeFromRaphaelX + (targetX - this.wakeFromRaphaelX) * lungeEase;
-      this.raphaelActor.darkAura = true;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p2_lunge',
+      this.bramaActor.x = this.wakeFromBramaX + (targetX - this.wakeFromBramaX) * lungeEase;
+      this.bramaActor.darkAura = true;
+      this.bramaActor.anim = {
+        sheet: 'brama_p2_lunge',
         frame: Math.min(2, Math.floor(lungeP * 3)),
         frameWidth: 80,
         frameHeight: 64
@@ -6199,7 +6199,7 @@ export class BattleController {
       this.afterimageAccum += dt;
       if (this.afterimageAccum >= 0.03) {
         this.afterimageAccum = 0;
-        this.spawnAfterimage(this.raphaelActor, '#9e1124', 0.56, 0.2);
+        this.spawnAfterimage(this.bramaActor, '#9e1124', 0.56, 0.2);
       }
     }
 
@@ -6242,7 +6242,7 @@ export class BattleController {
       this.audio.playParryClang();
       this.audio.playSwordClash();
       this.audio.playBladeHit(true);
-      const clashX = (this.asepActor.x + this.raphaelActor.x) * 0.5;
+      const clashX = (this.asepActor.x + this.bramaActor.x) * 0.5;
       this.spawnSparks(clashX, 192, '#ffe9a8', 34);
       this.spawnRing(clashX, 192, 6, 52, '#fff7d6', 3.5, 0.32);
       this.spawnSlash(clashX - 22, 174, clashX + 22, 210, '#ffffff', 3.5);
@@ -6254,21 +6254,21 @@ export class BattleController {
       this.hitStopTimer = 0.14;
     }
 
-    // Push Raphael back after the emergency counter-parry
+    // Push Brama back after the emergency counter-parry
     if (p >= 0.62) {
       const pushP = this.easeOutCubic((p - 0.62) / 0.38);
       const startRX = this.asepActor.x + 36;
       const endRX = this.asepActor.x + 108;
-      this.raphaelActor.x = startRX + (endRX - startRX) * pushP;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p2_stagger',
+      this.bramaActor.x = startRX + (endRX - startRX) * pushP;
+      this.bramaActor.anim = {
+        sheet: 'brama_p2_stagger',
         frame: Math.min(3, Math.floor(pushP * 4)),
         frameWidth: 80,
         frameHeight: 64
       };
     } else {
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p2_lunge',
+      this.bramaActor.anim = {
+        sheet: 'brama_p2_lunge',
         frame: 3,
         frameWidth: 80,
         frameHeight: 64
@@ -6278,13 +6278,13 @@ export class BattleController {
     if (p >= 1) {
       this.phase = 'ending_b_phase3_dialogue';
       this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
-      this.raphaelActor.anim = { sheet: 'raphael_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
+      this.bramaActor.anim = { sheet: 'brama_p2_idle', frame: 0, frameWidth: 80, frameHeight: 64 };
       this.dialogue.start(getEndingBPhase3WakeLines(), () => {
         this.phase = 'ending_b_berserk_cg';
         this.audio.playCutInDrop();
         this.camera.shake(7, 0.35);
         this.triggerRgbSplit(280);
-        this.showActionCg('raphael_berserk');
+        this.showActionCg('brama_berserk');
       });
     }
   }
@@ -6304,9 +6304,9 @@ export class BattleController {
     this.asepActor.x = Math.max(365, Math.min(430, this.duel.asep.x));
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_idle_battle', frame: 0, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = Math.max(465, Math.min(535, this.duel.raphael.x));
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.anim = { sheet: 'raphael_p2_stagger', frame: 2, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = Math.max(465, Math.min(535, this.duel.brama.x));
+    this.bramaActor.facing = 'left';
+    this.bramaActor.anim = { sheet: 'brama_p2_stagger', frame: 2, frameWidth: 80, frameHeight: 64 };
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
 
     // Beat 1 — Tatapan Sunyi: CG clash_split with slow zoom, silence, and interactive "TEBAS TERAKHIR" prompt
@@ -6327,7 +6327,7 @@ export class BattleController {
     this.audio.stopBgm();
 
     this.mutualKillFromAsepX = this.asepActor.x;
-    this.mutualKillFromRaphaelX = this.raphaelActor.x;
+    this.mutualKillFromBramaX = this.bramaActor.x;
     this.mutualKillAsepStartX = Math.max(380, this.surniActor.x - 58);
     this.mutualKillRaphSwordDropped = false;
     this.mutualKillAsepGolokDropped = false;
@@ -6351,7 +6351,7 @@ export class BattleController {
     const p = Math.min(1, t / ENDING_B_MUTUAL_KILL_TIME);
 
     this.surniActor.anim = { sheet: 'surni_dying', frame: 5, frameWidth: 64, frameHeight: 64 };
-    for (const actor of [this.asepActor, this.raphaelActor]) {
+    for (const actor of [this.asepActor, this.bramaActor]) {
       actor.yOffset = 0;
       actor.lean = 0;
       actor.scaleX = 1;
@@ -6380,11 +6380,11 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.x = this.mutualKillFromRaphaelX + (midX + 12 - this.mutualKillFromRaphaelX) * cEase;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.darkAura = true;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p2_lunge',
+      this.bramaActor.x = this.mutualKillFromBramaX + (midX + 12 - this.mutualKillFromBramaX) * cEase;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.darkAura = true;
+      this.bramaActor.anim = {
+        sheet: 'brama_p2_lunge',
         frame: raphFrame,
         frameWidth: 80,
         frameHeight: 64
@@ -6394,7 +6394,7 @@ export class BattleController {
       if (this.afterimageAccum >= 0.036) {
         this.afterimageAccum = 0;
         this.spawnAfterimage(this.asepActor, '#5aa0ff', 0.55, 0.2);
-        this.spawnAfterimage(this.raphaelActor, '#ff3a52', 0.55, 0.2);
+        this.spawnAfterimage(this.bramaActor, '#ff3a52', 0.55, 0.2);
       }
 
       // Beat 2 flashbacks (~0.36s each)
@@ -6412,27 +6412,27 @@ export class BattleController {
         this.showClashCrossCut('asep_lunge', 'ltr', false);
       } else if (t >= 1.63 && this.mutualKillBeatStep === 3) {
         this.mutualKillBeatStep = 4;
-        this.audio.playRaphaelCleave(true);
-        this.showClashCrossCut('raphael_lunge', 'rtl', false);
+        this.audio.playBramaCleave(true);
+        this.showClashCrossCut('brama_lunge', 'rtl', false);
       } else if (t >= 2.07 && this.mutualKillBeatStep === 4) {
         this.mutualKillBeatStep = 5;
         this.audio.playSlash(1);
         this.showClashCrossCut('asep_lunge', 'ltr', true);
       } else if (t >= 2.41 && this.mutualKillBeatStep === 5) {
         this.mutualKillBeatStep = 6;
-        this.audio.playRaphaelCleave(true);
-        this.showClashCrossCut('raphael_lunge', 'rtl', true);
+        this.audio.playBramaCleave(true);
+        this.showClashCrossCut('brama_lunge', 'rtl', true);
       } else if (t >= 2.69 && this.mutualKillBeatStep === 6) {
         this.mutualKillBeatStep = 7;
         this.audio.playSlash(3);
         this.showClashCrossCut('asep_lunge', 'ltr', true);
       } else if (t >= 2.89 && this.mutualKillBeatStep === 7) {
         this.mutualKillBeatStep = 8;
-        this.audio.playRaphaelCleave(true);
-        this.showClashCrossCut('raphael_lunge', 'rtl', true);
+        this.audio.playBramaCleave(true);
+        this.showClashCrossCut('brama_lunge', 'rtl', true);
       }
     } else if (t < 8.85) {
-      this.raphaelActor.darkAura = false;
+      this.bramaActor.darkAura = false;
       // Beat 4 (3.07..3.45s): Sudden Naruto-style silence + Sakuga B&W invert + giant X cross-slash
       if (!this.mutualKillImpaleTriggered) {
         this.mutualKillImpaleTriggered = true;
@@ -6451,7 +6451,7 @@ export class BattleController {
         this.spawnRing(midX - 18, 192, 6, 48, '#ff9aa2', 3.2, 0.36);
         this.spawnRing(midX + 18, 192, 6, 48, '#ff9aa2', 3.2, 0.36);
       }
-      this.raphaelActor.hidden = true;
+      this.bramaActor.hidden = true;
       this.asepActor.hidden = false;
       this.asepActor.x = midX;
       this.asepActor.facing = 'right';
@@ -6490,7 +6490,7 @@ export class BattleController {
         this.audio.playMutualKillImpact();
         this.audio.playSkillBurst();
         this.audio.playBladeHit(true);
-        this.audio.playRaphaelCleave(true);
+        this.audio.playBramaCleave(true);
         this.camera.shake(12, 0.6);
         this.triggerRgbSplit(420);
         this.spawnSparks(midX - 18, 192, '#ff4d5a', 28);
@@ -6506,8 +6506,8 @@ export class BattleController {
     } else {
       this.asepActor.shiftX = 0;
       this.vfx.speedlinesAlpha = 0;
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.hidden = false;
+      this.bramaActor.darkAura = false;
+      this.bramaActor.hidden = false;
 
       // 8.85s: blades pull free, bodies separate
       if (!this.mutualKillSeparated) {
@@ -6519,16 +6519,16 @@ export class BattleController {
         this.camera.shake(5, 0.3);
       }
 
-      // 8.85..10.45s: Raphael staggers, drops his sword (synced with frame 2 release), and collapses lifeless
+      // 8.85..10.45s: Brama staggers, drops his sword (synced with frame 2 release), and collapses lifeless
       const rDeathP = Math.min(1, (t - 8.85) / 1.6);
       const rSlide = this.easeOutCubic(Math.min(1, (t - 8.85) / 0.45));
-      this.raphaelActor.x = midX + 12 + (raphFinalX - (midX + 12)) * rSlide;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim =
+      this.bramaActor.x = midX + 12 + (raphFinalX - (midX + 12)) * rSlide;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.anim =
         t < 9.3
-          ? { sheet: 'raphael_p2_stagger', frame: 3, frameWidth: 80, frameHeight: 64 }
+          ? { sheet: 'brama_p2_stagger', frame: 3, frameWidth: 80, frameHeight: 64 }
           : {
-              sheet: 'raphael_p3_death',
+              sheet: 'brama_p3_death',
               frame: Math.min(5, Math.floor(((t - 9.3) / 1.15) * 6)),
               frameWidth: 80,
               frameHeight: 64
@@ -6536,12 +6536,12 @@ export class BattleController {
       if (!this.mutualKillRaphSwordDropped && t >= 9.55) {
         this.mutualKillRaphSwordDropped = true;
         this.audio.playWeaponDrop();
-        this.spawnProp('raphael_sword', raphFinalX + 12, 200, 48, -110, 10);
+        this.spawnProp('brama_sword', raphFinalX + 12, 200, 48, -110, 10);
       }
       if (!this.mutualKillRaphDustDone && rDeathP >= 0.78) {
         this.mutualKillRaphDustDone = true;
         this.audio.playHeavyImpact();
-        this.spawnDust(this.raphaelActor.x, 224, 1, 7, '#d4c9b8');
+        this.spawnDust(this.bramaActor.x, 224, 1, 7, '#d4c9b8');
         this.camera.shake(3.5, 0.2);
       }
 
@@ -6606,7 +6606,7 @@ export class BattleController {
     this.phase = 'ending_b_cinematic_crawl';
     this.vfx.endingBAsepX = this.asepActor.x;
     this.vfx.endingBSurniX = this.surniActor.x;
-    this.vfx.endingBRaphaelX = this.raphaelActor.x;
+    this.vfx.endingBBramaX = this.bramaActor.x;
     this.vfx.endingBPanProgress = 0;
     this.vfx.customScene = 'ending_b_pan';
     this.els.endingCrawl.overlay.dataset.ending = 'b';
@@ -6670,7 +6670,7 @@ export class BattleController {
       this.guardLeftActor,
       this.guardRightActor,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
 
@@ -6688,35 +6688,35 @@ export class BattleController {
     this.arrestRiseDustDone = false;
     this.arrestFromAsepX = this.asepActor.x;
     this.arrestFromSurniX = this.surniActor.x;
-    this.arrestFromRaphaelX = this.raphaelActor.x;
+    this.arrestFromBramaX = this.bramaActor.x;
     this.surniActor.hidden = false;
     this.guardLeftActor.hidden = false;
     this.guardRightActor.hidden = false;
     this.guardLeftActor.alpha = 1;
     this.guardRightActor.alpha = 1;
     this.asepActor.alpha = 1;
-    this.raphaelActor.hidden = false;
-    this.raphaelActor.alpha = 1;
-    this.raphaelActor.kneeling = false;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.pose = 'unmasked';
+    this.bramaActor.hidden = false;
+    this.bramaActor.alpha = 1;
+    this.bramaActor.kneeling = false;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.pose = 'unmasked';
     this.audio.playArmorMarch();
   }
 
-  private getRaphaelStruggleSheet(): BattleSheetId {
-    return this.assets.getBattleSheet('raphael_arrest_struggle')
-      ? 'raphael_arrest_struggle'
-      : 'raphael_unarmed_rise';
+  private getBramaStruggleSheet(): BattleSheetId {
+    return this.assets.getBattleSheet('brama_arrest_struggle')
+      ? 'brama_arrest_struggle'
+      : 'brama_unarmed_rise';
   }
 
   private updateEndingCArrest(dt: number): void {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
 
-    // 0.0..2.1s : guards march in from the left while Raphael rises to resist.
-    // 2.1..3.6s : Raphael struggles & shoves a guard aside, then gets pinned.
+    // 0.0..2.1s : guards march in from the left while Brama rises to resist.
+    // 2.1..3.6s : Brama struggles & shoves a guard aside, then gets pinned.
     // 3.6s       : iron shackles snap shut -> total BGM silence, arrest CG + dialogue.
-    const struggleSheet = this.getRaphaelStruggleSheet();
+    const struggleSheet = this.getBramaStruggleSheet();
     // Staged to the choreography (no %8 wrap snap): kneel/rise while guards march,
     // shove/seize/cuff during the struggle, then dragged-down -> bowed hold.
     let struggleFrame: number;
@@ -6730,14 +6730,14 @@ export class BattleController {
       struggleFrame = 7;
     }
 
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.scaleX = 1;
-    this.raphaelActor.scaleY = 1;
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.pose = 'unmasked';
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.scaleX = 1;
+    this.bramaActor.scaleY = 1;
+    this.bramaActor.darkAura = false;
+    this.bramaActor.pose = 'unmasked';
 
-    const guardLeftTarget = this.arrestFromRaphaelX - 34;
-    const guardRightTarget = this.arrestFromRaphaelX + 34;
+    const guardLeftTarget = this.arrestFromBramaX - 34;
+    const guardRightTarget = this.arrestFromBramaX + 34;
 
     if (t < 2.1) {
       const marchP = this.easeInOutSine(Math.min(1, t / 1.5));
@@ -6763,19 +6763,19 @@ export class BattleController {
         frameHeight: 64
       };
 
-      this.raphaelActor.x = this.arrestFromRaphaelX;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.alpha = 1;
-      this.raphaelActor.anim = {
+      this.bramaActor.x = this.arrestFromBramaX;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.alpha = 1;
+      this.bramaActor.anim = {
         sheet: struggleSheet,
         frame: struggleFrame,
         frameWidth: 80,
         frameHeight: 64
       };
-      this.raphaelActor.lean = Math.sin(t * 16) * 0.04;
+      this.bramaActor.lean = Math.sin(t * 16) * 0.04;
       if (!this.arrestRiseDustDone && t >= 1.1) {
         this.arrestRiseDustDone = true;
-        this.spawnDust(this.raphaelActor.x, 226, 1, 4, '#d4c9b8');
+        this.spawnDust(this.bramaActor.x, 226, 1, 4, '#d4c9b8');
       }
     } else if (t < 4.2) {
       // Guards close in and lock onto his shoulders while he thrashes before the cuffs snap.
@@ -6798,15 +6798,15 @@ export class BattleController {
         frameWidth: 80,
         frameHeight: 64
       };
-      this.raphaelActor.x = this.arrestFromRaphaelX + Math.sin((t - 2.1) * 9) * 6;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.anim = {
+      this.bramaActor.x = this.arrestFromBramaX + Math.sin((t - 2.1) * 9) * 6;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.anim = {
         sheet: struggleSheet,
         frame: struggleFrame,
         frameWidth: 80,
         frameHeight: 64
       };
-      this.raphaelActor.lean = Math.sin((t - 2.1) * 12) * 0.09;
+      this.bramaActor.lean = Math.sin((t - 2.1) * 12) * 0.09;
 
       if (!this.arrestShackled && t >= 3.6) {
         this.arrestShackled = true;
@@ -6814,18 +6814,18 @@ export class BattleController {
         // Hening dramatis: seluruh musik berhenti total.
         this.audio.stopBgm();
         this.camera.shake(3.2, 0.45);
-        this.spawnSparks(this.raphaelActor.x, 188, '#cfe4ff', 7);
-        this.spawnDust(this.raphaelActor.x, 226, 0, 4, '#cfc3b0');
-        this.raphaelActor.kneeling = true;
-        this.raphaelActor.yOffset = 7;
-        this.raphaelActor.lean = 0.12;
+        this.spawnSparks(this.bramaActor.x, 188, '#cfe4ff', 7);
+        this.spawnDust(this.bramaActor.x, 226, 0, 4, '#cfc3b0');
+        this.bramaActor.kneeling = true;
+        this.bramaActor.yOffset = 7;
+        this.bramaActor.lean = 0.12;
       }
     } else {
-      this.raphaelActor.x = this.arrestFromRaphaelX;
-      this.raphaelActor.kneeling = true;
-      this.raphaelActor.yOffset = 7;
-      this.raphaelActor.lean = 0.1;
-      this.raphaelActor.anim = {
+      this.bramaActor.x = this.arrestFromBramaX;
+      this.bramaActor.kneeling = true;
+      this.bramaActor.yOffset = 7;
+      this.bramaActor.lean = 0.1;
+      this.bramaActor.anim = {
         sheet: struggleSheet,
         frame: 7,
         frameWidth: 80,
@@ -6876,28 +6876,28 @@ export class BattleController {
     this.cgFadeOutTimer = 1.2;
     this.cgShown = false;
 
-    // Guards drag Raphael out of the hall in heavy silence, wrists still cuffed.
-    this.raphaelActor.hidden = false;
-    this.raphaelActor.kneeling = false;
-    this.raphaelActor.yOffset = 0;
-    this.raphaelActor.lean = 0;
-    this.raphaelActor.alpha = 1;
-    this.raphaelActor.x = this.arrestFromRaphaelX;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.anim = { sheet: 'raphael_arrest_escort', frame: 0, frameWidth: 80, frameHeight: 64 };
+    // Guards drag Brama out of the hall in heavy silence, wrists still cuffed.
+    this.bramaActor.hidden = false;
+    this.bramaActor.kneeling = false;
+    this.bramaActor.yOffset = 0;
+    this.bramaActor.lean = 0;
+    this.bramaActor.alpha = 1;
+    this.bramaActor.x = this.arrestFromBramaX;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.anim = { sheet: 'brama_arrest_escort', frame: 0, frameWidth: 80, frameHeight: 64 };
 
     this.guardLeftActor.hidden = false;
     this.guardLeftActor.alpha = 1;
-    this.guardLeftActor.x = this.arrestFromRaphaelX - 30;
+    this.guardLeftActor.x = this.arrestFromBramaX - 30;
     this.guardLeftActor.facing = 'left';
     this.guardLeftActor.lean = 0;
     this.guardRightActor.hidden = false;
     this.guardRightActor.alpha = 1;
-    this.guardRightActor.x = this.arrestFromRaphaelX + 30;
+    this.guardRightActor.x = this.arrestFromBramaX + 30;
     this.guardRightActor.facing = 'left';
     this.guardRightActor.lean = 0;
     this.endingCEscortPhase = 0;
-    this.endingCEscortPrevX = this.arrestFromRaphaelX;
+    this.endingCEscortPrevX = this.arrestFromBramaX;
 
     this.surniActor.hidden = false;
     this.surniActor.alpha = undefined;
@@ -6910,7 +6910,7 @@ export class BattleController {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
     const escortP = this.easeInOutSine(Math.min(1, t / 6.0));
-    const raphX = this.arrestFromRaphaelX + (120 - this.arrestFromRaphaelX) * escortP;
+    const raphX = this.arrestFromBramaX + (120 - this.arrestFromBramaX) * escortP;
     const fadeAlpha = t >= 4.8 ? Math.max(0, 1 - (t - 4.8) / 1.4) : 1;
 
     // Walk cycles advance with actual escort distance so the dragged steps stay in
@@ -6919,10 +6919,10 @@ export class BattleController {
     this.endingCEscortPrevX = raphX;
     const escortFrame = Math.floor(this.endingCEscortPhase);
 
-    this.raphaelActor.x = raphX;
-    this.raphaelActor.alpha = fadeAlpha;
-    this.raphaelActor.anim = {
-      sheet: 'raphael_arrest_escort',
+    this.bramaActor.x = raphX;
+    this.bramaActor.alpha = fadeAlpha;
+    this.bramaActor.anim = {
+      sheet: 'brama_arrest_escort',
       frame: escortFrame % 6,
       frameWidth: 80,
       frameHeight: 64
@@ -6944,7 +6944,7 @@ export class BattleController {
       frameHeight: 64
     };
     if (fadeAlpha <= 0) {
-      this.raphaelActor.hidden = true;
+      this.bramaActor.hidden = true;
       this.guardLeftActor.hidden = true;
       this.guardRightActor.hidden = true;
     }
@@ -6975,8 +6975,8 @@ export class BattleController {
     this.scubaDanceCooldownAt = 0;
     this.scubaSparkAccum = 0;
 
-    if (this.raphaelActor) {
-      this.raphaelActor.hidden = true;
+    if (this.bramaActor) {
+      this.bramaActor.hidden = true;
     }
     if (this.guardLeftActor) {
       this.guardLeftActor.hidden = true;
@@ -7022,7 +7022,7 @@ export class BattleController {
     this.vfx.actorOverrides = [
       this.guardLeftActor,
       this.guardRightActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor,
       this.surniActor,
       this.scubaBubbleActor
@@ -7033,8 +7033,8 @@ export class BattleController {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
 
-    if (this.raphaelActor) {
-      this.raphaelActor.hidden = true;
+    if (this.bramaActor) {
+      this.bramaActor.hidden = true;
     }
     if (this.guardLeftActor) {
       this.guardLeftActor.hidden = true;
@@ -7253,7 +7253,7 @@ export class BattleController {
     this.kissChimePlayed = false;
 
     this.surniActor.hidden = true;
-    this.raphaelActor.hidden = true;
+    this.bramaActor.hidden = true;
     this.guardLeftActor.hidden = true;
     this.guardRightActor.hidden = true;
     this.asepActor.hidden = true;
@@ -7581,8 +7581,8 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_idle',
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_idle',
       frame: Math.floor(this.elapsed * 6) % 8,
       frameWidth: 80,
       frameHeight: 64
@@ -7661,7 +7661,7 @@ export class BattleController {
       () => {
         this.reset();
         this.flags.endingDRoute = true;
-        this.flags.raphaelUnmasked = false;
+        this.flags.bramaUnmasked = false;
         this.duelMode = 'boss';
         this.setupActors(300, 515, SURNI_X, false);
         this.guestActors = this.buildWeddingGuests();
@@ -7676,7 +7676,7 @@ export class BattleController {
         this.vfx.actorOverrides = [
           ...this.guestActors,
           this.surniActor,
-          this.raphaelActor,
+          this.bramaActor,
           this.asepActor
         ];
         this.audio.stopAmbient();
@@ -7746,7 +7746,7 @@ export class BattleController {
       ...this.guestActors,
       ...this.qteGuardActors,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
 
@@ -7793,8 +7793,8 @@ export class BattleController {
           frameWidth: 64,
           frameHeight: 64
         };
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_idle',
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_idle',
       frame: Math.floor(this.qteAnimClock * 6) % 8,
       frameWidth: 80,
       frameHeight: 64
@@ -7935,8 +7935,8 @@ export class BattleController {
     const guard = this.qteGuardActors[this.qteIndex];
 
     this.animateGuests(true);
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_idle',
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_idle',
       frame: Math.floor(this.elapsed * 6) % 8,
       frameWidth: 80,
       frameHeight: 64
@@ -7994,7 +7994,7 @@ export class BattleController {
             this.vfx.actorOverrides = [
               ...this.guestActors,
               this.surniActor,
-              this.raphaelActor,
+              this.bramaActor,
               this.asepActor
             ];
             this.beginEndingDDuel();
@@ -8015,7 +8015,7 @@ export class BattleController {
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
     this.endingDShockFlashDone = false;
-    this.endingDRaphaelTurnAccentDone = false;
+    this.endingDBramaTurnAccentDone = false;
     this.vfx.criticalPulse = 0;
     this.vfx.speedlinesAlpha = 0;
     this.setHudVisible(false);
@@ -8026,20 +8026,20 @@ export class BattleController {
     this.asepActor.x = FINAL_ASEP_X;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_wedding_guard', frame: 0, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.pose = 'unmasked';
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.pose = 'unmasked';
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = SURNI_CLIMAX_X;
     this.surniActor.facing = 'left';
     this.surniActor.anim = { sheet: 'surni_wedding_idle', frame: 0, frameWidth: 64, frameHeight: 64 };
     this.vfx.props = [];
-    this.spawnProp('raphael_sword', FINAL_RAPHAEL_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
+    this.spawnProp('brama_sword', FINAL_BRAMA_KNEEL_X + 26, BALAIRUNG_FLOOR_Y, 0, 0, 0);
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
   }
@@ -8052,10 +8052,10 @@ export class BattleController {
     this.animateGuests(true);
 
     if (t < 1.2) {
-      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-      this.raphaelActor.facing = 'left';
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+      this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+      this.bramaActor.facing = 'left';
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
 
       this.asepActor.x = FINAL_ASEP_X;
       this.asepActor.facing = 'right';
@@ -8099,36 +8099,36 @@ export class BattleController {
         frameHeight: 64
       };
 
-      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X;
-      this.raphaelActor.darkAura = false;
+      this.bramaActor.x = FINAL_BRAMA_KNEEL_X;
+      this.bramaActor.darkAura = false;
       const turnStart = 2.28;
       const turnEnd = 2.70;
       if (t < turnStart) {
-        this.raphaelActor.facing = 'left';
-        this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+        this.bramaActor.facing = 'left';
+        this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
       } else if (t < turnEnd) {
         const turnP = (t - turnStart) / (turnEnd - turnStart);
-        this.raphaelActor.facing = turnP >= 0.5 ? 'right' : 'left';
-        this.raphaelActor.anim = {
-          sheet: 'raphael_wedding_kneel_turn',
+        this.bramaActor.facing = turnP >= 0.5 ? 'right' : 'left';
+        this.bramaActor.anim = {
+          sheet: 'brama_wedding_kneel_turn',
           frame: Math.min(3, Math.floor(turnP * 4)),
           frameWidth: 80,
           frameHeight: 64
         };
-        if (!this.endingDRaphaelTurnAccentDone) {
-          this.endingDRaphaelTurnAccentDone = true;
+        if (!this.endingDBramaTurnAccentDone) {
+          this.endingDBramaTurnAccentDone = true;
           this.camera.pulseZoom(1.03, 0.25);
           this.vfx.speedlinesAlpha = Math.max(this.vfx.speedlinesAlpha, 0.18);
-          this.spawnDust(this.raphaelActor.x, 224, this.raphaelActor.facing === 'right' ? 1 : -1, 6, '#d4c9b8');
+          this.spawnDust(this.bramaActor.x, 224, this.bramaActor.facing === 'right' ? 1 : -1, 6, '#d4c9b8');
         }
       } else {
-        this.raphaelActor.facing = 'right';
-        this.raphaelActor.anim = { sheet: 'raphael_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
+        this.bramaActor.facing = 'right';
+        this.bramaActor.anim = { sheet: 'brama_wedding_kneel_stagger', frame: 5, frameWidth: 80, frameHeight: 64 };
       }
     } else if (t < 3.8) {
       if (!this.endingDBetrayalWarningShown) {
         this.endingDBetrayalWarningShown = true;
-        this.vfx.props = this.vfx.props.filter((pr) => pr.kind !== 'raphael_sword');
+        this.vfx.props = this.vfx.props.filter((pr) => pr.kind !== 'brama_sword');
         this.audio.playSwordPickup();
         this.showEndingDSubtitleMode();
         this.setEndingASubtitle('Putri Surni', 'ASEP, MENGHINDAR!!');
@@ -8177,13 +8177,13 @@ export class BattleController {
         frameHeight: 64
       };
 
-      this.raphaelActor.facing = 'right';
-      this.raphaelActor.darkAura = false;
+      this.bramaActor.facing = 'right';
+      this.bramaActor.darkAura = false;
       const ambushP = Math.min(1, (t - 3.0) / 0.8);
       const lungeEase = this.easeOutCubic(Math.max(0, (t - 3.5) / 0.3));
-      this.raphaelActor.x = FINAL_RAPHAEL_KNEEL_X + (514 - FINAL_RAPHAEL_KNEEL_X) * lungeEase;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_ambush',
+      this.bramaActor.x = FINAL_BRAMA_KNEEL_X + (514 - FINAL_BRAMA_KNEEL_X) * lungeEase;
+      this.bramaActor.anim = {
+        sheet: 'brama_wedding_ambush',
         frame: Math.min(7, Math.floor(ambushP * 8)),
         frameWidth: 80,
         frameHeight: 64
@@ -8191,7 +8191,7 @@ export class BattleController {
     } else {
       if (!this.endingDBetrayalImpacted) {
         this.endingDBetrayalImpacted = true;
-        this.audio.playRaphaelCleave(true);
+        this.audio.playBramaCleave(true);
         this.audio.playBladeHit(true);
         this.vfx.impactFlashFrames = 2;
         this.vfx.impactFlashColor = '#ff2b40';
@@ -8220,11 +8220,11 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-      this.raphaelActor.x = 514;
-      this.raphaelActor.facing = 'right';
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_wedding_ambush',
+      this.bramaActor.x = 514;
+      this.bramaActor.facing = 'right';
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = {
+        sheet: 'brama_wedding_ambush',
         frame: 7,
         frameWidth: 80,
         frameHeight: 64
@@ -8276,10 +8276,10 @@ export class BattleController {
     this.asepActor.x = FINAL_ASEP_X + 20;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_wedding_death', frame: 7, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = FINAL_ASEP_X + 42;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = FINAL_ASEP_X + 42;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = FINAL_ASEP_X + 95;
     this.surniActor.facing = 'left';
     this.surniActor.anim = { sheet: 'surni_wedding_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
@@ -8300,17 +8300,17 @@ export class BattleController {
     this.asepActor.x = FINAL_ASEP_X + 20;
     this.asepActor.facing = 'right';
     this.asepActor.anim = { sheet: 'asep_wedding_death', frame: 7, frameWidth: 64, frameHeight: 64 };
-    this.raphaelActor.x = FINAL_ASEP_X + 42;
-    this.raphaelActor.facing = 'left';
-    this.raphaelActor.darkAura = false;
-    this.raphaelActor.anim = { sheet: 'raphael_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
+    this.bramaActor.x = FINAL_ASEP_X + 42;
+    this.bramaActor.facing = 'left';
+    this.bramaActor.darkAura = false;
+    this.bramaActor.anim = { sheet: 'brama_wedding_stomp', frame: 0, frameWidth: 80, frameHeight: 64 };
     this.surniActor.x = FINAL_ASEP_X + 95;
     this.surniActor.facing = 'left';
     this.surniActor.anim = { sheet: 'surni_wedding_kneel_cry', frame: 6, frameWidth: 64, frameHeight: 64 };
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
     this.showActionCg('ending_d_surni_cry');
@@ -8339,8 +8339,8 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.anim = {
-      sheet: 'raphael_wedding_stomp',
+    this.bramaActor.anim = {
+      sheet: 'brama_wedding_stomp',
       frame: Math.floor(this.elapsed * 4.2) % 6,
       frameWidth: 80,
       frameHeight: 64
@@ -8373,8 +8373,8 @@ export class BattleController {
       this.setEndingASubtitle(null);
     } else if (this.endingDBlackoutSubStep === 2 && t >= 2.45) {
       this.endingDBlackoutSubStep = 3;
-      this.setEndingASubtitle('Panglima Raphael', 'Ha… hahaha… HAHAHAHA!');
-      this.audio.playTextBlip('raphael');
+      this.setEndingASubtitle('Panglima Brama', 'Ha… hahaha… HAHAHAHA!');
+      this.audio.playTextBlip('brama');
     } else if (this.endingDBlackoutSubStep === 3 && t >= 4.2) {
       this.endingDBlackoutSubStep = 4;
       this.setEndingASubtitle(null);
@@ -8425,10 +8425,10 @@ export class BattleController {
       frameWidth: 64,
       frameHeight: 64
     };
-    this.raphaelActor.anim = {
-      sheet: this.flags.raphaelUnmasked
-        ? 'raphael_wedding_unmasked_idle'
-        : 'raphael_wedding_idle',
+    this.bramaActor.anim = {
+      sheet: this.flags.bramaUnmasked
+        ? 'brama_wedding_unmasked_idle'
+        : 'brama_wedding_idle',
       frame: Math.floor(this.elapsed * 4.5) % 8,
       frameWidth: 80,
       frameHeight: 64
@@ -8505,20 +8505,20 @@ export class BattleController {
 
     if (this.endingDFailReason === 'duel' && this.endingDDuelCheckpoint) {
       this.asepActor.x = 380;
-      this.raphaelActor.x = 520;
-      this.raphaelActor.pose = 'unmasked';
+      this.bramaActor.x = 520;
+      this.bramaActor.pose = 'unmasked';
       this.neutralizeAnim();
       this.beginEndingDDuel();
       return;
     }
 
-    this.flags.raphaelUnmasked = false;
+    this.flags.bramaUnmasked = false;
     this.endingDDuelCheckpoint = false;
     this.setupActors(300, 515, SURNI_X, false);
     this.vfx.actorOverrides = [
       ...this.guestActors,
       this.surniActor,
-      this.raphaelActor,
+      this.bramaActor,
       this.asepActor
     ];
     this.camera.snap(455, 860);
@@ -8569,7 +8569,7 @@ export class BattleController {
     this.endingDBlackoutSpriteFaded = false;
     this.endingDBetrayalImpacted = false;
     this.endingDBetrayalWarningShown = false;
-    this.endingDRaphaelTurnAccentDone = false;
+    this.endingDBramaTurnAccentDone = false;
     this.endingDFailDustDone = false;
     this.endingDFailGolokDropped = false;
     this.endingDFailDialogueStarted = false;
@@ -8950,11 +8950,11 @@ export class BattleController {
       actor.yOffset = -stride * 1.0;
       actor.scaleX = 1;
       actor.scaleY = 1;
-    } else if (actor.visual === 'raphael') {
-      const phase2 = this.flags.raphaelUnmasked;
+    } else if (actor.visual === 'brama') {
+      const phase2 = this.flags.bramaUnmasked;
       actor.pose = phase2 ? 'unmasked' : 'idle';
       actor.anim = {
-        sheet: phase2 ? 'raphael_p2_walk' : 'raphael_p1_walk',
+        sheet: phase2 ? 'brama_p2_walk' : 'brama_p1_walk',
         frame: Math.floor(this.elapsed * (cadence * 0.85)) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -8986,11 +8986,11 @@ export class BattleController {
   }
 
   private applyDialogueAliveState(): void {
-    if (!this.asepActor || !this.raphaelActor || !this.surniActor) {
+    if (!this.asepActor || !this.bramaActor || !this.surniActor) {
       return;
     }
 
-    for (const actor of [this.asepActor, this.raphaelActor, this.surniActor]) {
+    for (const actor of [this.asepActor, this.bramaActor, this.surniActor]) {
       actor.yOffset = 0;
       actor.lean = 0;
       actor.scaleX = 1;
@@ -9037,9 +9037,9 @@ export class BattleController {
     };
 
     if (this.phase === 'unmask_dialogue') {
-      this.raphaelActor.darkAura = true;
-      this.raphaelActor.anim = {
-        sheet: 'raphael_p2_idle',
+      this.bramaActor.darkAura = true;
+      this.bramaActor.anim = {
+        sheet: 'brama_p2_idle',
         frame: Math.floor(this.elapsed * 8.2) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -9050,22 +9050,22 @@ export class BattleController {
       (this.phase === 'ending_a_balairung' && !this.endingAFromDefeat) ||
       this.phase === 'ending_c_expose_dialogue'
     ) {
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = { sheet: 'raphael_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = { sheet: 'brama_p2_down', frame: 4, frameWidth: 80, frameHeight: 64 };
     } else if (this.flags?.endingDRoute) {
-      this.raphaelActor.darkAura = false;
-      this.raphaelActor.anim = {
-        sheet: this.flags.raphaelUnmasked
-          ? 'raphael_wedding_unmasked_idle'
-          : 'raphael_wedding_idle',
+      this.bramaActor.darkAura = false;
+      this.bramaActor.anim = {
+        sheet: this.flags.bramaUnmasked
+          ? 'brama_wedding_unmasked_idle'
+          : 'brama_wedding_idle',
         frame: Math.floor(this.elapsed * 7.2) % 8,
         frameWidth: 80,
         frameHeight: 64
       };
     } else {
-      this.raphaelActor.darkAura = this.flags.raphaelUnmasked;
-      this.raphaelActor.anim = {
-        sheet: this.flags.raphaelUnmasked ? 'raphael_p2_idle' : 'raphael_p1_idle',
+      this.bramaActor.darkAura = this.flags.bramaUnmasked;
+      this.bramaActor.anim = {
+        sheet: this.flags.bramaUnmasked ? 'brama_p2_idle' : 'brama_p1_idle',
         frame: Math.floor(this.elapsed * 7.2) % 8,
         frameWidth: 80,
         frameHeight: 64
@@ -9114,7 +9114,7 @@ export class BattleController {
       this.phase === 'ending_b_collapse' ||
       this.phase === 'ending_b_kneel' ||
       this.phase === 'ending_b_surni_dialogue' ||
-      this.phase === 'ending_b_raphael_wake' ||
+      this.phase === 'ending_b_brama_wake' ||
       this.phase === 'ending_b_asep_counter' ||
       this.phase === 'ending_b_phase3_dialogue' ||
       this.phase === 'ending_b_finisher_prompt' ||

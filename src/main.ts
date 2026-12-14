@@ -91,7 +91,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           asepHpFill: getElement<HTMLElement>('duel-asep-hp'),
           resolveFill: getElement<HTMLElement>('duel-resolve-fill'),
           resolveLabel: getElement<HTMLElement>('duel-resolve-label'),
-          raphaelHpFill: getElement<HTMLElement>('duel-raphael-hp'),
+          bramaHpFill: getElement<HTMLElement>('duel-brama-hp'),
           enemyName: getElement<HTMLElement>('duel-enemy-name'),
           phaseMark: getElement<HTMLElement>('duel-phase-mark'),
           phaseLabel: getElement<HTMLElement>('duel-phase'),

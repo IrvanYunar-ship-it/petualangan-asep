@@ -99,7 +99,7 @@ def main() -> None:
     save_strip("asep_unarmed_idle", make_idle_cycle(a_unarmed, 4, 11))
     save_strip("asep_unarmed_pause", make_idle_cycle(a_unarmed, 6, 11))
     save_strip("asep_gaze_castle", make_idle_cycle(a_unarmed, 4, 11))
-    save_strip("raphael_surni_hug", make_idle_cycle(r_surni_hug, 12, 22))
+    save_strip("brama_surni_hug", make_idle_cycle(r_surni_hug, 12, 22))
     save_strip("asep_surni_reunion", make_idle_cycle(a_surni_reunion, 10, 20))
     save_strip("surni_kneel_cry", make_idle_cycle(s_kneel_cry, 8, 13))
 
@@ -121,8 +121,8 @@ def main() -> None:
     save_strip("asep_p3_death", make_collapse_cycle(a_idle, a_death, 8, 14))
     save_strip("asep_down", make_collapse_cycle(a_idle, a_death, 5, 14))
 
-    # 5. Raphael HD Attacks -> core boss sheets
-    raph_hd = slice_strip(os.path.join(BATTLE_DIR, "raphael_hd_attacks.png"), 96, 64)
+    # 5. Brama HD Attacks -> core boss sheets
+    raph_hd = slice_strip(os.path.join(BATTLE_DIR, "brama_hd_attacks.png"), 96, 64)
     r_p1_idle = fit_pose_to_frame(raph_hd[0], 80, 64, target_h=55, max_w=64)
     r_p1_wind = fit_pose_to_frame(raph_hd[1], 80, 64, target_h=56, max_w=72)
     r_p1_cleave = fit_pose_to_frame(raph_hd[2], 80, 64, target_h=56, max_w=76)
@@ -130,14 +130,14 @@ def main() -> None:
     r_p2_slam = fit_pose_to_frame(raph_hd[4], 80, 64, target_h=56, max_w=76)
     r_p2_down = fit_pose_to_frame(raph_hd[5], 80, 64, target_h=44, max_w=70)
 
-    save_strip("raphael_p1_idle", make_idle_cycle(r_p1_idle, 8, 15))
-    save_strip("raphael_p1_cleave", make_slash_cycle(r_p1_wind, r_p1_cleave, 8, shadow_rx=16))
-    save_strip("raphael_p2_lunge", make_slash_cycle(r_p1_wind, r_p2_lunge, 8, shadow_rx=16))
-    save_strip("raphael_p2_slam", make_slash_cycle(r_p1_wind, r_p2_slam, 10, shadow_rx=16))
-    save_strip("raphael_p2_down", make_idle_cycle(r_p2_down, 5, 16))
-    save_strip("raphael_p3_death", make_collapse_cycle(r_p2_down, r_death, 6, 18))
+    save_strip("brama_p1_idle", make_idle_cycle(r_p1_idle, 8, 15))
+    save_strip("brama_p1_cleave", make_slash_cycle(r_p1_wind, r_p1_cleave, 8, shadow_rx=16))
+    save_strip("brama_p2_lunge", make_slash_cycle(r_p1_wind, r_p2_lunge, 8, shadow_rx=16))
+    save_strip("brama_p2_slam", make_slash_cycle(r_p1_wind, r_p2_slam, 10, shadow_rx=16))
+    save_strip("brama_p2_down", make_idle_cycle(r_p2_down, 5, 16))
+    save_strip("brama_p3_death", make_collapse_cycle(r_p2_down, r_death, 6, 18))
 
-    # 6. Battle Extra (Asep dash/riposte/hurt + Raphael frenzy/stagger/combo1)
+    # 6. Battle Extra (Asep dash/riposte/hurt + Brama frenzy/stagger/combo1)
     extra_clean = remove_solid_bg(
         Image.open(os.path.join(ARTIFACT_DIR, "raw_battle_extra_v3_1796934680405.jpg")),
         tolerance=9,
@@ -160,17 +160,17 @@ def main() -> None:
     save_strip("asep_riposte", make_slash_cycle(a_parry, a_dash, 8, shadow_rx=13))
     save_strip("asep_hurt", make_tremble_cycle(a_hurt, 6, 12))
     save_strip("asep_special", make_slash_cycle(a_idle, a_atk3, 12, shadow_rx=14))
-    save_strip("raphael_p2_combo1", make_slash_cycle(r_stagger, r_frenzy, 8, shadow_rx=16))
-    save_strip("raphael_p3_frenzy", make_slash_cycle(r_p2_lunge, r_frenzy, 12, shadow_rx=17))
-    save_strip("raphael_p2_stagger", make_tremble_cycle(r_stagger, 6, 15))
-    save_strip("raphael_p3_leap", make_slash_cycle(r_stagger, r_p2_slam, 10, shadow_rx=16))
+    save_strip("brama_p2_combo1", make_slash_cycle(r_stagger, r_frenzy, 8, shadow_rx=16))
+    save_strip("brama_p3_frenzy", make_slash_cycle(r_p2_lunge, r_frenzy, 12, shadow_rx=17))
+    save_strip("brama_p2_stagger", make_tremble_cycle(r_stagger, 6, 15))
+    save_strip("brama_p3_leap", make_slash_cycle(r_stagger, r_p2_slam, 10, shadow_rx=16))
 
-    # 7. Unmasked Raphael Idle from ref_raphael_unmasked.png (left pose)
-    ref_raph_raw = Image.open(os.path.join("src", "assets", "sprites", "refs", "ref_raphael_unmasked.png"))
+    # 7. Unmasked Brama Idle from ref_brama_unmasked.png (left pose)
+    ref_raph_raw = Image.open(os.path.join("src", "assets", "sprites", "refs", "ref_brama_unmasked.png"))
     ref_raph_clean = remove_solid_bg(ref_raph_raw, tolerance=9)
     ref_raph_poses = extract_horizontal_poses(ref_raph_clean, min_gap=8, min_width=40, expected_count=2)
     r_p2_idle = fit_pose_to_frame(ref_raph_poses[0], 80, 64, target_h=54, max_w=72, flip_x=True)
-    save_strip("raphael_p2_idle", make_idle_cycle(r_p2_idle, 8, 16))
+    save_strip("brama_p2_idle", make_idle_cycle(r_p2_idle, 8, 16))
 
     print("Core sprite upgrade complete!")
 

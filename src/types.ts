@@ -7,7 +7,7 @@ export type TimeOfDay = 'sore' | 'senja' | 'malam' | 'klimaks' | 'fajar';
 export type CharacterVisualId =
   | 'asep'
   | 'surni'
-  | 'raphael'
+  | 'brama'
   | 'warga'
   | 'penjaga'
   | 'pelayan'
@@ -55,7 +55,7 @@ export type AmbientTrack =
   | 'koridor_istana'
   | 'bukit_lonceng';
 
-export type VoicePitch = 'asep' | 'surni' | 'raphael' | 'npc' | 'narrator';
+export type VoicePitch = 'asep' | 'surni' | 'brama' | 'npc' | 'narrator';
 
 export type DialogueSpeakerSide = 'left' | 'right' | 'center';
 
@@ -68,10 +68,10 @@ export type PortraitId =
   | 'surni_sedih'
   | 'surni_cemas'
   | 'surni_menangis'
-  | 'raphael_helm'
-  | 'raphael_angkuh'
-  | 'raphael_marah'
-  | 'raphael_kalap'
+  | 'brama_helm'
+  | 'brama_angkuh'
+  | 'brama_marah'
+  | 'brama_kalap'
   | 'npc_warga'
   | 'npc_penjaga'
   | 'npc_pelayan';
@@ -83,10 +83,10 @@ export type CgId =
   | 'cutin_helm_pecah'
   | 'cutin_mahkota_pecah'
   | 'surni_terluka'
-  | 'raphael_berserk'
+  | 'brama_berserk'
   | 'clash_split'
   | 'asep_lunge'
-  | 'raphael_lunge'
+  | 'brama_lunge'
   | 'mutual_impale'
   | 'ending_a'
   | 'ending_a_hug'
@@ -147,45 +147,45 @@ export type BattleSheetId =
   | 'asep_skill_kilat'
   | 'asep_skill_wave'
   | 'asep_ult_surya'
-  | 'raphael_p1_idle'
-  | 'raphael_p1_walk'
-  | 'raphael_p1_cleave'
-  | 'raphael_p1_stagger'
-  | 'raphael_p2_idle'
-  | 'raphael_p2_walk'
-  | 'raphael_p2_combo1'
-  | 'raphael_p2_combo2'
-  | 'raphael_p2_slam'
-  | 'raphael_p2_lunge'
-  | 'raphael_p2_stagger'
-  | 'raphael_p2_enrage'
-  | 'raphael_p2_down'
-  | 'raphael_p3_pickup'
-  | 'raphael_p3_leap'
-  | 'raphael_p3_frenzy'
-  | 'raphael_p3_death'
-  | 'raphael_p3_idle'
-  | 'raphael_p3_drag'
-  | 'raphael_p3_slam_chain'
-  | 'raphael_p3_desperation'
-  | 'raphael_skill_crescent'
-  | 'raphael_skill_eruption'
-  | 'raphael_ult_eclipse'
-  | 'raphael_unarmed_rise'
-  | 'raphael_injured_walk'
-  | 'raphael_surni_hug'
-  | 'raphael_wedding_idle'
-  | 'raphael_wedding_cleave'
-  | 'raphael_wedding_clash'
-  | 'raphael_wedding_arrogant'
-  | 'raphael_wedding_crown_clash'
-  | 'raphael_wedding_unmasked_idle'
-  | 'raphael_wedding_frenzy'
-  | 'raphael_wedding_rabid'
-  | 'raphael_wedding_kneel_stagger'
-  | 'raphael_wedding_kneel_turn'
-  | 'raphael_wedding_ambush'
-  | 'raphael_wedding_stomp'
+  | 'brama_p1_idle'
+  | 'brama_p1_walk'
+  | 'brama_p1_cleave'
+  | 'brama_p1_stagger'
+  | 'brama_p2_idle'
+  | 'brama_p2_walk'
+  | 'brama_p2_combo1'
+  | 'brama_p2_combo2'
+  | 'brama_p2_slam'
+  | 'brama_p2_lunge'
+  | 'brama_p2_stagger'
+  | 'brama_p2_enrage'
+  | 'brama_p2_down'
+  | 'brama_p3_pickup'
+  | 'brama_p3_leap'
+  | 'brama_p3_frenzy'
+  | 'brama_p3_death'
+  | 'brama_p3_idle'
+  | 'brama_p3_drag'
+  | 'brama_p3_slam_chain'
+  | 'brama_p3_desperation'
+  | 'brama_skill_crescent'
+  | 'brama_skill_eruption'
+  | 'brama_ult_eclipse'
+  | 'brama_unarmed_rise'
+  | 'brama_injured_walk'
+  | 'brama_surni_hug'
+  | 'brama_wedding_idle'
+  | 'brama_wedding_cleave'
+  | 'brama_wedding_clash'
+  | 'brama_wedding_arrogant'
+  | 'brama_wedding_crown_clash'
+  | 'brama_wedding_unmasked_idle'
+  | 'brama_wedding_frenzy'
+  | 'brama_wedding_rabid'
+  | 'brama_wedding_kneel_stagger'
+  | 'brama_wedding_kneel_turn'
+  | 'brama_wedding_ambush'
+  | 'brama_wedding_stomp'
   | 'surni_idle_battle'
   | 'surni_run'
   | 'surni_down'
@@ -212,8 +212,8 @@ export type BattleSheetId =
   | 'pengawal_elit_walk'
   | 'penjaga_walk'
   | 'asep_surni_reunion'
-  | 'raphael_arrest_struggle'
-  | 'raphael_arrest_escort'
+  | 'brama_arrest_struggle'
+  | 'brama_arrest_escort'
   | 'asep_surni_dawn_romance'
   | 'asep_surni_kiss'
   | 'asep_scuba_dance'
@@ -325,7 +325,7 @@ export interface StoryFlags {
   confessedInGarden: boolean;
   spokeToPelayan: boolean;
   passedKoridorGuard: boolean;
-  raphaelUnmasked: boolean;
+  bramaUnmasked: boolean;
   qteSuccessCount: number;
   inspectedPoster?: boolean;
   inspectedPond?: boolean;
@@ -377,7 +377,7 @@ export interface CutsceneActor {
   flashColor?: string;
   /** Draws a weapon glint telegraph instead of a static exclamation mark. */
   glint?: TelegraphGlint;
-  /** Enables passive Dark Knight crimson-black smoke aura (Raphael Phase 2). */
+  /** Enables passive Dark Knight crimson-black smoke aura (Brama Phase 2). */
   darkAura?: boolean;
   /** Enables Tekad Membara azure-gold aura (Asep 6s buff after Amarah Pengawal). */
   tekadAura?: boolean;
@@ -464,7 +464,7 @@ export interface AfterimageGhost {
   maxLife: number;
 }
 
-export type DroppedPropKind = 'helmet_shard' | 'raphael_sword' | 'asep_golok';
+export type DroppedPropKind = 'helmet_shard' | 'brama_sword' | 'asep_golok';
 
 export interface DroppedProp {
   kind: DroppedPropKind;
@@ -517,7 +517,7 @@ export interface BattleVfxState {
   endingCPanProgress?: number;
   endingBAsepX?: number;
   endingBSurniX?: number;
-  endingBRaphaelX?: number;
+  endingBBramaX?: number;
   /** Ending A misty-hill choreography: 'walk' loops up the path, 'gaze' stops to look at the
    * distant palace while the wedding bell rings; 'accept'/'descend' are the two choice responses. */
   endingAHillMode?: 'walk' | 'gaze' | 'accept' | 'descend';

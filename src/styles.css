@@ -991,7 +991,7 @@ img {
   gap: 4px;
 }
 
-.duel-side-raphael {
+.duel-side-brama {
   align-items: flex-end;
 }
 
@@ -1003,7 +1003,7 @@ img {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
-.duel-side-raphael .duel-name {
+.duel-side-brama .duel-name {
   color: #ffb4a8;
 }
 
@@ -1036,7 +1036,7 @@ img {
   animation: hud-pulse 0.55s ease-in-out infinite alternate;
 }
 
-#duel-raphael-hp {
+#duel-brama-hp {
   margin-left: auto;
   background: linear-gradient(270deg, #8e1e30 0%, #e84b5c 100%);
 }
@@ -2458,7 +2458,7 @@ img {
 
 #cg-overlay[data-cg='b'] .cg-bg,
 #cg-overlay[data-cg='surni_terluka'] .cg-bg,
-#cg-overlay[data-cg='raphael_berserk'] .cg-bg,
+#cg-overlay[data-cg='brama_berserk'] .cg-bg,
 #cg-overlay[data-cg='clash_split'] .cg-bg,
 #cg-overlay[data-cg='mutual_impale'] .cg-bg,
 #cg-overlay[data-cg='ending_d_standoff'] .cg-bg,
@@ -2570,14 +2570,14 @@ img {
 
 #cg-overlay.is-active[data-cg='b'] .cg-impact,
 #cg-overlay.is-active[data-cg='surni_terluka'] .cg-impact,
-#cg-overlay.is-active[data-cg='raphael_berserk'] .cg-impact,
+#cg-overlay.is-active[data-cg='brama_berserk'] .cg-impact,
 #cg-overlay.is-active[data-cg='clash_split'] .cg-impact,
 #cg-overlay.is-active[data-cg='mutual_impale'] .cg-impact,
 #cg-overlay.is-active[data-cg='ending_d_stomp'] .cg-impact {
   animation: cg-tragedy-flash 0.65s ease-out forwards;
 }
 
-#cg-overlay[data-cg='raphael_berserk'] .cg-petals,
+#cg-overlay[data-cg='brama_berserk'] .cg-petals,
 #cg-overlay[data-cg='clash_split'] .cg-petals,
 #cg-overlay[data-cg='mutual_impale'] .cg-petals,
 #cg-overlay[data-cg='ending_d_stomp'] .cg-petals {
@@ -2591,7 +2591,7 @@ img {
   animation: cg-ken-burns 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-#cg-overlay.is-active[data-cg='raphael_berserk'] .cg-img,
+#cg-overlay.is-active[data-cg='brama_berserk'] .cg-img,
 #cg-overlay.is-active[data-cg='mutual_impale'] .cg-img,
 #cg-overlay.is-active[data-cg='ending_d_stomp'] .cg-img {
   animation: cg-anime-punch 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;

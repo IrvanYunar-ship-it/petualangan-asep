@@ -171,13 +171,13 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
       {
         id: 'pengawal_malam',
         name: 'Pengawal Elit',
-        roleTitle: 'Pengawal Elit Raphael',
+        roleTitle: 'Pengawal Elit Brama',
         visual: 'pengawal_elit',
         defaultPortrait: 'npc_penjaga',
         x: 740,
         facing: 'left',
         previewNote:
-          'Pengawal Elit kepercayaan Panglima Raphael berjaga ketat di depan pintu Balairung.'
+          'Pengawal Elit kepercayaan Panglima Brama berjaga ketat di depan pintu Balairung.'
       }
     ],
     props: [
@@ -212,15 +212,15 @@ export const LOCATIONS: Record<LocationId, LocationDef> = {
     ],
     npcs: [
       {
-        id: 'panglima_raphael',
-        name: 'Panglima Raphael',
+        id: 'panglima_brama',
+        name: 'Panglima Brama',
         roleTitle: 'Panglima Istana',
-        visual: 'raphael',
-        defaultPortrait: 'raphael_helm',
+        visual: 'brama',
+        defaultPortrait: 'brama_helm',
         x: 520,
         facing: 'left',
         previewNote:
-          'Panglima Raphael berdiri menghadang di aula tahta. Duel sinematik + QTE akan aktif di Tahap 4.'
+          'Panglima Brama berdiri menghadang di aula tahta. Duel sinematik + QTE akan aktif di Tahap 4.'
       },
       {
         id: 'putri_surni_balairung',

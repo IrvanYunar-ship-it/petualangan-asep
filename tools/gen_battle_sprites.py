@@ -2,7 +2,7 @@
 Deterministic pixel-art battle sprite sheet generator for Kisah Asep.
 Generates crisp 1-pixel outlined, palette-matched horizontal sprite sheets in
 src/assets/sprites/battle/ for Asep (64x64, Katana ZERO agile style) and
-Raphael Phase 1 & Phase 2 (80x64, Blasphemous heavy/intimidating style).
+Brama Phase 1 & Phase 2 (80x64, Blasphemous heavy/intimidating style).
 """
 
 import math
@@ -14,7 +14,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 # ------------------------------------------------------------------ Palettes
 # Sampled & 4-tone expanded from Master Pixel References (Katana ZERO + Sea of Stars style):
-# src/assets/sprites/refs/ref_asep.png, ref_surni.png, ref_raphael_helm.png, ref_raphael_unmasked.png
+# src/assets/sprites/refs/ref_asep.png, ref_surni.png, ref_brama_helm.png, ref_brama_unmasked.png
 
 ASEP_PAL = {
     "outline": (22, 19, 32, 255),
@@ -52,7 +52,7 @@ ASEP_PAL = {
     "scab_hi": (84, 62, 68, 255),
 }
 
-RAPH_PAL = {
+BRAMA_PAL = {
     "outline": (20, 13, 24, 255),
     "armor_red": (118, 26, 46, 255),
     "armor_red_hi": (166, 38, 62, 255),
@@ -668,18 +668,18 @@ def render_asep_frame(pose: dict) -> Image.Image:
     return outlined
 
 
-# ------------------------------------------------------------------ Raphael Rig (80x64)
+# ------------------------------------------------------------------ Brama Rig (80x64)
 
-def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
+def render_brama_frame(pose: dict, phase2: bool = False) -> Image.Image:
     """
-    Renders a single 80x64 pixel-art frame of Raphael facing RIGHT.
+    Renders a single 80x64 pixel-art frame of Brama facing RIGHT.
     Broad-shouldered, heavy Blasphemous-style silhouette with billowing cape and long royal sword.
     Feet anchor around y = 62, center x = 38.
     """
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
 
     cx = 36 + pose.get("ox", 0)
     cy = 62 + pose.get("oy", 0)
@@ -692,7 +692,7 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
     head_x = sh_x + pose.get("head_ox", lean * 0.25)
     head_y = sh_y - 8 + pose.get("head_oy", 0)
 
-    # Heavy billowing cape (multi-node wave physics + tattered P2 hem from ref_raphael_helm/unmasked)
+    # Heavy billowing cape (multi-node wave physics + tattered P2 hem from ref_brama_helm/unmasked)
     cape_billow = pose.get("cape_billow", -10)
     cape_lift = pose.get("cape_lift", 0)
     cape_wave = pose.get("cape_wave", 0)
@@ -744,7 +744,7 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
     d.rectangle([round(fl_x - 3), round(fl_y - 4), round(fl_x + 4), round(fl_y)], fill=P["armor_dark_hi"])
     d.point((round(fl_x + 1), round(fl_y - 4)), fill=P["gold"])
 
-    # Broad Armored Torso (Maroon + Black + Gold Filigree from ref_raphael_helm/unmasked)
+    # Broad Armored Torso (Maroon + Black + Gold Filigree from ref_brama_helm/unmasked)
     torso_pts = [
         (round(sh_x - 7), round(sh_y)),
         (round(sh_x + 7), round(sh_y)),
@@ -782,7 +782,7 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
     # Head: Phase 1 Crowned Full-Head Gold-Filigree Helm vs Phase 2 Unmasked w/ Crimson Eye Trail
     hx, hy = round(head_x), round(head_y)
     if pose.get("wedding", False):
-        # Ending D bridal-armor Raphael: OPEN face (no closed helm). Babak 1-3 wears the
+        # Ending D bridal-armor Brama: OPEN face (no closed helm). Babak 1-3 wears the
         # gold keraton Jamang bridal crown; after the crown is cleaved he is bare-headed.
         d.rectangle([hx - 4, hy - 5, hx + 5, hy + 4], fill=P["skin"])
         d.rectangle([hx - 4, hy - 2, hx - 1, hy + 4], fill=P["skin_sh"])
@@ -817,7 +817,7 @@ def render_raphael_frame(pose: dict, phase2: bool = False) -> Image.Image:
             # Dangling gold bead ornament on the temple
             d.point((hx - 6, hy - 2), fill=P["gold_hi"])
     elif not phase2:
-        # Full dark-steel helmet with ornate gold crown & visor trim (ref_raphael_helm.png)
+        # Full dark-steel helmet with ornate gold crown & visor trim (ref_brama_helm.png)
         d.rectangle([hx - 5, hy - 6, hx + 5, hy + 4], fill=P["armor_dark_hi"])
         d.rectangle([hx - 5, hy - 6, hx - 2, hy + 4], fill=P["armor_dark"])
         d.line([(hx + 4, hy - 5), (hx + 4, hy + 3)], fill=P["armor_dark_rim"], width=1)
@@ -2852,16 +2852,16 @@ def render_asep_down_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 8, 55, 61)
 
 
-# ------------------------------------------------------------------ Build Raphael Sheets
+# ------------------------------------------------------------------ Build Brama Sheets
 
-def build_raphael_sheets():
-    # 11. raphael_p1_idle (8 frames): Heavy noble armored stance w/ billowing cape wave
+def build_brama_sheets():
+    # 11. brama_p1_idle (8 frames): Heavy noble armored stance w/ billowing cape wave
     p1_idle = []
     for i in range(8):
         phase = (i / 8.0) * math.pi * 2
         b = 1 if math.sin(phase) > 0.25 else 0
         wave = round(math.sin(phase) * 2.0)
-        frame = render_raphael_frame({
+        frame = render_brama_frame({
             "crouch": 1 + b, "lean": 1,
             "fl_x": 7, "bl_x": -7,
             "fa_ang": 35 + math.sin(phase) * 2.5, "fa_len": 11,
@@ -2871,15 +2871,15 @@ def build_raphael_sheets():
             "cape_wave": wave,
         }, phase2=False)
         p1_idle.append(add_ground_shadow(frame, 22, 48, 61))
-    save_sheet("raphael_p1_idle", p1_idle)
+    save_sheet("brama_p1_idle", p1_idle)
 
-    # 12. raphael_p1_walk (8 frames): Heavy deliberate armored march w/ trailing cape
+    # 12. brama_p1_walk (8 frames): Heavy deliberate armored march w/ trailing cape
     p1_walk = []
     strides = [(-7, 7), (-5, 5), (-1, 1), (4, -4), (7, -7), (5, -5), (1, -1), (-4, 4)]
     for i, (fl, bl) in enumerate(strides):
         phase = (i / 8.0) * math.pi * 2
         bob = 1 if i in (1, 5) else 0
-        frame = render_raphael_frame({
+        frame = render_brama_frame({
             "crouch": 1 + bob, "lean": 2,
             "fl_x": fl, "bl_x": bl,
             "fa_ang": 38 + math.sin(phase) * 4, "fa_len": 11,
@@ -2889,9 +2889,9 @@ def build_raphael_sheets():
             "cape_wave": round(math.sin(phase) * 2),
         }, phase2=False)
         p1_walk.append(add_ground_shadow(frame, 22, 48, 61))
-    save_sheet("raphael_p1_walk", p1_walk)
+    save_sheet("brama_p1_walk", p1_walk)
 
-    # 13. raphael_p1_cleave (8 frames): Heavy overhead cleave w/ crimson wide arc smear (ref_raphael_helm.png)
+    # 13. brama_p1_cleave (8 frames): Heavy overhead cleave w/ crimson wide arc smear (ref_brama_helm.png)
     p1_cleave = [
         {"ox": -3, "crouch": 2, "lean": -2, "fl_x": 6, "bl_x": -8, "fa_ang": -25, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": -70, "cape_billow": -8, "cape_lift": 3},
         {"ox": -5, "crouch": 3, "lean": -6, "fl_x": 6, "bl_x": -9, "fa_ang": -128, "fa_len": 12, "ba_ang": 62, "ba_len": 11, "sword_ang": -148, "cape_billow": -5, "cape_lift": 4},
@@ -2908,9 +2908,9 @@ def build_raphael_sheets():
         {"ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
         {"ox": 0, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": 35, "fa_len": 11, "ba_ang": 125, "ba_len": 12, "sword_ang": -35, "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_p1_cleave", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_cleave])
+    save_sheet("brama_p1_cleave", [add_ground_shadow(render_brama_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_cleave])
 
-    # 14. raphael_p1_stagger (6 frames): Knocked wide open after parry
+    # 14. brama_p1_stagger (6 frames): Knocked wide open after parry
     p1_stag = [
         {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 5, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "ba_ang": 162, "ba_len": 12, "sword_ang": -108, "cape_billow": 4, "cape_lift": 8},
         {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 4, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "ba_ang": 170, "ba_len": 12, "sword_ang": -98, "cape_billow": 7, "cape_lift": 7},
@@ -2919,15 +2919,15 @@ def build_raphael_sheets():
         {"ox": -3, "crouch": 2, "lean": -3, "fl_x": 6, "bl_x": -7, "fa_ang": 0, "fa_len": 11, "ba_ang": 135, "ba_len": 12, "sword_ang": -52, "cape_billow": -4, "cape_lift": 2},
         {"ox": 0, "crouch": 1, "lean": 1, "fl_x": 7, "bl_x": -7, "fa_ang": 35, "fa_len": 11, "ba_ang": 125, "ba_len": 12, "sword_ang": -35, "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_p1_stagger", [add_ground_shadow(render_raphael_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_stag])
+    save_sheet("brama_p1_stagger", [add_ground_shadow(render_brama_frame(p, False), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in p1_stag])
 
-    # 15. raphael_p2_idle (8 frames): Unmasked furious Dark Knight stance w/ billowing tattered cape
+    # 15. brama_p2_idle (8 frames): Unmasked furious Dark Knight stance w/ billowing tattered cape
     p2_idle = []
     for i in range(8):
         phase = (i / 8.0) * math.pi * 2
         b = round(math.sin(phase) * 0.9 + 0.9)
         wave = round(math.sin(phase) * 2.2)
-        frame = render_raphael_frame({
+        frame = render_brama_frame({
             "crouch": 3 + b, "lean": 4,
             "fl_x": 8, "bl_x": -8,
             "fa_ang": 48 + math.sin(phase) * 3, "fa_len": 12,
@@ -2938,14 +2938,14 @@ def build_raphael_sheets():
             "crimson_blade": True,
         }, phase2=True)
         p2_idle.append(add_ground_shadow(frame, 22, 49, 61))
-    save_sheet("raphael_p2_idle", p2_idle)
+    save_sheet("brama_p2_idle", p2_idle)
 
-    # 16. raphael_p2_walk (8 frames): Aggressive forward stalk
+    # 16. brama_p2_walk (8 frames): Aggressive forward stalk
     p2_walk = []
     for i, (fl, bl) in enumerate(strides):
         phase = (i / 8.0) * math.pi * 2
         bob = 1 if i in (1, 5) else 0
-        frame = render_raphael_frame({
+        frame = render_brama_frame({
             "crouch": 3 + bob, "lean": 5,
             "fl_x": fl + 1, "bl_x": bl - 1,
             "fa_ang": 55 + math.sin(phase) * 3, "fa_len": 12,
@@ -2956,9 +2956,9 @@ def build_raphael_sheets():
             "crimson_blade": True,
         }, phase2=True)
         p2_walk.append(add_ground_shadow(frame, 22, 49, 61))
-    save_sheet("raphael_p2_walk", p2_walk)
+    save_sheet("brama_p2_walk", p2_walk)
 
-    # 17. raphael_p2_combo1 (8 frames): Brutal crimson horizontal cleave (ref_raphael_unmasked.png)
+    # 17. brama_p2_combo1 (8 frames): Brutal crimson horizontal cleave (ref_brama_unmasked.png)
     p2_c1 = [
         {"ox": -2, "crouch": 4, "lean": 0, "fl_x": 7, "bl_x": -9, "fa_ang": 100, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 112, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -10, "fa_ang": 152, "fa_len": 12, "ba_ang": 56, "ba_len": 11, "sword_ang": 170, "cape_billow": -6, "cape_lift": 5, "crimson_blade": True},
@@ -2971,9 +2971,9 @@ def build_raphael_sheets():
         {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 10, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_combo1", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c1])
+    save_sheet("brama_p2_combo1", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c1])
 
-    # 18. raphael_p2_combo2 (8 frames): Savage upward crimson backhand
+    # 18. brama_p2_combo2 (8 frames): Savage upward crimson backhand
     p2_c2 = [
         {"ox": -2, "crouch": 5, "lean": 2, "fl_x": 7, "bl_x": -9, "fa_ang": 64, "fa_len": 12, "ba_ang": 100, "ba_len": 11, "sword_ang": 78, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
         {"ox": -3, "crouch": 7, "lean": 1, "fl_x": 8, "bl_x": -10, "fa_ang": 92, "fa_len": 12, "ba_ang": 90, "ba_len": 11, "sword_ang": 132, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
@@ -2986,9 +2986,9 @@ def build_raphael_sheets():
         {"ox": 4, "crouch": 3, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": -12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": -25, "cape_billow": -13, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_combo2", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c2])
+    save_sheet("brama_p2_combo2", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_c2])
 
-    # 19. raphael_p2_slam (10 frames): Crushing overhead ground-slam (f3-f4 preserved as slam peak for cutscenes!)
+    # 19. brama_p2_slam (10 frames): Crushing overhead ground-slam (f3-f4 preserved as slam peak for cutscenes!)
     p2_slam = [
         {"ox": -3, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": -45, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": -80, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": -5, "oy": -2, "crouch": 1, "lean": -6, "fl_x": 6, "bl_x": -10, "fa_ang": -110, "fa_len": 13, "ba_ang": 62, "ba_len": 11, "sword_ang": -130, "cape_billow": -4, "cape_lift": 7, "crimson_blade": True},
@@ -3005,9 +3005,9 @@ def build_raphael_sheets():
         {"ox": 4, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 47, "fa_len": 12, "ba_ang": 130, "ba_len": 12, "sword_ang": 30, "cape_billow": -13, "cape_lift": 3, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_slam", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_slam])
+    save_sheet("brama_p2_slam", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_slam])
 
-    # 20. raphael_p2_lunge (8 frames): Crimson piercing thrust!
+    # 20. brama_p2_lunge (8 frames): Crimson piercing thrust!
     p2_lunge = [
         {"ox": -3, "crouch": 5, "lean": 1, "fl_x": 8, "bl_x": -9, "fa_ang": 108, "fa_len": 11, "ba_ang": 80, "ba_len": 11, "sword_ang": 8, "cape_billow": -11, "cape_lift": 3, "crimson_blade": True},
         {"ox": -5, "crouch": 7, "lean": 4, "fl_x": 9, "bl_x": -11, "fa_ang": 166, "fa_len": 10, "ba_ang": 58, "ba_len": 11, "sword_ang": 2, "cape_billow": -13, "cape_lift": 5, "crimson_blade": True},
@@ -3020,12 +3020,12 @@ def build_raphael_sheets():
         {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": 30, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_lunge", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 50 + p.get("ox", 0), 61) for p in p2_lunge])
+    save_sheet("brama_p2_lunge", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 50 + p.get("ox", 0), 61) for p in p2_lunge])
 
-    # 21. raphael_p2_down (5 frames): Unmasked Raphael thrown back & lying flat supine on marble (no sword)
-    save_sheet("raphael_p2_down", [render_raphael_down_frame(i) for i in range(5)])
+    # 21. brama_p2_down (5 frames): Unmasked Brama thrown back & lying flat supine on marble (no sword)
+    save_sheet("brama_p2_down", [render_brama_down_frame(i) for i in range(5)])
 
-    # 21b. raphael_p2_stagger (6 frames): Unmasked Phase 2 parry/hurt stagger
+    # 21b. brama_p2_stagger (6 frames): Unmasked Phase 2 parry/hurt stagger
     p2_stag = [
         {"ox": -6, "crouch": 3, "lean": -7, "fl_x": 6, "bl_x": -9, "fa_ang": -58, "fa_len": 12, "ba_ang": 162, "ba_len": 12, "sword_ang": -112, "cape_billow": 5, "cape_lift": 9, "crimson_blade": True},
         {"ox": -8, "crouch": 4, "lean": -9, "fl_x": 5, "bl_x": -10, "fa_ang": -48, "fa_len": 12, "ba_ang": 170, "ba_len": 12, "sword_ang": -98, "cape_billow": 8, "cape_lift": 8, "crimson_blade": True},
@@ -3034,15 +3034,15 @@ def build_raphael_sheets():
         {"ox": -3, "crouch": 3, "lean": -1, "fl_x": 7, "bl_x": -8, "fa_ang": 10, "fa_len": 12, "ba_ang": 135, "ba_len": 12, "sword_ang": -28, "cape_billow": -6, "cape_lift": 3, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p2_stagger", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_stag])
+    save_sheet("brama_p2_stagger", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p2_stag])
 
-    # 21c. raphael_p2_enrage (6 frames): Helmet-shatter transformation -> furious roar -> crimson aura burst
-    save_sheet("raphael_p2_enrage", [render_raphael_enrage_frame(i) for i in range(6)])
+    # 21c. brama_p2_enrage (6 frames): Helmet-shatter transformation -> furious roar -> crimson aura burst
+    save_sheet("brama_p2_enrage", [render_brama_enrage_frame(i) for i in range(6)])
 
-    # 21d. raphael_p3_pickup (8 frames): Sneaky rise from flat supine -> crawl/reach -> snatch greatsword -> menacing crouch
-    save_sheet("raphael_p3_pickup", [render_raphael_p3_pickup_frame(i) for i in range(8)])
+    # 21d. brama_p3_pickup (8 frames): Sneaky rise from flat supine -> crawl/reach -> snatch greatsword -> menacing crouch
+    save_sheet("brama_p3_pickup", [render_brama_p3_pickup_frame(i) for i in range(8)])
 
-    # 21e. raphael_p3_leap (10 frames): Phase 3 airborne dark-crimson leap-slam
+    # 21e. brama_p3_leap (10 frames): Phase 3 airborne dark-crimson leap-slam
     p3_leap = [
         {"ox": -4, "crouch": 7, "lean": 4, "fl_x": 8, "bl_x": -10, "fa_ang": 148, "fa_len": 11, "ba_ang": 76, "ba_len": 11, "sword_ang": 168, "cape_billow": -12, "cape_lift": 4, "crimson_blade": True},
         {"ox": -3, "crouch": 9, "lean": 6, "fl_x": 10, "bl_x": -10, "fa_ang": 138, "fa_len": 11, "ba_ang": 68, "ba_len": 11, "sword_ang": 158, "cape_billow": -14, "cape_lift": 5, "crimson_blade": True},
@@ -3059,12 +3059,12 @@ def build_raphael_sheets():
         {"ox": 6, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -10, "fa_ang": 46, "fa_len": 12, "ba_ang": 146, "ba_len": 12, "sword_ang": 40, "cape_billow": -16, "cape_lift": 5, "crimson_blade": True},
         {"ox": 3, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 130, "ba_len": 12, "sword_ang": 28, "cape_billow": -14, "cape_lift": 3, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_leap", [
-        render_raphael_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
+    save_sheet("brama_p3_leap", [
+        render_brama_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
         for p in p3_leap
     ])
 
-    # 21f. raphael_p3_frenzy (12 frames): Phase 3 wild close-range multi-slash flurry
+    # 21f. brama_p3_frenzy (12 frames): Phase 3 wild close-range multi-slash flurry
     p3_frenzy = [
         {"ox": -3, "crouch": 5, "lean": 0, "fl_x": 8, "bl_x": -9, "fa_ang": 102, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 118, "cape_billow": -10, "cape_lift": 4, "crimson_blade": True},
         {"ox": 9, "crouch": 5, "lean": 10, "fl_x": 14, "bl_x": -10, "fa_ang": 6, "fa_len": 13, "ba_ang": 166, "ba_len": 12, "sword_ang": 4, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True,
@@ -3085,9 +3085,9 @@ def build_raphael_sheets():
         {"ox": 5, "crouch": 4, "lean": 5, "fl_x": 9, "bl_x": -8, "fa_ang": 46, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 32, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_frenzy", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_frenzy])
+    save_sheet("brama_p3_frenzy", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_frenzy])
 
-    # 21f-2. raphael_skill_crescent (8 frames): Skill 1 — Gelombang Sabit Merah (Marble-scooping crescent)
+    # 21f-2. brama_skill_crescent (8 frames): Skill 1 — Gelombang Sabit Merah (Marble-scooping crescent)
     r_crescent = [
         # f0-f2: Blade tip driven low, scooping under the marble floor with scraping sparks
         {"ox": -2, "crouch": 5, "lean": 0, "fl_x": 8, "bl_x": -10, "fa_ang": 96, "fa_len": 12, "ba_ang": 82, "ba_len": 11, "sword_ang": 90, "cape_billow": -11, "cape_lift": 4, "crimson_blade": True},
@@ -3112,9 +3112,9 @@ def build_raphael_sheets():
          "fa_ang": 12, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 0, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_skill_crescent", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_crescent])
+    save_sheet("brama_skill_crescent", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_crescent])
 
-    # 21f-3. raphael_skill_eruption (10 frames): Skill 2 — Ledakan Pilar Gelap (Two-handed greatsword driven down to shatter marble)
+    # 21f-3. brama_skill_eruption (10 frames): Skill 2 — Ledakan Pilar Gelap (Two-handed greatsword driven down to shatter marble)
     r_eruption = [
         # f0-f2: Raising the greatsword high, both gauntlets locking the grip
         {"ox": -2, "crouch": 4, "lean": -1, "fl_x": 8, "bl_x": -10, "fa_ang": -40, "fa_len": 12, "ba_ang": 88, "ba_len": 11, "sword_ang": -78, "cape_billow": -10, "cape_lift": 5, "crimson_blade": True, "two_hand": True},
@@ -3144,9 +3144,9 @@ def build_raphael_sheets():
          "fa_ang": 52, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 44, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_skill_eruption", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eruption])
+    save_sheet("brama_skill_eruption", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eruption])
 
-    # 21f-4. raphael_ult_eclipse (14 frames): Ultimate — Gerhana Darah (Sword-drag charge -> 2 heavy swings -> Earthshatter Slam)
+    # 21f-4. brama_ult_eclipse (14 frames): Ultimate — Gerhana Darah (Sword-drag charge -> 2 heavy swings -> Earthshatter Slam)
     r_eclipse = [
         # f0-f3: Loping charge, greatsword dragging the marble and throwing sparks
         {"ox": -1, "crouch": 5, "lean": 5, "fl_x": 10, "bl_x": -10, "fa_ang": 100, "fa_len": 12, "ba_ang": 118, "ba_len": 12, "sword_ang": 118, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True},
@@ -3199,18 +3199,18 @@ def build_raphael_sheets():
         # f13: Heavy exhale recovery
         {"ox": 0, "crouch": 4, "lean": 4, "fl_x": 8, "bl_x": -8, "fa_ang": 48, "fa_len": 12, "ba_ang": 125, "ba_len": 12, "sword_ang": 25, "cape_billow": -15, "cape_lift": 4, "crimson_blade": True},
     ]
-    save_sheet("raphael_ult_eclipse", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eclipse])
+    save_sheet("brama_ult_eclipse", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in r_eclipse])
 
-    # 21g. raphael_p3_death (6 frames): Impaled chest recoil -> sword slips -> collapse flat lifeless
-    save_sheet("raphael_p3_death", [render_raphael_p3_death_frame(i) for i in range(6)])
+    # 21g. brama_p3_death (6 frames): Impaled chest recoil -> sword slips -> collapse flat lifeless
+    save_sheet("brama_p3_death", [render_brama_p3_death_frame(i) for i in range(6)])
 
-    # 21g-1. raphael_p3_idle (8 frames): Berserk hunched stance, crimson eye, greatsword lowered
+    # 21g-1. brama_p3_idle (8 frames): Berserk hunched stance, crimson eye, greatsword lowered
     p3_idle = []
     for i in range(8):
         phase = (i / 8.0) * math.pi * 2
         b = round(math.sin(phase) * 1.2 + 1.2)
         wave = round(math.sin(phase) * 2.4)
-        frame = render_raphael_frame({
+        frame = render_brama_frame({
             "crouch": 6 + b, "lean": 7,
             "fl_x": 9, "bl_x": -9,
             "fa_ang": 122 + math.sin(phase) * 3, "fa_len": 12,
@@ -3221,9 +3221,9 @@ def build_raphael_sheets():
             "crimson_blade": True,
         }, phase2=True)
         p3_idle.append(add_ground_shadow(frame, 22, 49, 61))
-    save_sheet("raphael_p3_idle", p3_idle)
+    save_sheet("brama_p3_idle", p3_idle)
 
-    # 21g-2. raphael_p3_drag (8 frames): Drag-Slash — greatsword scraping marble -> upward brutal rip
+    # 21g-2. brama_p3_drag (8 frames): Drag-Slash — greatsword scraping marble -> upward brutal rip
     p3_drag = [
         {"ox": -2, "crouch": 7, "lean": 4, "fl_x": 8, "bl_x": -10, "fa_ang": 136, "fa_len": 11, "ba_ang": 96, "ba_len": 11, "sword_ang": 168, "cape_billow": -12, "cape_lift": 5, "crimson_blade": True,
          "sparks": [(50, 61, 41, 7, 9, 155, 25, (255, 240, 220, 255), (232, 92, 70, 240))]},
@@ -3241,9 +3241,9 @@ def build_raphael_sheets():
         {"ox": 5, "crouch": 4, "lean": 6, "fl_x": 10, "bl_x": -9, "fa_ang": -44, "fa_len": 12, "ba_ang": 144, "ba_len": 12, "sword_ang": -58, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True},
         {"ox": 1, "crouch": 6, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 116, "fa_len": 12, "ba_ang": 96, "ba_len": 11, "sword_ang": 142, "cape_billow": -15, "cape_lift": 5, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_drag", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_drag])
+    save_sheet("brama_p3_drag", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_drag])
 
-    # 21g-3. raphael_p3_slam_chain (8 frames): Leap -> ground-shatter slam -> rebound -> second slam
+    # 21g-3. brama_p3_slam_chain (8 frames): Leap -> ground-shatter slam -> rebound -> second slam
     p3_slam = [
         {"ox": -3, "crouch": 10, "lean": 3, "fl_x": 9, "bl_x": -11, "fa_ang": 130, "fa_len": 12, "ba_ang": 92, "ba_len": 11, "sword_ang": 150, "cape_billow": -12, "cape_lift": 4, "crimson_blade": True, "two_hand": True},
         {"ox": -1, "oy": -7, "crouch": 3, "lean": -1, "fl_x": 8, "bl_x": -9, "fl_y": -1, "fa_ang": -122, "fa_len": 13, "ba_ang": 64, "ba_len": 11, "sword_ang": -146, "cape_billow": -18, "cape_lift": 13, "crimson_blade": True, "two_hand": True,
@@ -3262,12 +3262,12 @@ def build_raphael_sheets():
          "debris": [(48, 60, 71, 5, 13, 8, (198, 188, 206, 230), (144, 134, 162, 215))]},
         {"ox": 2, "crouch": 7, "lean": 6, "fl_x": 9, "bl_x": -9, "fa_ang": 118, "fa_len": 12, "ba_ang": 96, "ba_len": 11, "sword_ang": 144, "cape_billow": -16, "cape_lift": 6, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_slam_chain", [
-        render_raphael_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
+    save_sheet("brama_p3_slam_chain", [
+        render_brama_frame(p, True) if p.get("oy", 0) <= -5 else add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61)
         for p in p3_slam
     ])
 
-    # 21g-4. raphael_p3_desperation (10 frames): Roar + double cross-slash escalation (<50% HP)
+    # 21g-4. brama_p3_desperation (10 frames): Roar + double cross-slash escalation (<50% HP)
     p3_desp = [
         {"ox": -3, "crouch": 6, "lean": -6, "head_ox": -2, "head_oy": -2, "fl_x": 8, "bl_x": -10, "fa_ang": -66, "fa_len": 13, "ba_ang": 120, "ba_len": 12, "sword_ang": -88, "cape_billow": -10, "cape_lift": 8, "cape_wave": -2, "crimson_blade": True,
          "speed_lines": [(4, 34, 12, (255, 80, 84, 200)), (2, 46, 10, (255, 210, 214, 180))]},
@@ -3289,33 +3289,33 @@ def build_raphael_sheets():
          "debris": [(52, 59, 74, 10, 17, 14, (214, 204, 222, 245), (156, 146, 174, 230))]},
         {"ox": 6, "crouch": 9, "lean": 8, "fl_x": 11, "bl_x": -10, "fa_ang": 108, "fa_len": 12, "ba_ang": 110, "ba_len": 11, "sword_ang": 132, "cape_billow": -20, "cape_lift": 8, "crimson_blade": True},
     ]
-    save_sheet("raphael_p3_desperation", [add_ground_shadow(render_raphael_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_desp])
+    save_sheet("brama_p3_desperation", [add_ground_shadow(render_brama_frame(p, True), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in p3_desp])
 
-    # 21h. raphael_unarmed_rise (8 frames): Severely injured unmasked Raphael rising from floor WITHOUT sword
-    save_sheet("raphael_unarmed_rise", [render_raphael_unarmed_rise_frame(i) for i in range(8)])
+    # 21h. brama_unarmed_rise (8 frames): Severely injured unmasked Brama rising from floor WITHOUT sword
+    save_sheet("brama_unarmed_rise", [render_brama_unarmed_rise_frame(i) for i in range(8)])
 
-    # 21i. raphael_injured_walk (6 frames): Wounded unarmed Raphael limping forward clutching ribs
-    save_sheet("raphael_injured_walk", [render_raphael_injured_walk_frame(i) for i in range(6)])
+    # 21i. brama_injured_walk (6 frames): Wounded unarmed Brama limping forward clutching ribs
+    save_sheet("brama_injured_walk", [render_brama_injured_walk_frame(i) for i in range(6)])
 
-    # 21i2. raphael_arrest_struggle (8 frames): Unmasked Raphael kneeling, rising furious,
+    # 21i2. brama_arrest_struggle (8 frames): Unmasked Brama kneeling, rising furious,
     # shoving a guard aside, then wrenched back and locked by iron shackles (Ending C arrest).
-    save_sheet("raphael_arrest_struggle", [render_raphael_arrest_struggle_frame(i) for i in range(8)])
+    save_sheet("brama_arrest_struggle", [render_brama_arrest_struggle_frame(i) for i in range(8)])
 
-    # 21i3. raphael_arrest_escort (6 frames): Raphael walked out of the hall with wrists
+    # 21i3. brama_arrest_escort (6 frames): Brama walked out of the hall with wrists
     # cuffed behind his back, iron chain dragging on the marble (Ending C relief).
-    save_sheet("raphael_arrest_escort", [render_raphael_arrest_escort_frame(i) for i in range(6)])
+    save_sheet("brama_arrest_escort", [render_brama_arrest_escort_frame(i) for i in range(6)])
 
-    # 21j. raphael_surni_hug (12 frames, 96x64): Injured unarmed Raphael dropping to knees & embracing weeping Surni
-    save_sheet("raphael_surni_hug", [render_raphael_surni_hug_frame(i) for i in range(12)])
+    # 21j. brama_surni_hug (12 frames, 96x64): Injured unarmed Brama dropping to knees & embracing weeping Surni
+    save_sheet("brama_surni_hug", [render_brama_surni_hug_frame(i) for i in range(12)])
 
-    # 21k. Ending D bridal-armor duel sheets (80x64): open-faced Raphael in the Agung bridal armor.
+    # 21k. Ending D bridal-armor duel sheets (80x64): open-faced Brama in the Agung bridal armor.
     # Babak 1-3 wear the gold Jamang crown; Babak 4-5 are bare-headed & furious after the crown splits.
     wedding_idle = []
     for i in range(8):
         phase = (i / 8.0) * math.pi * 2
         b = 1 if math.sin(phase) > 0.25 else 0
         wave = round(math.sin(phase) * 2.0)
-        wedding_idle.append(add_ground_shadow(render_raphael_frame({
+        wedding_idle.append(add_ground_shadow(render_brama_frame({
             "wedding": True, "crown": True,
             "crouch": 1 + b, "lean": 1,
             "fl_x": 7, "bl_x": -7,
@@ -3325,7 +3325,7 @@ def build_raphael_sheets():
             "cape_lift": 1 + b,
             "cape_wave": wave,
         }), 22, 48, 61))
-    save_sheet("raphael_wedding_idle", wedding_idle)
+    save_sheet("brama_wedding_idle", wedding_idle)
 
     wedding_cleave = [
         {"wedding": True, "crown": True, "ox": -3, "crouch": 2, "lean": -4, "fl_x": 6, "bl_x": -8, "fa_ang": -115, "fa_len": 12, "ba_ang": 76, "ba_len": 11, "sword_ang": -135, "cape_billow": -7, "cape_lift": 2},
@@ -3342,7 +3342,7 @@ def build_raphael_sheets():
         {"wedding": True, "crown": True, "ox": 5, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 138, "ba_len": 12, "sword_ang": 18, "cape_billow": -13, "cape_lift": 3},
         {"wedding": True, "crown": True, "ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_wedding_cleave", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_cleave])
+    save_sheet("brama_wedding_cleave", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_cleave])
 
     wedding_clash = [
         {"wedding": True, "crown": True, "ox": -2, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9, "fa_ang": 120, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 138, "cape_billow": -8, "cape_lift": 3},
@@ -3358,9 +3358,9 @@ def build_raphael_sheets():
         {"wedding": True, "crown": True, "ox": 3, "crouch": 3, "lean": 4, "fl_x": 9, "bl_x": -8, "fa_ang": 42, "fa_len": 12, "ba_ang": 132, "ba_len": 12, "sword_ang": 12, "cape_billow": -11, "cape_lift": 3},
         {"wedding": True, "crown": True, "ox": 2, "crouch": 2, "lean": 2, "fl_x": 7, "bl_x": -7, "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22, "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_wedding_clash", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_clash])
+    save_sheet("brama_wedding_clash", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_clash])
 
-    # 21k2. raphael_wedding_arrogant (8 frames): pre-crown-split one-handed showman's parry,
+    # 21k2. brama_wedding_arrogant (8 frames): pre-crown-split one-handed showman's parry,
     # a contemptuous backhand sabetan, then a chin-up taunt while barely breaking posture.
     wedding_arrogant = [
         # f0: proud upright stance, blade low
@@ -3400,9 +3400,9 @@ def build_raphael_sheets():
          "fa_ang": 38, "fa_len": 11, "ba_ang": 124, "ba_len": 11, "sword_ang": -30,
          "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_wedding_arrogant", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_arrogant])
+    save_sheet("brama_wedding_arrogant", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_arrogant])
 
-    # 21k3. raphael_wedding_crown_clash (8 frames): straining beam/blade lock with Asep,
+    # 21k3. brama_wedding_crown_clash (8 frames): straining beam/blade lock with Asep,
     # golden sparks pouring off the seam while the Jamang crown hairline starts to fracture.
     wedding_crown_clash = [
         {"wedding": True, "crown": True, "ox": -2, "crouch": 4, "lean": -3, "fl_x": 7, "bl_x": -9,
@@ -3438,7 +3438,7 @@ def build_raphael_sheets():
          "fa_ang": 36, "fa_len": 11, "ba_ang": 128, "ba_len": 12, "sword_ang": -22,
          "cape_billow": -10, "cape_lift": 1},
     ]
-    save_sheet("raphael_wedding_crown_clash", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_crown_clash])
+    save_sheet("brama_wedding_crown_clash", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_crown_clash])
 
     # Babak 4-5: crown cleaved off — bare head, loosened hair, crimson fury eye
     wedding_unmasked_idle = []
@@ -3446,7 +3446,7 @@ def build_raphael_sheets():
         phase = (i / 8.0) * math.pi * 2
         b = round(math.sin(phase) * 0.9 + 0.9)
         wave = round(math.sin(phase) * 2.2)
-        wedding_unmasked_idle.append(add_ground_shadow(render_raphael_frame({
+        wedding_unmasked_idle.append(add_ground_shadow(render_brama_frame({
             "wedding": True, "crown": False, "disheveled": True, "crimson_eye": True,
             "crouch": 3 + b, "lean": 4,
             "fl_x": 8, "bl_x": -8,
@@ -3457,7 +3457,7 @@ def build_raphael_sheets():
             "cape_wave": wave,
             "crimson_blade": True,
         }), 22, 49, 61))
-    save_sheet("raphael_wedding_unmasked_idle", wedding_unmasked_idle)
+    save_sheet("brama_wedding_unmasked_idle", wedding_unmasked_idle)
 
     wedding_frenzy = [
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -3, "crouch": 5, "lean": -3, "fl_x": 8, "bl_x": -9, "fa_ang": 148, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 165, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
@@ -3474,9 +3474,9 @@ def build_raphael_sheets():
          "smears": [(45, 36, 32, 25, -128, 62, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 8, "crouch": 6, "lean": 7, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
     ]
-    save_sheet("raphael_wedding_frenzy", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_frenzy])
+    save_sheet("brama_wedding_frenzy", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_frenzy])
 
-    # 21k4. raphael_wedding_rabid (8 frames): post-crown-split blind rampage — a relentless
+    # 21k4. brama_wedding_rabid (8 frames): post-crown-split blind rampage — a relentless
     # crimson-blade combination that keeps wrenching across both sides with no guard at all.
     wedding_rabid = [
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -4, "crouch": 5, "lean": -4, "fl_x": 8, "bl_x": -9, "fa_ang": 150, "fa_len": 12, "ba_ang": 66, "ba_len": 11, "sword_ang": 168, "cape_billow": -8, "cape_lift": 4, "crimson_blade": True},
@@ -3493,13 +3493,13 @@ def build_raphael_sheets():
          "smears": [(45, 38, 34, 24, -128, 62, 14, (176, 14, 32, 245), (255, 208, 214, 255))]},
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 7, "crouch": 5, "lean": 6, "fl_x": 11, "bl_x": -9, "fa_ang": 44, "fa_len": 12, "ba_ang": 150, "ba_len": 12, "sword_ang": 42, "cape_billow": -17, "cape_lift": 6, "crimson_blade": True},
     ]
-    save_sheet("raphael_wedding_rabid", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_rabid])
+    save_sheet("brama_wedding_rabid", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 49 + p.get("ox", 0), 61) for p in wedding_rabid])
 
     wedding_kneel = []
     for i in range(6):
         p = i / 5.0
         drop = round(p * 14)
-        wedding_kneel.append(add_ground_shadow(render_raphael_frame({
+        wedding_kneel.append(add_ground_shadow(render_brama_frame({
             "wedding": True, "crown": False, "disheveled": True, "crimson_eye": False,
             "sword_visible": False,
             "crouch": 2 + drop,
@@ -3512,9 +3512,9 @@ def build_raphael_sheets():
             "head_ox": -2, "head_oy": round(p * 2),
             "cape_billow": -6, "cape_lift": 2,
         }), 22, 48, 61))
-    save_sheet("raphael_wedding_kneel_stagger", wedding_kneel)
+    save_sheet("brama_wedding_kneel_stagger", wedding_kneel)
 
-    # 21k5. raphael_wedding_kneel_turn (4 frames): cinematic kneel-twist as Asep runs past —
+    # 21k5. brama_wedding_kneel_turn (4 frames): cinematic kneel-twist as Asep runs past —
     # f0 settle kneel (matches kneel_stagger f5) -> f1 coil/twist (deeper crouch, cape drawn in)
     # -> f2 cape-whip snap (billow, head snaps across, thin smear marks the flip point) ->
     # f3 settle kneel facing the new way, ready to ambush.
@@ -3553,9 +3553,9 @@ def build_raphael_sheets():
          "head_ox": -1, "head_oy": 2,
          "cape_billow": -7, "cape_lift": 2},
     ]
-    save_sheet("raphael_wedding_kneel_turn", [add_ground_shadow(render_raphael_frame(p), 22, 48, 61) for p in wedding_kneel_turn])
+    save_sheet("brama_wedding_kneel_turn", [add_ground_shadow(render_brama_frame(p), 22, 48, 61) for p in wedding_kneel_turn])
 
-    # 21l. raphael_wedding_ambush (8 frames): bare-headed bridal Raphael snatches the fallen gold
+    # 21l. brama_wedding_ambush (8 frames): bare-headed bridal Brama snatches the fallen gold
     # greatsword and drives it into Asep's back, then wrenches it free.
     wedding_ambush = [
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": -4, "crouch": 13, "lean": -4, "fl_x": 6, "bl_x": -8, "fk_bend": 3, "bk_bend": 3, "fa_ang": 118, "fa_len": 11, "ba_ang": 74, "ba_len": 10, "sword_ang": 162, "cape_billow": -5, "cape_lift": 2},
@@ -3570,15 +3570,15 @@ def build_raphael_sheets():
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 6, "crouch": 5, "lean": 4, "fl_x": 10, "bl_x": -9, "fa_ang": 58, "fa_len": 12, "ba_ang": 144, "ba_len": 11, "sword_ang": 58, "cape_billow": -15, "cape_lift": 4, "blood_blade": True},
         {"wedding": True, "crown": False, "disheveled": True, "crimson_eye": True, "ox": 3, "crouch": 3, "lean": 2, "fl_x": 8, "bl_x": -8, "fa_ang": 78, "fa_len": 12, "ba_ang": 132, "ba_len": 11, "sword_ang": 92, "cape_billow": -12, "cape_lift": 3, "blood_blade": True},
     ]
-    save_sheet("raphael_wedding_ambush", [add_ground_shadow(render_raphael_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_ambush])
+    save_sheet("brama_wedding_ambush", [add_ground_shadow(render_brama_frame(p), 22 + p.get("ox", 0), 48 + p.get("ox", 0), 61) for p in wedding_ambush])
 
-    # 21m. raphael_wedding_stomp (6 frames): arrogant victory breathing, one boot grinding down on
+    # 21m. brama_wedding_stomp (6 frames): arrogant victory breathing, one boot grinding down on
     # Asep's back while the bloodied gold greatsword hangs in his grip.
     wedding_stomp = []
     for i in range(6):
         phase = (i / 6.0) * math.pi * 2
         breath = 1 if math.sin(phase) > 0.1 else 0
-        wedding_stomp.append(add_ground_shadow(render_raphael_frame({
+        wedding_stomp.append(add_ground_shadow(render_brama_frame({
             "wedding": True, "crown": False, "disheveled": True, "crimson_eye": True,
             "sword_visible": True,
             "blood_blade": True,
@@ -3595,22 +3595,22 @@ def build_raphael_sheets():
             "cape_lift": 4 + breath,
             "cape_wave": round(math.sin(phase) * 2),
         }), 22, 50, 61))
-    save_sheet("raphael_wedding_stomp", wedding_stomp)
+    save_sheet("brama_wedding_stomp", wedding_stomp)
 
 
-def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
+def render_brama_p3_pickup_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 8-frame sneaky revival & sword pickup for Raphael (80x64):
+    Renders 8-frame sneaky revival & sword pickup for Brama (80x64):
     f0 flat supine -> f1-f2 pushing up onto elbow/knee -> f3 reaching down to fallen sword ->
     f4-f5 gripping greatsword off marble floor -> f6-f7 rising into hunched Phase 3 menace.
     """
     if frame_idx == 0:
-        return render_raphael_down_frame(4)
+        return render_brama_down_frame(4)
 
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
 
     if frame_idx == 1:
         # Pushing torso halfway off marble on elbow, eyes snapping open crimson
@@ -3659,7 +3659,7 @@ def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 3:
         # Crouching low and reaching gauntleted hand down to the fallen greatsword on floor
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": 2, "crouch": 8, "lean": 7,
             "fl_x": 10, "bl_x": -8,
             "fa_ang": 68, "fa_len": 14,
@@ -3677,7 +3677,7 @@ def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
         crouch = 7 if frame_idx == 4 else 5
         fa_ang = 56 if frame_idx == 4 else 48
         sw_ang = 18 if frame_idx == 4 else 32
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": 2, "crouch": crouch, "lean": 6,
             "fl_x": 9, "bl_x": -8,
             "fa_ang": fa_ang, "fa_len": 13,
@@ -3689,7 +3689,7 @@ def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
 
     # Frames 6..7: Standing into hunched menacing Phase 3 stance with glowing crimson blade
     crouch = 4 if frame_idx == 6 else 3
-    img = render_raphael_frame({
+    img = render_brama_frame({
         "ox": 1, "crouch": crouch, "lean": 4,
         "fl_x": 8, "bl_x": -8,
         "fa_ang": 48, "fa_len": 12,
@@ -3700,18 +3700,18 @@ def render_raphael_p3_pickup_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(img, 22, 49, 61)
 
 
-def render_raphael_p3_death_frame(frame_idx: int) -> Image.Image:
+def render_brama_p3_death_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 6-frame fatal mutual-kill death for Raphael (80x64):
+    Renders 6-frame fatal mutual-kill death for Brama (80x64):
     f0-f1 impaled chest recoil -> f2 sword slipping loose -> f3 stagger backward ->
     f4-f5 collapsed flat lifeless on marble with dark aura extinguished.
     """
-    P = RAPH_PAL
+    P = BRAMA_PAL
     BLOOD = SURNI_PAL["blood"]
     BLOOD_DK = SURNI_PAL["blood_dark"]
 
     if frame_idx in (0, 1):
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": -4 - frame_idx * 2,
             "crouch": 3 + frame_idx,
             "lean": -5 - frame_idx * 2,
@@ -3730,14 +3730,14 @@ def render_raphael_p3_death_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx in (2, 3):
         # Reuses heavy stagger/fall silhouette with bloodied chest & empty hand (sword dropped)
-        base = render_raphael_down_frame(0 if frame_idx == 2 else 1)
+        base = render_brama_down_frame(0 if frame_idx == 2 else 1)
         d = ImageDraw.Draw(base)
         bx, by = (28, 34) if frame_idx == 2 else (27, 42)
         d.rectangle([bx, by, bx + 5, by + 4], fill=BLOOD)
         return base
 
     # Frames 4..5: Flat lifeless supine on marble, eyes shut, bloodied breastplate
-    base = render_raphael_down_frame(3 if frame_idx == 4 else 4)
+    base = render_brama_down_frame(3 if frame_idx == 4 else 4)
     d = ImageDraw.Draw(base)
     dy = -1 if frame_idx == 4 else 0
     d.rectangle([28, 55 + dy, 35, 59 + dy], fill=BLOOD)
@@ -3745,11 +3745,11 @@ def render_raphael_p3_death_frame(frame_idx: int) -> Image.Image:
     return base
 
 
-def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
+def render_brama_enrage_frame(frame_idx: int) -> Image.Image:
     """Renders 6-frame helmet-break unmasking & furious Dark Knight roar (80x64)."""
     if frame_idx == 0:
         # Reeling back clutching newly exposed face/brow
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": -5, "crouch": 3, "lean": -5, "fl_x": 6, "bl_x": -9,
             "fa_ang": 68, "fa_len": 10, "sword_ang": 95,
             "ba_ang": -72, "ba_len": 13,
@@ -3759,7 +3759,7 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 1:
         # Dropping hand from face, furious glare
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": -4, "crouch": 4, "lean": -2, "fl_x": 7, "bl_x": -9,
             "fa_ang": 55, "fa_len": 11, "sword_ang": 75,
             "ba_ang": 135, "ba_len": 11,
@@ -3769,7 +3769,7 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 2:
         # Deep furious coil before roar
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "ox": -1, "crouch": 6, "lean": 4, "fl_x": 9, "bl_x": -9,
             "fa_ang": 65, "fa_len": 11, "sword_ang": 55,
             "ba_ang": 150, "ba_len": 11,
@@ -3779,7 +3779,7 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 5:
         # Slamming into Phase 2 menacing idle stance (matches Phase 2 idle frame 0)
-        img = render_raphael_frame({
+        img = render_brama_frame({
             "crouch": 4, "lean": 4,
             "fl_x": 8, "bl_x": -8,
             "fa_ang": 48, "fa_len": 12,
@@ -3793,7 +3793,7 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
     wide = 2 if frame_idx == 4 else 0
 
     cx = 36
@@ -3873,12 +3873,12 @@ def render_raphael_enrage_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 16, 54, 61)
 
 
-def render_raphael_down_frame(frame_idx: int) -> Image.Image:
-    """Renders 5-frame knocked-back flat-on-floor collapse for unmasked Raphael (80x64)."""
+def render_brama_down_frame(frame_idx: int) -> Image.Image:
+    """Renders 5-frame knocked-back flat-on-floor collapse for unmasked Brama (80x64)."""
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
 
     if frame_idx == 0:
         # Staggered back after clash, empty gauntlets flung wide
@@ -3995,15 +3995,15 @@ def render_raphael_down_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 10, 67, 61)
 
 
-def render_raphael_unarmed_frame(pose: dict) -> Image.Image:
+def render_brama_unarmed_frame(pose: dict) -> Image.Image:
     """
-    Renders a single 80x64 pixel-art frame of severely injured, unmasked, UNARMED Raphael facing RIGHT.
+    Renders a single 80x64 pixel-art frame of severely injured, unmasked, UNARMED Brama facing RIGHT.
     No sword, no crimson eye glow; includes subtle battle scuffs/blood marks and tattered cape.
     """
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
     blood = (168, 24, 40, 255)
     blood_dark = (120, 14, 28, 255)
 
@@ -4112,19 +4112,19 @@ def render_raphael_unarmed_frame(pose: dict) -> Image.Image:
     return add_ground_shadow(outlined, round(cx - 14), round(cx + 14), 61)
 
 
-def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
+def render_brama_unarmed_rise_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 8-frame wounded, unarmed rise from marble floor for Raphael (80x64):
+    Renders 8-frame wounded, unarmed rise from marble floor for Brama (80x64):
     f0 flat supine -> f1 propping on elbow -> f2 struggling onto one knee clutching ribs ->
     f3 pushing off knee -> f4 rising hunched -> f5 heavy stagger -> f6-f7 wounded unarmed standing.
     """
     if frame_idx == 0:
-        return render_raphael_down_frame(4)
+        return render_brama_down_frame(4)
 
     W, H = 80, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    P = RAPH_PAL
+    P = BRAMA_PAL
     blood = (168, 24, 40, 255)
 
     if frame_idx == 1:
@@ -4176,7 +4176,7 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 3:
         # Pushing upward from knee, hunched heavily
-        return render_raphael_unarmed_frame({
+        return render_brama_unarmed_frame({
             "ox": -1, "crouch": 9, "lean": 7,
             "fl_x": 8, "bl_x": -7,
             "ba_ang": 98, "ba_len": 11,
@@ -4186,7 +4186,7 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 4:
         # Half-risen stagger, clutching wounded ribs
-        return render_raphael_unarmed_frame({
+        return render_brama_unarmed_frame({
             "ox": 0, "crouch": 6, "lean": 6,
             "fl_x": 7, "bl_x": -6,
             "ba_ang": 105, "ba_len": 11,
@@ -4196,7 +4196,7 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
 
     if frame_idx == 5:
         # Steadying himself upright, head bowed slightly in pain
-        return render_raphael_unarmed_frame({
+        return render_brama_unarmed_frame({
             "ox": 0, "crouch": 4, "lean": 5, "head_oy": 1,
             "fl_x": 6, "bl_x": -5,
             "ba_ang": 100, "ba_len": 11,
@@ -4206,7 +4206,7 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
 
     # Frames 6..7: Wounded unarmed standing pose catching breath
     b = 1 if frame_idx == 6 else 0
-    return render_raphael_unarmed_frame({
+    return render_brama_unarmed_frame({
         "ox": 0, "crouch": 3 + b, "lean": 4, "head_oy": b,
         "fl_x": 6, "bl_x": -6,
         "ba_ang": 96, "ba_len": 11,
@@ -4215,9 +4215,9 @@ def render_raphael_unarmed_rise_frame(frame_idx: int) -> Image.Image:
     })
 
 
-def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
+def render_brama_injured_walk_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 6-frame heavy limping walk for severely injured, UNARMED Raphael (80x64).
+    Renders 6-frame heavy limping walk for severely injured, UNARMED Brama (80x64).
     Smooth asymmetric cadence: heavily favors the right/front leg while the trailing leg drags,
     shoulders sag, the tattered cape sways on each lurch, and his gauntleted hand cradles the ribs.
     """
@@ -4235,7 +4235,7 @@ def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
     hip_y = 62 + oy - 18 + crouch
     sh_x = cx + lean
     sh_y = hip_y - 16
-    return render_raphael_unarmed_frame({
+    return render_brama_unarmed_frame({
         "ox": ox, "oy": oy, "crouch": crouch, "lean": lean, "head_oy": head_oy,
         "fl_x": fl_x, "fl_y": fl_y, "bl_x": bl_x, "bl_y": bl_y,
         "ba_ang": ba_ang, "ba_len": 11,
@@ -4244,9 +4244,9 @@ def render_raphael_injured_walk_frame(frame_idx: int) -> Image.Image:
     })
 
 
-# 8-frame Ending C arrest sequence: Raphael rises furious, shoves a guard aside, then
+# 8-frame Ending C arrest sequence: Brama rises furious, shoves a guard aside, then
 # gets wrenched & cuffed before being forced back down to his knees.
-RAPHAEL_ARREST_POSES: list[dict] = [
+BRAMA_ARREST_POSES: list[dict] = [
     # f0: kneeling on both knees, spine coiled, chin up, gauntlet braced on his thigh
     {"ox": 0, "crouch": 13, "lean": 3, "head_oy": 3, "fl_x": 7, "bl_x": -7,
      "ba_ang": 96, "ba_len": 10, "front_hand": (46, 50), "cape_billow": -8, "cape_lift": 1},
@@ -4299,15 +4299,15 @@ def draw_shackle_chain(d: ImageDraw.ImageDraw, front: tuple, back: tuple) -> Non
             d.rectangle([cx - 1, cy - 1, cx, cy + 1], fill=iron_sh)
 
 
-def render_raphael_arrest_struggle_frame(frame_idx: int) -> Image.Image:
+def render_brama_arrest_struggle_frame(frame_idx: int) -> Image.Image:
     """
-    8-frame (80x64) unmasked Raphael arrest struggle from cg_ending_c_arrest.png:
+    8-frame (80x64) unmasked Brama arrest struggle from cg_ending_c_arrest.png:
     kneel coiling -> rise -> shove a guard aside -> seized & wrenched -> cuffs locked ->
     forced down -> head bowed. Frames f5-f7 carry the iron shackle chain.
     """
     idx = max(0, min(7, frame_idx))
-    pose = dict(RAPHAEL_ARREST_POSES[idx])
-    img = render_raphael_unarmed_frame(pose)
+    pose = dict(BRAMA_ARREST_POSES[idx])
+    img = render_brama_unarmed_frame(pose)
 
     d = ImageDraw.Draw(img)
     if idx == 3:
@@ -4328,21 +4328,21 @@ def render_raphael_arrest_struggle_frame(frame_idx: int) -> Image.Image:
     return img
 
 
-RAPHAEL_ESCORT_STRIDES: list[tuple[int, int]] = [
+BRAMA_ESCORT_STRIDES: list[tuple[int, int]] = [
     (6, -5), (4, -3), (0, 0), (5, -6), (7, -4), (2, -2),
 ]
-RAPHAEL_ESCORT_BOBS: list[int] = [0, 1, 0, 1, 0, 1]
+BRAMA_ESCORT_BOBS: list[int] = [0, 1, 0, 1, 0, 1]
 
 
-def render_raphael_arrest_escort_frame(frame_idx: int) -> Image.Image:
+def render_brama_arrest_escort_frame(frame_idx: int) -> Image.Image:
     """
-    Renders 6-frame (80x64) Raphael escorted out of the hall: wrists cuffed behind his
+    Renders 6-frame (80x64) Brama escorted out of the hall: wrists cuffed behind his
     back, iron chain dragging across the marble floor, head bowed & shoulders heavy
     (matching cg_ending_c_arrest.png), slow dragged walk-in-place cycle.
     """
     idx = max(0, min(5, frame_idx))
-    fl, bl = RAPHAEL_ESCORT_STRIDES[idx]
-    bob = RAPHAEL_ESCORT_BOBS[idx]
+    fl, bl = BRAMA_ESCORT_STRIDES[idx]
+    bob = BRAMA_ESCORT_BOBS[idx]
     pose = {
         "ox": 0, "crouch": 5 + bob, "lean": 3, "head_oy": 3, "head_ox": 1,
         "fl_x": fl, "bl_x": bl,
@@ -4350,7 +4350,7 @@ def render_raphael_arrest_escort_frame(frame_idx: int) -> Image.Image:
         "front_hand": (27, 51),
         "cape_billow": -6, "cape_lift": 0,
     }
-    img = render_raphael_unarmed_frame(pose)
+    img = render_brama_unarmed_frame(pose)
 
     d = ImageDraw.Draw(img)
     # Cuffs locked behind the back + chain tail dragging down to and across the floor.
@@ -4377,21 +4377,21 @@ def render_raphael_arrest_escort_frame(frame_idx: int) -> Image.Image:
     return img
 
 
-def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
+def render_brama_surni_hug_frame(frame_idx: int) -> Image.Image:
     """
     Renders 12-frame 96x64 dual-character STANDING embrace matching cg_ending_a_hug.png
     (drawn facing RIGHT, mirrored left in Balairung):
-    f0 injured unarmed Raphael stands behind weeping Surni -> f1-f2 Raphael steps in & Surni
-    turns/catches her breath -> f3-f5 Raphael wraps both arms around Surni from behind (upper arm
+    f0 injured unarmed Brama stands behind weeping Surni -> f1-f2 Brama steps in & Surni
+    turns/catches her breath -> f3-f5 Brama wraps both arms around Surni from behind (upper arm
     across chest/shoulders, lower arm around waist) while Surni surrenders & lifts her hand to
     touch his forearm -> f6-f11 6-frame breathing & sobbing loop.
     Alignment invariant: Surni stays centered at s_cx = 55 (+7px from center 48) and
-    standing Raphael in f0 has r_hip_x = 33 (-15px from center 48), matching limpTargetX = kneelX + 18.
+    standing Brama in f0 has r_hip_x = 33 (-15px from center 48), matching limpTargetX = kneelX + 18.
     """
     W, H = 96, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
-    RP = RAPH_PAL
+    RP = BRAMA_PAL
     SP = SURNI_PAL
     tear = (208, 236, 255, 255)
     tear_hi = (242, 250, 255, 255)
@@ -4399,7 +4399,7 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     blood_dark = (118, 12, 26, 255)
 
     # Frame choreography curves across 12 frames (both standing!)
-    # f0: standing behind -> f1-f5: Raphael steps in & wraps Surni while she tenses/stiffens,
+    # f0: standing behind -> f1-f5: Brama steps in & wraps Surni while she tenses/stiffens,
     # holding back tears -> f6-f11: she finally melts and sobs in his arms (breathing loop).
     if frame_idx == 0:
         r_hip = (33, 44)
@@ -4431,8 +4431,8 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
         r_sh = (round(46 + approach * 4), 28 + breath)
         r_head = (round(48 + approach * 4), 20 + breath)
 
-    # ---- 1. Injured Unarmed Raphael (standing behind Surni) ----
-    # Dark tattered cloak draping behind standing Raphael
+    # ---- 1. Injured Unarmed Brama (standing behind Surni) ----
+    # Dark tattered cloak draping behind standing Brama
     cape_top_x = r_sh[0] - 6
     cape_top_y = r_sh[1]
     d.polygon([
@@ -4444,7 +4444,7 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     ], fill=RP["cape"])
     d.line([(r_sh[0] - 4, r_sh[1] + 3), (r_hip[0] - 11, 56)], fill=RP["cape_inner"], width=2)
 
-    # Raphael standing legs & dark armored boots
+    # Brama standing legs & dark armored boots
     if frame_idx == 0:
         b_foot, f_foot = (29, 60), (39, 60)
     elif frame_idx == 1:
@@ -4458,12 +4458,12 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     draw_poly_limb(d, (f_foot[0], 52), f_foot, 4.5, RP["armor_dark"])
     d.rectangle([f_foot[0] - 3, 58, f_foot[0] + 3, 62], fill=RP["armor_dark_hi"])
 
-    # Raphael far arm reaching behind Surni's far shoulder (visible from f2 onward)
+    # Brama far arm reaching behind Surni's far shoulder (visible from f2 onward)
     if frame_idx >= 2:
         far_arm_x = round(52 + approach * 6)
         draw_poly_limb(d, (r_sh[0] + 4, r_sh[1] + 2), (far_arm_x, 36 + sob), 3.6, RP["armor_red_sh"])
 
-    # Raphael broad red-gold armored torso & pauldrons (matching cg_ending_a_hug.png)
+    # Brama broad red-gold armored torso & pauldrons (matching cg_ending_a_hug.png)
     draw_poly_limb(d, r_sh, r_hip, 11.5, RP["armor_red"])
     draw_poly_limb(d, (r_sh[0] + 2, r_sh[1] + 2), (r_hip[0] + 2, r_hip[1] - 2), 4.5, RP["armor_dark"])
     d.rectangle([r_hip[0] - 5, r_hip[1] - 2, r_hip[0] + 5, r_hip[1] + 1], fill=RP["gold"])
@@ -4471,7 +4471,7 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.point((r_sh[0] + 2, r_sh[1] + 6), fill=blood)
     d.point((r_sh[0] + 1, r_sh[1] + 8), fill=blood_dark)
 
-    # Raphael unmasked wounded/bloodied head leaning over Surni's shoulder
+    # Brama unmasked wounded/bloodied head leaning over Surni's shoulder
     rhx, rhy = r_head
     d.rectangle([r_sh[0] - 1, r_sh[1] - 2, r_sh[0] + 2, r_sh[1]], fill=RP["skin_sh"])
     d.rectangle([rhx - 4, rhy - 5, rhx + 5, rhy + 4], fill=RP["skin"])
@@ -4554,7 +4554,7 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.rectangle([shx + 3, shy - 4, shx + 4, shy + 3], fill=SP["hair"])
     d.rectangle([shx - 5, shy - 7, shx - 3, shy - 6], fill=SP["gold_hi"])
 
-    # ---- 3. Raphael's Two Embracing Arms & Surni's Raised Hand (matching cg_ending_a_hug.png) ----
+    # ---- 3. Brama's Two Embracing Arms & Surni's Raised Hand (matching cg_ending_a_hug.png) ----
     # Lower arm (left arm) wrapping around Surni's waist/ribs (visible from f3 onward)
     if frame_idx >= 3:
         waist_x = s_hip[0] + (1 if frame_idx == 3 else 3)
@@ -4588,7 +4588,7 @@ def render_raphael_surni_hug_frame(frame_idx: int) -> Image.Image:
     d.point((round((r_elbow[0] + r_hand[0]) * 0.5), round((r_elbow[1] + r_hand[1]) * 0.5) - 1), fill=RP["gold_hi"])
     d.rectangle([round(r_hand[0] - 1), round(r_hand[1] - 1), round(r_hand[0] + 2), round(r_hand[1] + 1)], fill=RP["skin"])
 
-    # Surni's right hand: at chest (f0-f3), then lifted to touch/rest on Raphael's upper forearm (f4-f11) as in cg_ending_a_hug.png
+    # Surni's right hand: at chest (f0-f3), then lifted to touch/rest on Brama's upper forearm (f4-f11) as in cg_ending_a_hug.png
     if frame_idx < 4:
         s_hand = (s_sh[0] + 4, s_sh[1] + 5 + sob)
     else:
@@ -5947,8 +5947,8 @@ def render_bangsawan_frame(variant: str, bob: int, sway: int, shock: float = 0.0
 
 def render_pengawal_elit_frame(pose: dict) -> Image.Image:
     """
-    Renders a single 80x64 pixel-art frame of Pengawal Elit Raphael facing RIGHT.
-    Derived from ref_raphael_helm.png + raw_pengawal_elit.png: crested iron-gold helm,
+    Renders a single 80x64 pixel-art frame of Pengawal Elit Brama facing RIGHT.
+    Derived from ref_brama_helm.png + raw_pengawal_elit.png: crested iron-gold helm,
     deep maroon & charcoal Nusantara cuirass, gilded pauldrons, ornate spear w/ red tassel.
     """
     W, H = 80, 64
@@ -6674,14 +6674,14 @@ def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
 
 def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
     """
-    8-frame (112x64) Ending B mutual impale: Asep (left, facing right) and Raphael (right, facing left)
+    8-frame (112x64) Ending B mutual impale: Asep (left, facing right) and Brama (right, facing left)
     lunge in (f0-f1), simultaneously run each other through the chest (f2-f4), then tremble / recoil (f5-f7).
     """
     W, H = 112, 64
     body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(body)
     AP = ASEP_PAL
-    RP = RAPH_PAL
+    RP = BRAMA_PAL
     BLOOD = (196, 24, 44, 255)
     BLOOD_D = (126, 14, 30, 255)
     SPARK = (255, 240, 190, 255)
@@ -6758,7 +6758,7 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
             d.point((hxx + 4, hy - 2), fill=pal["blade_hi"])
             d.line([(hxx - 4, hy - 2), (hxx - 1, hy - 2)], fill=pal["glass_frame"], width=1)
         else:
-            # Unmasked Raphael: slicked-back black hair + forehead curl + glowing crimson eye
+            # Unmasked Brama: slicked-back black hair + forehead curl + glowing crimson eye
             d.rectangle([hxx - 5, hy - 8, hxx + 6, hy - 4], fill=pal["hair"])
             d.rectangle([hxx + 3, hy - 6, hxx + 6, hy + 1], fill=pal["hair"])
             d.rectangle([hxx - 5, hy - 5, hxx - 3, hy - 3], fill=pal["hair"])
@@ -6801,7 +6801,7 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
     d.rectangle([round(a_hand[0] - 1), round(a_hand[1] - 1), round(a_hand[0] + 1), round(a_hand[1] + 1)], fill=AP["skin"])
     d.rectangle([round(r_hand[0] - 1), round(r_hand[1] - 1), round(r_hand[0] + 1), round(r_hand[1] + 1)], fill=RP["skin"])
 
-    # Asep golok (short, steel) and Raphael long gold-hilted sword
+    # Asep golok (short, steel) and Brama long gold-hilted sword
     d.line([a_hand, a_tip], fill=AP["blade"], width=2)
     d.line([(a_hand[0] + 2, a_hand[1] - 1), (a_tip[0], a_tip[1] - 1)], fill=AP["blade_hi"], width=1)
     d.rectangle([a_hand[0] + 1, a_hand[1] - 3, a_hand[0] + 2, a_hand[1] + 2], fill=AP["hilt"])
@@ -7426,7 +7426,7 @@ def build_npc_sheets():
 
 if __name__ == "__main__":
     build_asep_sheets()
-    build_raphael_sheets()
+    build_brama_sheets()
     build_surni_sheets()
     build_pengawal_elit_sheets()
     build_npc_sheets()
