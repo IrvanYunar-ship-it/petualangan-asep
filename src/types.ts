@@ -211,6 +211,7 @@ export type BattleSheetId =
   | 'pengawal_elit_down'
   | 'pengawal_elit_walk'
   | 'penjaga_walk'
+  | 'penjaga_grab'
   | 'asep_surni_reunion'
   | 'brama_arrest_struggle'
   | 'brama_arrest_escort'
@@ -464,7 +465,7 @@ export interface AfterimageGhost {
   maxLife: number;
 }
 
-export type DroppedPropKind = 'helmet_shard' | 'brama_sword' | 'asep_golok';
+export type DroppedPropKind = 'helmet_shard' | 'brama_sword' | 'asep_golok' | 'decree_letter';
 
 export interface DroppedProp {
   kind: DroppedPropKind;

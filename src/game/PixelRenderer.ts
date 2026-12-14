@@ -1656,6 +1656,25 @@ export class PixelRenderer {
       ctx.fillRect(-8, -2, 4, 4);
       ctx.fillStyle = '#221824';
       ctx.fillRect(-12, -1, 4, 2);
+    } else if (prop.kind === 'decree_letter') {
+      // False indictment scroll with red wax seal (Ending C arrest foreground)
+      ctx.fillStyle = '#7c5c33';
+      ctx.fillRect(-11, -6, 22, 12);
+      ctx.fillStyle = '#e9dcc0';
+      ctx.fillRect(-10, -5, 20, 10);
+      ctx.fillStyle = '#f7f0dd';
+      ctx.fillRect(-9, -4, 13, 3);
+      ctx.fillStyle = '#c3ac82';
+      ctx.fillRect(-9, -1, 17, 1);
+      ctx.fillRect(-9, 2, 11, 1);
+      ctx.fillStyle = '#d8c49c';
+      ctx.fillRect(5, -5, 5, 4);
+      ctx.fillStyle = '#e0af4c';
+      ctx.fillRect(-4, -5, 1, 10);
+      ctx.fillStyle = '#a8202f';
+      ctx.fillRect(1, -1, 4, 5);
+      ctx.fillStyle = '#d24650';
+      ctx.fillRect(1, -1, 2, 2);
     } else {
       // Asep's unified ~15px straight guard sword
       ctx.fillStyle = '#100e18';

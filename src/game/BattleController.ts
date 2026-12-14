@@ -249,7 +249,22 @@ const ENDING_B_BRAMA_WAKE_TIME = 2.15;
 const ENDING_B_ASEP_COUNTER_TIME = 1.25;
 const ENDING_B_MUTUAL_KILL_TIME = 13.4;
 const ENDING_B_BERSERK_CG_TIME = 4.2;
-const ENDING_C_ARREST_TIME = 7.6;
+const ENDING_C_ARREST_TIME = 5.6;
+// Ending C arrest staging (tight trio shot on Brama):
+const ARREST_RETREAT_SEC = 0.8;
+const ARREST_ASEP_RECOIL_X = 300;
+const ARREST_SURNI_RECOIL_X = 690;
+const ARREST_MARCH_SEC = 0.8;
+const ARREST_MARCH_END = ARREST_RETREAT_SEC + ARREST_MARCH_SEC;
+const ARREST_SPREAD = 40;
+const ARREST_GRAB_SPREAD = 34;
+const ARREST_SHACKLE_T = 2.2;
+const ARREST_CROUCH_T = 2.55;
+const ARREST_SHOVE_END = 2.9;
+const ARREST_CROUCH_END = 3.2;
+const ARREST_WINDUP_T = 3.0;
+const ARREST_THRUST_T = 3.7;
+const ARREST_THRUST_END = 4.3;
 const DAWN_ROMANCE_SEC = 6.5;
 const KISS_INTRO_SEC = 2.4;
 const KISS_INTRO_FRAMES = 5;
@@ -531,6 +546,8 @@ export class BattleController {
   private arrestRiseDustDone = false;
   private arrestShackled = false;
   private arrestCgStarted = false;
+  private arrestRecoiled = false;
+  private arrestThrustDone = false;
   private scubaDanceStartTriggered = false;
   private scubaDanceCooldownTriggered = false;
   private scubaDanceCooldownAt = 0;
@@ -837,6 +854,8 @@ export class BattleController {
     this.arrestRiseDustDone = false;
     this.arrestShackled = false;
     this.arrestCgStarted = false;
+    this.arrestRecoiled = false;
+    this.arrestThrustDone = false;
     this.scubaDanceStartTriggered = false;
     this.scubaDanceCooldownTriggered = false;
     this.scubaDanceCooldownAt = 0;
@@ -4104,7 +4123,8 @@ export class BattleController {
 
     if (this.phase === 'ending_c_arrest' && this.asepActor) {
       const p = Math.min(1, this.phaseTimer / ENDING_C_ARREST_TIME);
-      this.camera.focusPoint(470, 860, 1.0 + 0.09 * p, dt);
+      // Tight trio shot: pan + dolly zoom from wide hall into the arrest.
+      this.camera.focusPoint(470 + 30 * p, 860, 1.15 + 0.45 * this.easeInOutSine(p), dt);
       return;
     }
 
@@ -6686,14 +6706,30 @@ export class BattleController {
     this.arrestShackled = false;
     this.arrestCgStarted = false;
     this.arrestRiseDustDone = false;
+    this.arrestRecoiled = false;
+    this.arrestThrustDone = false;
     this.arrestFromAsepX = this.asepActor.x;
     this.arrestFromSurniX = this.surniActor.x;
     this.arrestFromBramaX = this.bramaActor.x;
+    // Right guard renders in front of Brama so his spear visibly crosses the chest.
+    this.vfx.actorOverrides = [
+      this.guardLeftActor,
+      this.bramaActor,
+      this.guardRightActor,
+      this.asepActor,
+      this.surniActor
+    ];
+    // False indictment scroll lying in the foreground (matches the arrest CG).
+    if (!this.vfx.props.some((prop) => prop.kind === 'decree_letter')) {
+      this.spawnProp('decree_letter', this.arrestFromBramaX + 12, BALAIRUNG_FLOOR_Y + 16, 0, 0, 0);
+    }
     this.surniActor.hidden = false;
     this.guardLeftActor.hidden = false;
     this.guardRightActor.hidden = false;
     this.guardLeftActor.alpha = 1;
     this.guardRightActor.alpha = 1;
+    this.guardLeftActor.lean = 0;
+    this.guardRightActor.lean = 0;
     this.asepActor.alpha = 1;
     this.bramaActor.hidden = false;
     this.bramaActor.alpha = 1;
@@ -6713,37 +6749,96 @@ export class BattleController {
     this.phaseTimer += dt;
     const t = this.phaseTimer;
 
-    // 0.0..2.1s : guards march in from the left while Brama rises to resist.
-    // 2.1..3.6s : Brama struggles & shoves a guard aside, then gets pinned.
-    // 3.6s       : iron shackles snap shut -> total BGM silence, arrest CG + dialogue.
+    // Tight trio shot on Brama: Asep & Surni recoil to the edges of the hall (0..0.8s),
+    // guards march in (0.8..1.6s) and lock his shoulders (1.6..2.2s), the iron shackles
+    // snap (2.2s -> total silence), he is forced down (2.55..3.2s), the elite guard winds
+    // up the spear (3.0..3.7s) and thrusts it into his chest (3.7..4.3s), then the bowed
+    // hold until the arrest CG cuts in at 5.6s.
     const struggleSheet = this.getBramaStruggleSheet();
-    // Staged to the choreography (no %8 wrap snap): kneel/rise while guards march,
-    // shove/seize/cuff during the struggle, then dragged-down -> bowed hold.
+    const bramaX = this.arrestFromBramaX;
+
     let struggleFrame: number;
-    if (t < 2.1) {
-      struggleFrame = Math.min(2, Math.floor(Math.max(0, t - 0.25) * 1.6));
-    } else if (t < 3.6) {
-      struggleFrame = 3 + Math.min(2, Math.floor((t - 2.1) * 2.1));
-    } else if (t < 3.95) {
+    if (t < ARREST_MARCH_END) {
+      struggleFrame = Math.min(2, Math.floor(Math.max(0, t - 0.3) * 2.2));
+    } else if (t < ARREST_SHACKLE_T) {
+      struggleFrame = 3;
+    } else if (t < ARREST_CROUCH_T) {
+      struggleFrame = 4;
+    } else if (t < ARREST_SHOVE_END) {
+      struggleFrame = 5;
+    } else if (t < ARREST_CROUCH_END) {
       struggleFrame = 6;
     } else {
       struggleFrame = 7;
     }
 
-    this.bramaActor.yOffset = 0;
+    // --- Brama: rising resistance before the cuffs, then the forced bow.
+    this.bramaActor.hidden = false;
+    this.bramaActor.alpha = 1;
     this.bramaActor.scaleX = 1;
     this.bramaActor.scaleY = 1;
     this.bramaActor.darkAura = false;
     this.bramaActor.pose = 'unmasked';
+    this.bramaActor.facing = 'left';
+    const crouched = t >= ARREST_CROUCH_T;
+    this.bramaActor.kneeling = crouched;
+    this.bramaActor.yOffset = crouched ? 7 : 0;
 
-    const guardLeftTarget = this.arrestFromBramaX - 34;
-    const guardRightTarget = this.arrestFromBramaX + 34;
+    if (t < ARREST_MARCH_END) {
+      this.bramaActor.x = bramaX;
+      this.bramaActor.lean = Math.sin(t * 16) * 0.04;
+      this.bramaActor.anim = {
+        sheet: struggleSheet,
+        frame: struggleFrame,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+      if (!this.arrestRiseDustDone && t >= 0.9) {
+        this.arrestRiseDustDone = true;
+        this.spawnDust(bramaX, 226, 1, 4, '#d4c9b8');
+      }
+    } else if (t < ARREST_SHACKLE_T) {
+      this.bramaActor.x = bramaX + Math.sin((t - ARREST_MARCH_END) * 9) * 5;
+      this.bramaActor.lean = Math.sin((t - ARREST_MARCH_END) * 12) * 0.09;
+      this.bramaActor.anim = {
+        sheet: struggleSheet,
+        frame: struggleFrame,
+        frameWidth: 80,
+        frameHeight: 64
+      };
+    } else {
+      this.bramaActor.x = bramaX;
+      this.bramaActor.lean = t < ARREST_CROUCH_END ? 0.09 : 0.1;
+      this.bramaActor.anim = {
+        sheet: struggleSheet,
+        frame: struggleFrame,
+        frameWidth: 80,
+        frameHeight: 64
+      };
 
-    if (t < 2.1) {
-      const marchP = this.easeInOutSine(Math.min(1, t / 1.5));
-      this.guardLeftActor.x = 278 + (guardLeftTarget - 278) * marchP;
+      if (!this.arrestShackled && t >= ARREST_SHACKLE_T) {
+        this.arrestShackled = true;
+        this.audio.playIronShackle();
+        // Hening dramatis: seluruh musik berhenti total.
+        this.audio.stopBgm();
+        this.camera.shake(3.2, 0.45);
+        this.spawnSparks(bramaX - 4, 198, '#cfe4ff', 8);
+        this.spawnDust(bramaX, 226, 0, 4, '#cfc3b0');
+      }
+    }
+
+    // --- Guards: march in, seize the shoulders, then the elite guard spears him.
+    const marchP = this.easeInOutSine(
+      Math.min(1, Math.max(0, (t - ARREST_RETREAT_SEC) / ARREST_MARCH_SEC))
+    );
+    const leftTarget = bramaX - ARREST_SPREAD;
+    const rightTarget = bramaX + ARREST_SPREAD;
+    this.guardLeftActor.alpha = 1;
+    this.guardRightActor.alpha = 1;
+
+    if (t < ARREST_MARCH_END) {
+      this.guardLeftActor.x = 278 + (leftTarget - 278) * marchP;
       this.guardLeftActor.facing = 'right';
-      this.guardLeftActor.alpha = 1;
       this.guardLeftActor.lean = 0;
       this.guardLeftActor.anim = {
         sheet: 'penjaga_walk',
@@ -6751,10 +6846,8 @@ export class BattleController {
         frameWidth: 64,
         frameHeight: 64
       };
-
-      this.guardRightActor.x = 325 + (guardRightTarget - 325) * marchP;
+      this.guardRightActor.x = 325 + (rightTarget - 325) * marchP;
       this.guardRightActor.facing = 'right';
-      this.guardRightActor.alpha = 1;
       this.guardRightActor.lean = 0;
       this.guardRightActor.anim = {
         sheet: 'pengawal_elit_walk',
@@ -6762,104 +6855,113 @@ export class BattleController {
         frameWidth: 80,
         frameHeight: 64
       };
-
-      this.bramaActor.x = this.arrestFromBramaX;
-      this.bramaActor.facing = 'left';
-      this.bramaActor.alpha = 1;
-      this.bramaActor.anim = {
-        sheet: struggleSheet,
-        frame: struggleFrame,
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      this.bramaActor.lean = Math.sin(t * 16) * 0.04;
-      if (!this.arrestRiseDustDone && t >= 1.1) {
-        this.arrestRiseDustDone = true;
-        this.spawnDust(this.bramaActor.x, 226, 1, 4, '#d4c9b8');
-      }
-    } else if (t < 4.2) {
-      // Guards close in and lock onto his shoulders while he thrashes before the cuffs snap.
-      const grabP = this.easeInOutSine(Math.min(1, (t - 2.1) / 0.5));
-      this.guardLeftActor.x = guardLeftTarget + 13 * grabP;
-      this.guardLeftActor.facing = 'left';
-      this.guardLeftActor.lean = -0.09 * grabP;
+    } else {
+      const grabP = this.easeInOutSine(Math.min(1, (t - ARREST_MARCH_END) / 0.45));
+      const leftX = leftTarget + (ARREST_SPREAD - ARREST_GRAB_SPREAD) * grabP;
+      const rightX = rightTarget - (ARREST_SPREAD - ARREST_GRAB_SPREAD) * grabP;
+      this.guardLeftActor.x = leftX;
+      this.guardLeftActor.facing = 'right';
+      this.guardLeftActor.lean = 0.09 * grabP;
       this.guardLeftActor.anim = {
-        sheet: 'penjaga_idle',
-        frame: Math.floor(this.elapsed * 6.4) % 8,
+        sheet: 'penjaga_grab',
+        frame: Math.floor(this.elapsed * 6.4) % 4,
         frameWidth: 64,
         frameHeight: 64
       };
-      this.guardRightActor.x = guardRightTarget - 13 * grabP;
-      this.guardRightActor.facing = 'left';
-      this.guardRightActor.lean = 0.09 * grabP;
-      this.guardRightActor.anim = {
-        sheet: 'pengawal_elit_idle',
-        frame: Math.floor(this.elapsed * 6.4) % 8,
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      this.bramaActor.x = this.arrestFromBramaX + Math.sin((t - 2.1) * 9) * 6;
-      this.bramaActor.facing = 'left';
-      this.bramaActor.anim = {
-        sheet: struggleSheet,
-        frame: struggleFrame,
-        frameWidth: 80,
-        frameHeight: 64
-      };
-      this.bramaActor.lean = Math.sin((t - 2.1) * 12) * 0.09;
 
-      if (!this.arrestShackled && t >= 3.6) {
-        this.arrestShackled = true;
-        this.audio.playIronShackle();
-        // Hening dramatis: seluruh musik berhenti total.
-        this.audio.stopBgm();
-        this.camera.shake(3.2, 0.45);
-        this.spawnSparks(this.bramaActor.x, 188, '#cfe4ff', 7);
-        this.spawnDust(this.bramaActor.x, 226, 0, 4, '#cfc3b0');
-        this.bramaActor.kneeling = true;
-        this.bramaActor.yOffset = 7;
-        this.bramaActor.lean = 0.12;
+      if (t < ARREST_THRUST_T) {
+        const idleFrame = Math.floor(this.elapsed * 6.4) % 8;
+        if (t < ARREST_WINDUP_T) {
+          this.guardRightActor.x = rightX;
+          this.guardRightActor.facing = 'left';
+          this.guardRightActor.lean = 0.09 * grabP;
+          this.guardRightActor.anim = {
+            sheet: 'pengawal_elit_idle',
+            frame: idleFrame,
+            frameWidth: 80,
+            frameHeight: 64
+          };
+        } else {
+          const windP = Math.min(1, (t - ARREST_WINDUP_T) / (ARREST_THRUST_T - ARREST_WINDUP_T));
+          this.guardRightActor.x = rightX + 4 * windP;
+          this.guardRightActor.facing = 'left';
+          this.guardRightActor.lean = -0.12 * (1 - windP);
+          this.guardRightActor.anim = {
+            sheet: 'pengawal_elit_windup',
+            frame: Math.min(7, Math.floor(windP * 8)),
+            frameWidth: 80,
+            frameHeight: 64
+          };
+        }
+      } else {
+        const thrustP = Math.min(1, (t - ARREST_THRUST_T) / (ARREST_THRUST_END - ARREST_THRUST_T));
+        this.guardRightActor.x = rightX + 6 * thrustP;
+        this.guardRightActor.facing = 'left';
+        this.guardRightActor.lean = 0.1;
+        this.guardRightActor.anim = {
+          sheet: 'pengawal_elit_thrust',
+          frame: Math.min(7, 1 + Math.floor(thrustP * 7)),
+          frameWidth: 80,
+          frameHeight: 64
+        };
+        if (!this.arrestThrustDone && thrustP > 0.55) {
+          this.arrestThrustDone = true;
+          this.camera.shake(2.4, 0.22);
+          this.camera.kick(4, 0);
+          this.spawnSparks(bramaX - 6, 200, '#ffd875', 9);
+          this.audio.playSwordClash();
+        }
+      }
+    }
+
+    // --- Asep & Surni: recoil to the wings so the arrest reads as a tight trio.
+    if (!this.arrestRecoiled) {
+      const p = this.easeInOutSine(Math.min(1, t / ARREST_RETREAT_SEC));
+      this.asepActor.yOffset = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.x = FINAL_ASEP_X + (ARREST_ASEP_RECOIL_X - FINAL_ASEP_X) * p;
+      this.asepActor.facing = 'left';
+      this.applyCutsceneRun(this.asepActor, dt, 13, 0.12, '#cfc3b0', 'unarmed');
+      this.surniActor.yOffset = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.x = SURNI_CLIMAX_X + (ARREST_SURNI_RECOIL_X - SURNI_CLIMAX_X) * p;
+      this.surniActor.facing = 'right';
+      this.applyCutsceneRun(this.surniActor, dt, 13, 0.12, '#e6dcd0');
+      if (t >= ARREST_RETREAT_SEC) {
+        this.arrestRecoiled = true;
+        this.arrestFromAsepX = ARREST_ASEP_RECOIL_X;
+        this.arrestFromSurniX = ARREST_SURNI_RECOIL_X;
       }
     } else {
-      this.bramaActor.x = this.arrestFromBramaX;
-      this.bramaActor.kneeling = true;
-      this.bramaActor.yOffset = 7;
-      this.bramaActor.lean = 0.1;
-      this.bramaActor.anim = {
-        sheet: struggleSheet,
-        frame: 7,
-        frameWidth: 80,
+      this.asepActor.yOffset = 0;
+      this.asepActor.lean = 0;
+      this.asepActor.scaleX = 1;
+      this.asepActor.scaleY = 1;
+      this.asepActor.x = this.arrestFromAsepX;
+      this.asepActor.facing = 'right';
+      this.asepActor.anim = {
+        sheet: 'asep_unarmed_idle',
+        frame: Math.floor(this.elapsed * 3.8) % 4,
+        frameWidth: 64,
+        frameHeight: 64
+      };
+      this.surniActor.yOffset = 0;
+      this.surniActor.lean = 0;
+      this.surniActor.scaleX = 1;
+      this.surniActor.scaleY = 1;
+      this.surniActor.x = this.arrestFromSurniX;
+      this.surniActor.facing = 'left';
+      this.surniActor.anim = {
+        sheet: 'surni_idle_battle',
+        frame: Math.floor(this.elapsed * 4.5) % 8,
+        frameWidth: 64,
         frameHeight: 64
       };
     }
 
-    // Asep & Surni hold their ground across the hall, tense and watchful.
-    this.asepActor.yOffset = 0;
-    this.asepActor.lean = 0;
-    this.asepActor.scaleX = 1;
-    this.asepActor.scaleY = 1;
-    this.asepActor.x = this.arrestFromAsepX;
-    this.asepActor.facing = 'right';
-    this.asepActor.anim = {
-      sheet: 'asep_unarmed_idle',
-      frame: Math.floor(this.elapsed * 3.8) % 4,
-      frameWidth: 64,
-      frameHeight: 64
-    };
-    this.surniActor.yOffset = 0;
-    this.surniActor.lean = 0;
-    this.surniActor.scaleX = 1;
-    this.surniActor.scaleY = 1;
-    this.surniActor.x = this.arrestFromSurniX;
-    this.surniActor.facing = 'left';
-    this.surniActor.anim = {
-      sheet: 'surni_idle_battle',
-      frame: Math.floor(this.elapsed * 4.5) % 8,
-      frameWidth: 64,
-      frameHeight: 64
-    };
-
-    if (!this.arrestCgStarted && t >= 4.2) {
+    if (!this.arrestCgStarted && t >= ENDING_C_ARREST_TIME) {
       this.arrestCgStarted = true;
       this.phase = 'ending_c_arrest_cg';
       this.showActionCg('ending_c_arrest');
@@ -6871,6 +6973,7 @@ export class BattleController {
   private beginEndingCRelief(): void {
     this.phase = 'ending_c_relief';
     this.phaseTimer = 0;
+    this.vfx.props = this.vfx.props.filter((prop) => prop.kind !== 'decree_letter');
     this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
     this.els.cg.overlay.classList.add('is-fading-out');
     this.cgFadeOutTimer = 1.2;
