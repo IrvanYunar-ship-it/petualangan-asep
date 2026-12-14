@@ -29,6 +29,8 @@ import sfxSpearThrust from '../assets/audio/sfx/sfx_spear_thrust.mp3';
 import sfxArmorShatter from '../assets/audio/sfx/sfx_armor_shatter.mp3';
 import sfxWeaponDrop from '../assets/audio/sfx/sfx_weapon_drop.mp3';
 import sfxHeavyStomp from '../assets/audio/sfx/sfx_heavy_stomp.mp3';
+import sfxKissChime from '../assets/audio/sfx/sfx_kiss_chime.mp3';
+import ambTamanIstana from '../assets/audio/ambient/ambient_taman_istana.mp3';
 
 const MUTE_STORAGE_KEY = 'kisah_asep_muted';
 const BGM_VOL_STORAGE_KEY = 'kisah_asep_bgm_vol';
@@ -47,7 +49,9 @@ type Mp3SfxId =
   | 'spear_thrust'
   | 'armor_shatter'
   | 'weapon_drop'
-  | 'heavy_stomp';
+  | 'heavy_stomp'
+  | 'kiss_chime'
+  | 'dawn_wind';
 
 const SFX_URLS: Record<Mp3SfxId, string> = {
   paper_unroll: sfxPaperUnroll,
@@ -63,7 +67,9 @@ const SFX_URLS: Record<Mp3SfxId, string> = {
   spear_thrust: sfxSpearThrust,
   armor_shatter: sfxArmorShatter,
   weapon_drop: sfxWeaponDrop,
-  heavy_stomp: sfxHeavyStomp
+  heavy_stomp: sfxHeavyStomp,
+  kiss_chime: sfxKissChime,
+  dawn_wind: ambTamanIstana
 };
 
 export interface BgmPlaybackInfo {
@@ -398,6 +404,8 @@ export class AudioEngine {
 
   private readonly sfxBuffers = new Map<Mp3SfxId, AudioBuffer>();
   private readonly sfxLoading = new Map<Mp3SfxId, Promise<AudioBuffer | null>>();
+  private windLoopSource: AudioBufferSourceNode | null = null;
+  private windLoopGain: GainNode | null = null;
   private sfxPreloadStarted = false;
 
   private currentTrack: BgmTrack = 'none';
@@ -1626,6 +1634,96 @@ export class AudioEngine {
       });
       this.playNoiseBurst(0.5, 1100, 0.02);
     }, { gain: 0.55, pitchJitter: 0.02, volumeJitter: 0.05 });
+  }
+
+  /** Chime/sparkle lembut untuk momen ciuman pertama Ending C. */
+  public playKissChime(): void {
+    this.playMp3Sfx('kiss_chime', () => {
+      this.playTone(1568, 0.34, 'sine', 0.05);
+      this.playTone(2093, 0.42, 'sine', 0.038, 0.09);
+      this.playTone(2637, 0.5, 'sine', 0.026, 0.18);
+      this.playMetallicRing([1046, 1568], 0.4, 0.03, true);
+    }, { gain: 0.5, pitchJitter: 0.02, volumeJitter: 0.05 });
+  }
+
+  /** Ambience angin subuh pelan (loop) selama adegan kiss Ending C. */
+  public startDawnWindLoop(): void {
+    if (this.windLoopSource) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) {
+      return;
+    }
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.masterGain);
+    const buffer = this.sfxBuffers.get('dawn_wind');
+    if (buffer && ctx.state === 'running') {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.connect(gain);
+      src.start(ctx.currentTime);
+      this.windLoopSource = src;
+      this.windLoopGain = gain;
+    } else {
+      void this.loadSfxBuffer('dawn_wind').then((buf) => {
+        if (!buf || this.windLoopSource || ctx.state !== 'running') {
+          return;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(gain);
+        src.start(ctx.currentTime);
+        this.windLoopSource = src;
+        this.windLoopGain = gain;
+      });
+      // Synth fallback: low wind bed dari noise ber-filter lowpass.
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.4;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      src.connect(filter);
+      filter.connect(gain);
+      src.start(ctx.currentTime);
+      this.windLoopSource = src;
+      this.windLoopGain = gain;
+    }
+    gain.gain.setTargetAtTime(0.3, ctx.currentTime, 0.6);
+  }
+
+  public stopDawnWindLoop(): void {
+    const ctx = this.ensureContext();
+    const gain = this.windLoopGain;
+    const src = this.windLoopSource;
+    this.windLoopSource = null;
+    this.windLoopGain = null;
+    if (!ctx || !gain || !src) {
+      return;
+    }
+    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.5);
+    window.setTimeout(() => {
+      try {
+        src.stop();
+      } catch {
+        // Ignore double-stop on already-finished sources.
+      }
+      try {
+        src.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore disconnect errors on already-released nodes.
+      }
+    }, 2200);
   }
 
   // ------------------------------------------------------------------ Battle one-shot SFX

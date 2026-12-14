@@ -1045,6 +1045,64 @@ export function getEndingCEmbraceLines(flags: StoryFlags): DialogueLine[] {
   ];
 }
 
+/** Ciuman pertama di Teras Fajar — sprite loop kiss setelah pelukan. */
+export function getEndingCKissLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Setelah pelukan itu meluruh, Asep mengangkat tangan — menangkup pipi Surni dengan hati-hati, seolah benda paling rapuh yang pernah ia jaga.'
+    },
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_lembut',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Kenapa tanganmu gemetar, Asep? ...Cukup begini saja memelukku. Aku nggak minta lebih.'
+    },
+    {
+      speaker: 'Asep',
+      roleTitle: 'Pengawal Istana',
+      portrait: 'asep_normal',
+      side: 'left',
+      voicePitch: 'asep',
+      text: flags.confessedInGarden
+        ? 'Aku gemetar karena akhirnya benar. Dan hari ini aku mau satu janji lagi — bukan sebagai pengawal, tapi sebagai milikmu.'
+        : 'Aku gemetar karena terlalu lama menahan diri. Dan hari ini aku mau satu janji lagi — bukan sebagai pengawal, tapi sebagai milikmu.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: 'Surni memejamkan mata dan menengadahkan wajahnya. Angin subuh menahan napas — lalu ciuman pertama mekar di bawah langit keemasan.'
+    }
+  ];
+}
+
+/** Baris penutup saat CG ciuman pertama reveal penuh. */
+export function getEndingCKissCgLines(flags: StoryFlags): DialogueLine[] {
+  return [
+    {
+      speaker: 'Putri Surni',
+      roleTitle: 'Putri Bangsawan',
+      portrait: 'surni_menangis',
+      side: 'right',
+      voicePitch: 'surni',
+      text: 'Airmata bahagianya meluncur pipi. Sebelum fajar terakhir dalam hidupku... tetaplah di sini, di sisiku, Asep.'
+    },
+    {
+      speaker: 'Narator',
+      side: 'center',
+      voicePitch: 'narrator',
+      text: flags.confessedInGarden
+        ? 'Matahari yang terbit mengunci mereka dalam cahaya emas. Mulai hari itu, tak ada lagi bayangan yang berani memisahkan.'
+        : 'Matahari yang terbit mengunci mereka dalam cahaya emas. Sisa malam-malam yang panjang tak lagi pernah menakuti mereka berdua.'
+    }
+  ];
+}
+
 /** Momen kelegaan serius di Balairung sebelum fajar — tanpa pelukan romantis dulu. */
 export function getEndingCReliefLines(flags: StoryFlags): DialogueLine[] {
   return [

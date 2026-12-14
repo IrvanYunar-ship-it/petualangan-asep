@@ -41,6 +41,7 @@ import cgEndingB from '../assets/cg/cg_ending_b.png';
 import cgEndingC from '../assets/cg/cg_ending_c.png';
 import cgEndingCArrest from '../assets/cg/cg_ending_c_arrest.png';
 import cgEndingCEmbrace from '../assets/cg/cg_ending_c_embrace.png';
+import cgEndingCRomance from '../assets/cg/cg_ending_c_romance.png';
 import cgEndingDStandoff from '../assets/cg/cg_ending_d_standoff.png';
 import cgEndingDStomp from '../assets/cg/cg_ending_d_stomp.png';
 import cgEndingDSurniCry from '../assets/cg/cg_ending_d_surni_cry.png';
@@ -154,6 +155,7 @@ const CG_URLS: Record<CgId, string> = {
   ending_c: cgEndingC,
   ending_c_arrest: cgEndingCArrest,
   ending_c_embrace: cgEndingCEmbrace,
+  ending_c_romance: cgEndingCRomance,
   ending_d_standoff: cgEndingDStandoff,
   ending_d_stomp: cgEndingDStomp,
   ending_d_surni_cry: cgEndingDSurniCry

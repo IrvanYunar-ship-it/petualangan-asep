@@ -6426,6 +6426,175 @@ def render_asep_surni_dawn_romance_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 22, 68, 61)
 
 
+def render_asep_surni_kiss_frame(frame_idx: int) -> Image.Image:
+    """
+    12-frame (96x64) Ending C first kiss on Teras Fajar: f0-f1 continue the dawn
+    romance embrace hold -> f2 Asep cups Surni's cheek -> f3-f4 she closes her
+    eyes and they lean in -> f5-f11 loopable kiss hold (breathing, blush pulse,
+    shawl & batik sway in the dawn breeze).
+    """
+    W, H = 96, 64
+    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    AP = ASEP_PAL
+    SP = SURNI_PAL
+
+    idx = max(0, min(11, frame_idx))
+    embracing = idx <= 1
+    cupping = idx >= 1
+    kissing = idx >= 4
+    loop_idx = (idx - 5) % 7 if idx >= 5 else 0
+    phase = ((idx if idx < 5 else loop_idx) / 7.0) * math.pi * 2
+    breeze = round(math.sin(phase) * 2.2)
+    breath = 1 if idx >= 5 and loop_idx in (3, 4, 5) else 0
+
+    cy = 62
+
+    # --- Asep on the left (facing right, kissing pose)
+    a_cx = 35
+    a_hip_x = a_cx
+    a_hip_y = cy - 17 - breath
+    a_lean = 3 if kissing else 2
+    a_sh_x = a_hip_x + a_lean
+    a_sh_y = a_hip_y - 13
+    a_hx = a_sh_x + (2 if kissing else 1)
+    a_hy = a_sh_y - 8 + (1 if kissing else 0)
+
+    draw_poly_limb(d, (a_hip_x - 2, a_hip_y), (a_cx - 4, cy - 2), 3.6, AP["pants"])
+    d.rectangle([a_cx - 6, cy - 3, a_cx - 1, cy], fill=AP["boots"])
+    draw_poly_limb(d, (a_hip_x + 2, a_hip_y), (a_cx + 5, cy - 2), 3.8, AP["pants_hi"])
+    d.rectangle([a_cx + 3, cy - 3, a_cx + 8, cy], fill=AP["boots"])
+
+    d.polygon([
+        (a_hip_x - 5, a_hip_y - 2), (a_hip_x + 5, a_hip_y - 2),
+        (a_hip_x + 6, a_hip_y + 7), (a_hip_x - 6 + breeze, a_hip_y + 7),
+    ], fill=AP["batik"])
+    d.line([(a_hip_x + 1, a_hip_y), (a_hip_x + 3, a_hip_y + 5)], fill=AP["batik_hi"], width=2)
+    for dx, dy in ((-2, 2), (2, 2), (0, 4)):
+        d.point((a_hip_x + dx, a_hip_y + dy), fill=AP["batik_dot"])
+    d.rectangle([a_hip_x - 5, a_hip_y - 2, a_hip_x + 5, a_hip_y], fill=AP["sash"])
+    d.polygon([
+        (a_hip_x - 1, a_hip_y), (a_hip_x + 1, a_hip_y),
+        (a_hip_x - 1 + breeze, a_hip_y + 8), (a_hip_x - 3 + breeze, a_hip_y + 7),
+    ], fill=AP["sash"])
+
+    d.polygon([
+        (a_sh_x - 4, a_sh_y), (a_sh_x + 5, a_sh_y),
+        (a_hip_x + 4, a_hip_y - 1), (a_hip_x - 4, a_hip_y - 1),
+    ], fill=AP["tunic"])
+    d.line([(a_sh_x - 3, a_sh_y + 1), (a_hip_x - 3, a_hip_y - 2)], fill=AP["tunic_sh"], width=2)
+    d.line([(a_sh_x + 2, a_sh_y + 2), (a_hip_x + 2, a_hip_y - 2)], fill=AP["tunic_hi"], width=2)
+    d.line([(a_sh_x - 3, a_sh_y + 2), (a_hip_x + 3, a_hip_y - 3)], fill=AP["leather"], width=2)
+    d.rectangle([a_sh_x, a_sh_y + 5, a_sh_x + 1, a_sh_y + 6], fill=AP["buckle"])
+    d.rectangle([a_sh_x - 5, a_sh_y - 1, a_sh_x + 1, a_sh_y + 4], fill=AP["leather"])
+    d.rectangle([a_sh_x - 4, a_sh_y - 1, a_sh_x, a_sh_y + 1], fill=AP["leather_hi"])
+
+    d.rectangle([a_sh_x - 1, a_sh_y - 3, a_sh_x + 2, a_sh_y], fill=AP["skin_sh"])
+    d.rectangle([a_hx - 4, a_hy - 5, a_hx + 5, a_hy + 4], fill=AP["skin"])
+    d.rectangle([a_hx - 4, a_hy - 2, a_hx - 2, a_hy + 4], fill=AP["skin_sh"])
+    d.rectangle([a_hx - 5, a_hy - 9, a_hx + 5, a_hy - 4], fill=AP["hair"])
+    d.rectangle([a_hx - 6, a_hy - 7, a_hx - 3, a_hy + 1], fill=AP["hair"])
+    d.rectangle([a_hx - 4, a_hy - 11, a_hx - 1, a_hy - 8], fill=AP["hair"])
+    d.rectangle([a_hx + 1, a_hy - 11, a_hx + 4, a_hy - 8], fill=AP["hair"])
+    d.point((a_hx - 2, a_hy - 9), fill=AP["hair_hi"])
+    d.point((a_hx + 2, a_hy - 9), fill=AP["hair_hi"])
+    d.rectangle([a_hx - 1, a_hy - 3, a_hx + 5, a_hy + 1], fill=AP["glass_frame"])
+    d.rectangle([a_hx, a_hy - 2, a_hx + 1, a_hy], fill=AP["glass_lens"])
+    d.rectangle([a_hx + 3, a_hy - 2, a_hx + 4, a_hy], fill=AP["glass_lens"])
+    d.line([(a_hx - 4, a_hy - 2), (a_hx - 1, a_hy - 2)], fill=AP["glass_frame"], width=1)
+    d.point((a_hx + 1, a_hy + 2), fill=SP["blush"])
+    if kissing:
+        d.point((a_hx + 4, a_hy + 2), fill=AP["skin_sh"])
+
+    # --- Surni on the right (facing left, tilting up into the kiss)
+    s_cx = 46 if embracing else 53
+    s_hip_x = s_cx
+    s_hip_y = cy - 16 - breath
+    s_lean = -3 if kissing else -2
+    s_sh_x = s_hip_x + s_lean
+    s_sh_y = s_hip_y - 11
+    s_hx = s_sh_x - (1 if kissing else 0)
+    s_hy = s_sh_y - 7 + (-1 if kissing else 0)
+
+    d.polygon([
+        (s_hx + 3, s_hy - 4), (s_hx + 1, s_hy),
+        (s_hx + 7 - breeze, s_hy + 9), (s_hx + 10 - breeze, s_hy + 4),
+    ], fill=SP["hair"])
+    d.line([(s_hx + 4, s_hy - 2), (s_hx + 8 - breeze, s_hy + 4)], fill=SP["hair_hi"], width=1)
+    d.polygon([
+        (s_sh_x + 3, s_sh_y + 1), (s_sh_x - 1, s_sh_y + 3),
+        (s_hip_x + 5 - breeze, s_hip_y + 9 + breath),
+        (s_hip_x + 12 - breeze * 1.4, s_hip_y + 5 - breath),
+        (s_hip_x + 8 - breeze, s_hip_y + 1),
+    ], fill=SP["shawl"])
+    d.line([(s_sh_x + 2, s_sh_y + 2), (s_hip_x + 10 - breeze * 1.2, s_hip_y + 5)], fill=SP["shawl_hi"], width=1)
+
+    d.rectangle([s_cx - 4, cy - 2, s_cx, cy], fill=SP["gold_hi"])
+    d.rectangle([s_cx + 1, cy - 2, s_cx + 5, cy], fill=SP["gold"])
+    d.polygon([
+        (s_hip_x - 4, s_hip_y), (s_hip_x + 4, s_hip_y),
+        (s_hip_x + 6 - breeze * 0.4, cy - 3), (s_hip_x - 5, cy - 3),
+    ], fill=SP["batik"])
+    d.line([(s_hip_x + 3, s_hip_y + 1), (s_hip_x + 5 - breeze * 0.3, cy - 4)], fill=SP["batik_sh"], width=2)
+    d.line([(s_hip_x - 2, s_hip_y + 1), (s_hip_x - 3, cy - 4)], fill=SP["batik_hi"], width=1)
+    d.line([(s_hip_x - 5, cy - 3), (s_hip_x + 6 - breeze * 0.4, cy - 3)], fill=SP["gold"], width=1)
+    for dx, dy in ((-2, 3), (1, 4), (-1, 7), (2, 8), (-2, 10)):
+        d.point((s_hip_x + dx, s_hip_y + dy), fill=SP["gold_hi"])
+
+    d.polygon([
+        (s_sh_x - 4, s_sh_y), (s_sh_x + 4, s_sh_y),
+        (s_hip_x + 4, s_hip_y + 2), (s_hip_x - 4, s_hip_y + 2),
+    ], fill=SP["kebaya"])
+    d.line([(s_sh_x - 2, s_sh_y + 1), (s_hip_x - 2, s_hip_y)], fill=SP["kebaya_hi"], width=1)
+    d.rectangle([s_sh_x - 2, s_sh_y + 2, s_sh_x, s_sh_y + 4], fill=SP["gold_hi"])
+    d.rectangle([s_sh_x - 4, s_sh_y, s_sh_x + 4, s_sh_y + 3], fill=SP["shawl"])
+
+    d.rectangle([s_sh_x - 1, s_sh_y - 2, s_sh_x + 1, s_sh_y], fill=SP["skin_sh"])
+    d.rectangle([s_hx - 4, s_hy - 4, s_hx + 4, s_hy + 4], fill=SP["skin"])
+    d.rectangle([s_hx + 2, s_hy - 1, s_hx + 4, s_hy + 4], fill=SP["skin_sh"])
+    if embracing or kissing:
+        d.line([(s_hx - 2, s_hy), (s_hx - 1, s_hy)], fill=SP["outline"], width=1)
+    else:
+        d.rectangle([s_hx - 2, s_hy - 1, s_hx - 1, s_hy], fill=SP["outline"])
+    d.rectangle([s_hx - 2, s_hy + 1, s_hx - 1, s_hy + 2], fill=SP["blush"])
+    if kissing and loop_idx in (2, 5):
+        d.point((s_hx - 3, s_hy + 1), fill=SP["blush"])
+    d.rectangle([s_hx - 4, s_hy - 8, s_hx + 5, s_hy - 4], fill=SP["hair"])
+    d.rectangle([s_hx + 3, s_hy - 6, s_hx + 5, s_hy + 1], fill=SP["hair"])
+    d.line([(s_hx - 2, s_hy - 7), (s_hx + 3, s_hy - 7)], fill=SP["hair_hi"], width=1)
+    d.rectangle([s_hx + 1, s_hy - 4, s_hx + 2, s_hy + 4], fill=SP["hair"])
+    d.rectangle([s_hx - 4, s_hy - 4, s_hx - 3, s_hy + 3], fill=SP["hair"])
+    d.rectangle([s_hx + 3, s_hy - 9, s_hx + 6, s_hy - 6], fill=SP["gold"])
+    d.point((s_hx + 5, s_hy - 9), fill=SP["gold_hi"])
+
+    # --- Hands: embrace wrap -> cheek cup -> resting on his forearm
+    if embracing:
+        draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), (s_sh_x + 2, s_sh_y + 3 + breath), 2.8, AP["tunic_sh"])
+        draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), (s_hip_x + 1, s_hip_y + 2), 3.2, AP["tunic_hi"])
+        d.rectangle([s_hip_x, s_hip_y + 1, s_hip_x + 2, s_hip_y + 3], fill=AP["skin"])
+        draw_poly_limb(d, (s_sh_x - 1, s_sh_y + 2), (a_sh_x + 4, a_sh_y + 5 + breath), 2.6, SP["kebaya_hi"])
+        d.rectangle([a_sh_x + 3, a_sh_y + 4, a_sh_x + 5, a_sh_y + 6], fill=SP["skin"])
+    elif not kissing:
+        draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), (s_hx - 3, s_hy - 1), 3.0, AP["tunic_hi"])
+        d.rectangle([s_hx - 4, s_hy - 2, s_hx - 2, s_hy], fill=AP["skin"])
+        draw_poly_limb(d, (s_sh_x - 1, s_sh_y + 2), (a_sh_x + 4, a_sh_y + 5), 2.6, SP["kebaya_hi"])
+        d.rectangle([a_sh_x + 3, a_sh_y + 4, a_sh_x + 5, a_sh_y + 6], fill=SP["skin"])
+    else:
+        draw_poly_limb(d, (a_sh_x + 2, a_sh_y + 2), (s_hx - 3, s_hy - 1), 3.0, AP["tunic_hi"])
+        d.rectangle([s_hx - 4, s_hy - 2, s_hx - 2, s_hy], fill=AP["skin"])
+        draw_poly_limb(d, (s_sh_x - 1, s_sh_y + 2), (a_sh_x + 4, a_sh_y + 5 + breath), 2.6, SP["kebaya_hi"])
+        d.rectangle([a_sh_x + 3, a_sh_y + 4, a_sh_x + 5, a_sh_y + 6], fill=SP["skin"])
+
+    if kissing:
+        # Warm golden dawn rim-light on the couple
+        d.point((a_hx + 4, a_hy - 8), fill=SP["gold_hi"])
+        d.point((s_hx - 3, s_hy - 7), fill=SP["gold_hi"])
+        d.point((a_hx + 5, a_hy - 6), fill=SP["gold_hi"])
+
+    outlined = add_outline(body, AP["outline"])
+    return add_ground_shadow(outlined, 26, 66, 61)
+
+
 def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
     """
     8-frame (112x64) Ending B mutual impale: Asep (left, facing right) and Raphael (right, facing left)
@@ -7171,6 +7340,8 @@ def build_npc_sheets():
     # 28b. asep_surni_dawn_romance (12 frames, 96x64): Teras Fajar "Hapus Jarak" choreography —
     # Surni closes the gap & reaches for Asep's hand, he answers, then a warm dawn embrace.
     save_sheet("asep_surni_dawn_romance", [render_asep_surni_dawn_romance_frame(i) for i in range(12)])
+    # 28c. asep_surni_kiss (12 frames, 96x64): Ending C first-kiss hold loop after the embrace
+    save_sheet("asep_surni_kiss", [render_asep_surni_kiss_frame(i) for i in range(12)])
 
     # 29. mutual_impale_clash (8 frames, 112x64): Ending B point-blank mutual impale
     save_sheet("mutual_impale_clash", [render_mutual_impale_clash_frame(i) for i in range(8)])

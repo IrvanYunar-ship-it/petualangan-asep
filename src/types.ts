@@ -94,6 +94,7 @@ export type CgId =
   | 'ending_c'
   | 'ending_c_arrest'
   | 'ending_c_embrace'
+  | 'ending_c_romance'
   | 'ending_d_standoff'
   | 'ending_d_stomp'
   | 'ending_d_surni_cry';
@@ -212,6 +213,7 @@ export type BattleSheetId =
   | 'asep_surni_reunion'
   | 'raphael_arrest_struggle'
   | 'asep_surni_dawn_romance'
+  | 'asep_surni_kiss'
   | 'asep_scuba_dance'
   | 'surni_scuba_dance'
   | 'cat_scuba_bubble'

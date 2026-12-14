@@ -57,6 +57,8 @@ import {
   getEndingCDawnFormalLines,
   getEndingCDawnRomanceLines,
   getEndingCEmbraceLines,
+  getEndingCKissCgLines,
+  getEndingCKissLines,
   getEndingCExposeLines,
   getEndingCReliefLines,
   getEndingCScubaCooldownLines,
@@ -178,6 +180,8 @@ type BattlePhase =
   | 'ending_c_cg'
   | 'ending_c_dawn_romance'
   | 'ending_c_embrace_cg'
+  | 'ending_c_kiss'
+  | 'ending_c_kiss_cg'
   | 'ending_c_cinematic_crawl'
   | 'ending_d_breach'
   | 'ending_d_intro_dialogue'
@@ -248,6 +252,12 @@ const ENDING_B_ASEP_COUNTER_TIME = 1.25;
 const ENDING_B_MUTUAL_KILL_TIME = 13.4;
 const ENDING_B_BERSERK_CG_TIME = 4.2;
 const ENDING_C_ARREST_TIME = 7.6;
+const KISS_PAUSE_SEC = 1.2;
+const KISS_INTRO_SEC = 2.4;
+const KISS_INTRO_FRAMES = 5;
+const KISS_HOLD_SEC = 2.6;
+const KISS_CRANE_SEC = 2.2;
+const KISS_CRANE_Y = 46;
 const ENDING_A_CRAWL_DURATION = 58.0;
 const ENDING_B_CRAWL_DURATION = 58.0;
 const ENDING_C_CRAWL_DURATION = 54.0;
@@ -531,6 +541,12 @@ export class BattleController {
   private scubaSparkAccum = 0;
   private scubaBubbleActor: CutsceneActor | null = null;
   private dawnRomanceActor: CutsceneActor | null = null;
+  private kissRomanceActor: CutsceneActor | null = null;
+  private kissDialogueStarted = false;
+  private kissCraneStarted = false;
+  private kissCraneTimer = 0;
+  private kissChimePlayed = false;
+  private kissMoteAccum = 0;
 
   private guestActors: CutsceneActor[] = [];
   private guestBaseX: number[] = [];
@@ -760,7 +776,8 @@ export class BattleController {
     }
     if (
       this.phase === 'ending_c_cg' ||
-      this.phase === 'ending_c_dawn_romance'
+      this.phase === 'ending_c_dawn_romance' ||
+      this.phase === 'ending_c_kiss'
     ) {
       return 'taman_istana';
     }
@@ -772,6 +789,7 @@ export class BattleController {
     }
     if (
       this.phase === 'ending_c_embrace_cg' ||
+      this.phase === 'ending_c_kiss_cg' ||
       this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_cinematic_crawl'
     ) {
@@ -829,6 +847,12 @@ export class BattleController {
     this.scubaSparkAccum = 0;
     this.audio.stopScubaDanceLoop();
     this.dawnRomanceActor = null;
+    this.kissRomanceActor = null;
+    this.kissDialogueStarted = false;
+    this.kissCraneStarted = false;
+    this.kissCraneTimer = 0;
+    this.kissChimePlayed = false;
+    this.audio.stopDawnWindLoop();
     this.callbacks.onSetStageLocation?.(null);
     this.guestActors = [];
     this.guestBaseX = [];
@@ -1480,6 +1504,20 @@ export class BattleController {
 
       case 'ending_c_dawn_romance': {
         this.updateEndingCDawnRomance(cutsceneDt);
+        break;
+      }
+
+      case 'ending_c_kiss': {
+        this.updateEndingCKiss(cutsceneDt);
+        break;
+      }
+
+      case 'ending_c_kiss_cg': {
+        this.phaseTimer += dt;
+        this.applyDialogueAliveState();
+        if (this.kissRomanceActor && this.phaseTimer > 1) {
+          this.kissRomanceActor.hidden = true;
+        }
         break;
       }
 
@@ -4099,7 +4137,7 @@ export class BattleController {
       return;
     }
 
-    if (this.phase === 'ending_c_dawn_romance') {
+    if (this.phase === 'ending_c_dawn_romance' || this.phase === 'ending_c_kiss') {
       this.camera.focusPoint(280, 560, 1.02 + Math.min(1, this.phaseTimer / 7) * 0.05, dt);
       return;
     }
@@ -7251,6 +7289,142 @@ export class BattleController {
     this.els.cg.overlay.dataset.cg = 'c';
     this.els.cg.overlay.classList.add('is-dialogue-backdrop');
     this.dialogue.start(getEndingCEmbraceLines(this.flags), () =>
+      this.beginEndingCKiss()
+    );
+  }
+
+  private beginEndingCKiss(): void {
+    this.els.cg.overlay.classList.remove('is-dialogue-backdrop');
+    this.els.cg.overlay.classList.add('is-fading-out');
+    this.cgFadeOutTimer = 1.3;
+    this.cgShown = false;
+
+    this.phase = 'ending_c_kiss';
+    this.phaseTimer = 0;
+    this.kissDialogueStarted = false;
+    this.kissCraneStarted = false;
+    this.kissCraneTimer = 0;
+    this.kissChimePlayed = false;
+    this.kissMoteAccum = 0;
+
+    if (this.dawnRomanceActor) {
+      this.dawnRomanceActor.hidden = true;
+    }
+    this.surniActor.hidden = true;
+    this.raphaelActor.hidden = true;
+    this.guardLeftActor.hidden = true;
+    this.guardRightActor.hidden = true;
+    this.asepActor.hidden = true;
+
+    const kissSheet: BattleSheetId = this.assets.getBattleSheet('asep_surni_kiss')
+      ? 'asep_surni_kiss'
+      : 'asep_surni_dawn_romance';
+    this.kissRomanceActor = {
+      id: 'ending_c_kiss_pair',
+      visual: 'asep',
+      pose: 'idle',
+      anim: { sheet: kissSheet, frame: 0, frameWidth: 96, frameHeight: 64 },
+      x: 280,
+      facing: 'right'
+    };
+    this.vfx.actorOverrides = [this.kissRomanceActor];
+
+    this.audio.startDawnWindLoop();
+  }
+
+  private updateEndingCKiss(dt: number): void {
+    this.phaseTimer += dt;
+    const actor = this.kissRomanceActor;
+    if (!actor) {
+      return;
+    }
+
+    if (!this.kissDialogueStarted) {
+      if (this.phaseTimer < KISS_PAUSE_SEC) {
+        return;
+      }
+      this.kissDialogueStarted = true;
+      this.dialogue.start(getEndingCKissLines(this.flags), () => {
+        this.kissCraneStarted = true;
+      });
+    }
+
+    const kt = this.phaseTimer - KISS_PAUSE_SEC;
+    const sheet =
+      this.assets.getBattleSheet('asep_surni_kiss') ??
+      this.assets.getBattleSheet('asep_surni_dawn_romance');
+    const maxFrames = sheet ? Math.max(1, Math.floor(sheet.width / 96)) : 12;
+    const introFrames = Math.min(KISS_INTRO_FRAMES, Math.max(1, maxFrames - 2));
+    let frame: number;
+    if (kt < KISS_INTRO_SEC) {
+      frame = Math.min(introFrames - 1, Math.floor((kt / KISS_INTRO_SEC) * introFrames));
+    } else {
+      const holdFrames = Math.max(1, maxFrames - introFrames);
+      frame = introFrames + Math.floor(((kt - KISS_INTRO_SEC) / KISS_HOLD_SEC) % holdFrames);
+    }
+    actor.anim = {
+      sheet: actor.anim?.sheet ?? 'asep_surni_dawn_romance',
+      frame,
+      frameWidth: 96,
+      frameHeight: 64
+    };
+
+    if (!this.kissChimePlayed && kt >= KISS_INTRO_SEC) {
+      this.kissChimePlayed = true;
+      this.audio.playKissChime();
+      this.spawnSparks(280, 150, '#ffd875', 14);
+      this.spawnSparks(280, 150, '#f6c9d5', 10);
+      actor.glint = { color: '#ffe08a', intensity: 0.9, offsetX: 8, offsetY: -32 };
+    } else if (this.kissChimePlayed && actor.glint) {
+      actor.glint.intensity = Math.max(0, actor.glint.intensity - dt * 0.8);
+      if (actor.glint.intensity <= 0.05) {
+        actor.glint = undefined;
+      }
+    }
+
+    this.cutsceneDustAccum += dt;
+    if (this.cutsceneDustAccum >= 0.22) {
+      this.cutsceneDustAccum = 0;
+      const px = 280 + (Math.random() - 0.5) * 140;
+      const py = 120 + Math.random() * 70;
+      this.spawnSparks(px, py, Math.random() < 0.5 ? '#ffe0a8' : '#f6c9d5', 1);
+    }
+
+    if (this.kissCraneStarted) {
+      this.kissCraneTimer += dt;
+      const p = Math.min(1, this.kissCraneTimer / KISS_CRANE_SEC);
+      const eased = p * p * (3 - 2 * p);
+      this.camera.y = -KISS_CRANE_Y * eased;
+      this.kissMoteAccum += dt;
+      if (this.kissMoteAccum >= 0.07) {
+        this.kissMoteAccum = 0;
+        this.vfx.sparks.push({
+          x: 280 + (Math.random() - 0.5) * 90,
+          y: 170 + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -55 - Math.random() * 45,
+          color: Math.random() < 0.5 ? '#ffe0a8' : '#fff2cf',
+          size: Math.random() < 0.3 ? 2 : 1,
+          life: 1.1,
+          maxLife: 1.1
+        });
+      }
+      if (p >= 1) {
+        this.beginEndingCKissCg();
+      }
+    }
+  }
+
+  private beginEndingCKissCg(): void {
+    this.phase = 'ending_c_kiss_cg';
+    this.phaseTimer = 0;
+    this.camera.y = 0;
+    this.audio.stopDawnWindLoop();
+    this.audio.playBgm('ending_c', { fadeInMs: 1400 });
+    this.showActionCg('ending_c_romance');
+    this.els.cg.overlay.dataset.cg = 'c';
+    this.els.cg.overlay.classList.add('is-dialogue-backdrop');
+    this.dialogue.start(getEndingCKissCgLines(this.flags), () =>
       this.startEndingCCinematicCrawl()
     );
   }
@@ -8980,6 +9154,7 @@ export class BattleController {
       this.phase === 'ending_c_relief' ||
       this.phase === 'ending_c_scuba_dance' ||
       this.phase === 'ending_c_dawn_romance' ||
+      this.phase === 'ending_c_kiss' ||
       this.phase === 'ending_c_embrace_cg' ||
       this.phase === 'ending_d_breach' ||
       this.phase === 'ending_d_intro_dialogue' ||
