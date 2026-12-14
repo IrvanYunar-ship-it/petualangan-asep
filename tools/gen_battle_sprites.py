@@ -138,6 +138,239 @@ ELIT_PAL = {
 }
 
 
+# ------------------------------------------------------------------ Sheet Manifest
+# Single source of truth for sprite-sheet dimensions & playback timing.
+#
+# Every sheet emitted by save_sheet() MUST be declared in SHEET_MANIFEST. The
+# manifest drives save_sheet() validation and is mirrored to the generated
+# TypeScript module src/game/battleSheetMeta.ts so gameplay never has to
+# hardcode frame dimensions/timing again.
+#
+# Tuple layout: (frame_w, frame_h, frame_count, fps, loop, facing)
+#   - Asep / Surni / NPC  : 64x64
+#   - Brama / Elite / Cat : 80x64
+#   - Duo romance sheets  : 96x64
+#   - Mutual impale clash : 112x64
+# baseline_y is the logical foot line used by add_ground_shadow() (y = 61).
+_MANIFEST_SEED = {
+    "asep_idle_battle": (64, 64, 8, 8.0, True, "right"),
+    "asep_explore_idle": (64, 64, 8, 8.0, True, "right"),
+    "asep_scuba_dance": (64, 64, 16, 8.67, True, "front"),
+    "asep_explore_walk": (64, 64, 8, 8.0, True, "right"),
+    "asep_draw": (64, 64, 6, 12.0, False, "right"),
+    "asep_unarmed_idle": (64, 64, 4, 8.0, True, "right"),
+    "asep_drop_golok": (64, 64, 8, 12.0, False, "right"),
+    "asep_turn_shock": (64, 64, 4, 12.0, False, "right"),
+    "asep_unarmed_walk": (64, 64, 8, 8.0, True, "right"),
+    "asep_unarmed_pause": (64, 64, 6, 8.0, True, "right"),
+    "asep_unarmed_walk_resolve": (64, 64, 8, 8.0, True, "right"),
+    "asep_gaze_castle": (64, 64, 4, 12.0, False, "right"),
+    "asep_hill_walk": (64, 64, 6, 8.0, True, "right"),
+    "asep_hill_walk_front": (64, 64, 6, 8.0, True, "front"),
+    "asep_sprint_swing": (64, 64, 6, 12.0, False, "right"),
+    "asep_run": (64, 64, 8, 8.0, True, "right"),
+    "asep_atk1": (64, 64, 8, 12.0, False, "right"),
+    "asep_atk2": (64, 64, 8, 12.0, False, "right"),
+    "asep_atk3": (64, 64, 10, 12.0, False, "right"),
+    "asep_dash": (64, 64, 8, 12.0, False, "right"),
+    "asep_parry": (64, 64, 8, 12.0, False, "right"),
+    "asep_riposte": (64, 64, 8, 12.0, False, "right"),
+    "asep_special": (64, 64, 12, 12.0, False, "right"),
+    "asep_hurt": (64, 64, 6, 12.0, False, "right"),
+    "asep_down": (64, 64, 5, 12.0, False, "right"),
+    "asep_kneel": (64, 64, 6, 12.0, False, "right"),
+    "asep_pickup_parry": (64, 64, 7, 12.0, False, "right"),
+    "asep_p3_clash": (64, 64, 6, 12.0, False, "right"),
+    "asep_p3_death": (64, 64, 8, 12.0, False, "right"),
+    "asep_p3_idle": (64, 64, 8, 8.0, True, "right"),
+    "asep_p3_critical_idle": (64, 64, 8, 8.0, True, "right"),
+    "asep_p3_atk4": (64, 64, 8, 12.0, False, "right"),
+    "asep_p3_followup": (64, 64, 7, 12.0, False, "right"),
+    "asep_p3_ult_duka": (64, 64, 10, 12.0, False, "right"),
+    "asep_skill_kilat": (64, 64, 10, 12.0, False, "right"),
+    "asep_skill_wave": (64, 64, 8, 12.0, False, "right"),
+    "asep_ult_surya": (64, 64, 14, 12.0, False, "right"),
+    "asep_wedding_guard": (64, 64, 8, 8.0, True, "right"),
+    "asep_wedding_breach_slash": (64, 64, 8, 12.0, False, "right"),
+    "asep_wedding_clash": (64, 64, 10, 12.0, False, "right"),
+    "asep_wedding_rush": (64, 64, 8, 12.0, False, "right"),
+    "asep_wedding_multipary": (64, 64, 8, 12.0, False, "right"),
+    "asep_wedding_run_lower": (64, 64, 8, 8.0, True, "right"),
+    "asep_wedding_run": (64, 64, 6, 8.0, True, "right"),
+    "asep_wedding_turn_shock": (64, 64, 4, 12.0, False, "right"),
+    "asep_wedding_death": (64, 64, 8, 12.0, False, "right"),
+    "brama_p1_idle": (80, 64, 8, 8.0, True, "right"),
+    "brama_p1_walk": (80, 64, 8, 8.0, True, "right"),
+    "brama_p1_cleave": (80, 64, 8, 12.0, False, "right"),
+    "brama_p1_stagger": (80, 64, 6, 12.0, False, "right"),
+    "brama_p2_idle": (80, 64, 8, 8.0, True, "right"),
+    "brama_p2_walk": (80, 64, 8, 8.0, True, "right"),
+    "brama_p2_combo1": (80, 64, 8, 12.0, False, "right"),
+    "brama_p2_combo2": (80, 64, 8, 12.0, False, "right"),
+    "brama_p2_slam": (80, 64, 10, 12.0, False, "right"),
+    "brama_p2_lunge": (80, 64, 8, 12.0, False, "right"),
+    "brama_p2_down": (80, 64, 5, 12.0, False, "right"),
+    "brama_p2_stagger": (80, 64, 6, 12.0, False, "right"),
+    "brama_p2_enrage": (80, 64, 6, 12.0, False, "right"),
+    "brama_p3_pickup": (80, 64, 8, 12.0, False, "right"),
+    "brama_p3_leap": (80, 64, 10, 12.0, False, "right"),
+    "brama_p3_frenzy": (80, 64, 12, 12.0, False, "right"),
+    "brama_skill_crescent": (80, 64, 8, 12.0, False, "right"),
+    "brama_skill_eruption": (80, 64, 10, 12.0, False, "right"),
+    "brama_ult_eclipse": (80, 64, 14, 12.0, False, "right"),
+    "brama_p3_death": (80, 64, 6, 12.0, False, "right"),
+    "brama_p3_idle": (80, 64, 8, 8.0, True, "right"),
+    "brama_p3_drag": (80, 64, 8, 12.0, False, "right"),
+    "brama_p3_slam_chain": (80, 64, 8, 12.0, False, "right"),
+    "brama_p3_desperation": (80, 64, 10, 12.0, False, "right"),
+    "brama_unarmed_rise": (80, 64, 8, 12.0, False, "right"),
+    "brama_injured_walk": (80, 64, 6, 8.0, True, "right"),
+    "brama_arrest_struggle": (80, 64, 8, 8.0, True, "right"),
+    "brama_arrest_escort": (80, 64, 6, 8.0, True, "right"),
+    "brama_surni_hug": (96, 64, 12, 12.0, False, "right"),
+    "brama_wedding_idle": (80, 64, 8, 8.0, True, "right"),
+    "brama_wedding_cleave": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_clash": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_arrogant": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_crown_clash": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_unmasked_idle": (80, 64, 8, 8.0, True, "right"),
+    "brama_wedding_frenzy": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_rabid": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_kneel_stagger": (80, 64, 6, 12.0, False, "right"),
+    "brama_wedding_kneel_turn": (80, 64, 4, 12.0, False, "right"),
+    "brama_wedding_ambush": (80, 64, 8, 12.0, False, "right"),
+    "brama_wedding_stomp": (80, 64, 6, 12.0, False, "right"),
+    "surni_idle_battle": (64, 64, 8, 8.0, True, "right"),
+    "surni_scuba_dance": (64, 64, 16, 8.67, True, "front"),
+    "cat_scuba_bubble": (80, 64, 16, 8.67, True, "front"),
+    "surni_run": (64, 64, 8, 8.0, True, "right"),
+    "surni_down": (64, 64, 6, 12.0, False, "right"),
+    "surni_intercept": (64, 64, 6, 12.0, False, "right"),
+    "surni_dying": (64, 64, 6, 12.0, False, "right"),
+    "surni_kneel_cry": (64, 64, 8, 12.0, False, "right"),
+    "surni_stand_cry": (64, 64, 8, 12.0, False, "right"),
+    "surni_wedding_idle": (64, 64, 8, 8.0, True, "right"),
+    "surni_wedding_scream": (64, 64, 6, 12.0, False, "right"),
+    "surni_wedding_run": (64, 64, 8, 8.0, True, "right"),
+    "surni_wedding_kneel_cry": (64, 64, 8, 12.0, False, "right"),
+    "pengawal_elit_idle": (80, 64, 8, 8.0, True, "right"),
+    "pengawal_elit_windup": (80, 64, 8, 12.0, False, "right"),
+    "pengawal_elit_thrust": (80, 64, 8, 12.0, False, "right"),
+    "pengawal_elit_stagger": (80, 64, 6, 12.0, False, "right"),
+    "pengawal_elit_down": (80, 64, 5, 12.0, False, "right"),
+    "pengawal_elit_walk": (80, 64, 8, 8.0, True, "right"),
+    "warga_idle": (64, 64, 8, 8.0, True, "right"),
+    "penjaga_idle": (64, 64, 8, 8.0, True, "right"),
+    "penjaga_walk": (64, 64, 8, 8.0, True, "right"),
+    "penjaga_grab": (64, 64, 4, 12.0, False, "right"),
+    "pelayan_idle": (64, 64, 8, 8.0, True, "right"),
+    "bangsawan_pria_idle": (64, 64, 8, 8.0, True, "right"),
+    "bangsawan_wanita_idle": (64, 64, 8, 8.0, True, "right"),
+    "bangsawan_pria_shock": (64, 64, 8, 8.0, True, "right"),
+    "bangsawan_wanita_shock": (64, 64, 8, 8.0, True, "right"),
+    "asep_surni_reunion": (96, 64, 10, 12.0, False, "right"),
+    "asep_surni_dawn_romance": (96, 64, 12, 12.0, False, "right"),
+    "asep_surni_kiss": (96, 64, 12, 8.0, True, "right"),
+    "mutual_impale_clash": (112, 64, 8, 12.0, False, "right"),
+}
+
+# Optional musical timing (beats per minute) for musically-synced loops.
+_SHEET_BPM_OVERRIDES = {
+    "asep_scuba_dance": 130.0,
+    "surni_scuba_dance": 130.0,
+    "cat_scuba_bubble": 130.0,
+}
+
+
+def _character_for(name: str) -> str:
+    if name in ("asep_surni_reunion", "asep_surni_dawn_romance", "asep_surni_kiss"):
+        return "asep_surni"
+    if name == "brama_surni_hug":
+        return "brama_surni"
+    if name == "mutual_impale_clash":
+        return "asep_brama"
+    if name == "cat_scuba_bubble":
+        return "cat"
+    if name.startswith("pengawal_elit"):
+        return "pengawal_elit"
+    if name.startswith("asep"):
+        return "asep"
+    if name.startswith("brama"):
+        return "brama"
+    if name.startswith("surni"):
+        return "surni"
+    if name.startswith("penjaga"):
+        return "penjaga"
+    if name.startswith("bangsawan"):
+        return "bangsawan"
+    if name.startswith("warga"):
+        return "warga"
+    if name.startswith("pelayan"):
+        return "pelayan"
+    return "npc"
+
+
+def _palette_for(name: str, character: str) -> str:
+    if character == "surni" and "wedding" in name:
+        return "SURNI_WEDDING_PAL"
+    return {
+        "asep": "ASEP_PAL",
+        "brama": "BRAMA_PAL",
+        "surni": "SURNI_PAL",
+        "pengawal_elit": "ELIT_PAL",
+        "asep_surni": "ASEP_PAL+SURNI_PAL",
+        "brama_surni": "BRAMA_PAL+SURNI_PAL",
+        "asep_brama": "ASEP_PAL+BRAMA_PAL",
+        "cat": "ASEP_PAL+SURNI_PAL",
+    }.get(character, "NPC_PAL")
+
+
+def _builder_for(name: str) -> str:
+    if name.startswith("pengawal_elit"):
+        return "build_pengawal_elit_sheets"
+    if (
+        name.startswith("asep_surni")
+        or name.startswith("warga")
+        or name.startswith("penjaga")
+        or name.startswith("pelayan")
+        or name.startswith("bangsawan")
+        or name == "mutual_impale_clash"
+    ):
+        return "build_npc_sheets"
+    if name.startswith("asep"):
+        return "build_asep_sheets"
+    if name.startswith("brama"):
+        return "build_brama_sheets"
+    if name.startswith("surni") or name == "cat_scuba_bubble":
+        return "build_surni_sheets"
+    return "build_npc_sheets"
+
+
+def _build_sheet_manifest() -> dict[str, dict]:
+    manifest: dict[str, dict] = {}
+    for name, (fw, fh, count, fps, loop, facing) in _MANIFEST_SEED.items():
+        character = _character_for(name)
+        manifest[name] = {
+            "name": name,
+            "character": character,
+            "frame_w": fw,
+            "frame_h": fh,
+            "frame_count": count,
+            "fps": fps,
+            "bpm": _SHEET_BPM_OVERRIDES.get(name),
+            "loop": loop,
+            "baseline_y": 61,
+            "anchor_x": fw // 2,
+            "facing": facing,
+            "palette": _palette_for(name, character),
+            "builder": _builder_for(name),
+        }
+    return manifest
+
+
+SHEET_MANIFEST: dict[str, dict] = _build_sheet_manifest()
+
+
 # ------------------------------------------------------------------ Drawing helpers
 
 def add_outline(img: Image.Image, outline_color=(20, 16, 28, 255)) -> Image.Image:
@@ -900,7 +1133,106 @@ def render_brama_frame(pose: dict, phase2: bool = False) -> Image.Image:
     return outlined
 
 
+# ------------------------------------------------------------------ Manifest validation
+# Loop seam tolerance: pixel-difference (frame 0 vs last frame) allowed before a
+# looping sheet is considered to "pop". Existing art stays under 14%, so 16% is
+# a safe regression guard for Tahap 6 (visual polish happens in Tahap 7).
+_LOOP_SEAM_MAX_PCT = 16.0
+# Art intentionally bleeds slash/smear FX to the frame edge. Touching the bottom
+# edge is the ground baseline and always fine; top/left/right are reported as
+# soft warnings so a future asset pass can decide whether a frame is clipped.
+_SAFE_EDGE_MARGIN = 0
+
+
+def _alpha_bbox(img: Image.Image):
+    return img.split()[3].getbbox()
+
+
+def _validate_sheet(name: str, frames: list[Image.Image]) -> list[str]:
+    """Validate frames against SHEET_MANIFEST.
+
+    Hard invariants (raise AssertionError): declared entry, frame count, frame
+    size, non-empty content, baseline stability + loop seam for looping sheets.
+    Soft hints (returned as warnings): content touching top/left/right edge.
+    """
+    meta = SHEET_MANIFEST.get(name)
+    if meta is None:
+        raise AssertionError(
+            f"Sheet '{name}' tidak terdaftar di SHEET_MANIFEST. "
+            "Tambahkan deklarasi sebelum generate."
+        )
+
+    fw, fh = meta["frame_w"], meta["frame_h"]
+    count = meta["frame_count"]
+    assert len(frames) == count, (
+        f"{name}: frame_count {len(frames)} != manifest {count}"
+    )
+    assert frames, f"{name}: tidak ada frame"
+
+    warnings: list[str] = []
+    edge_hits: dict[str, list[int]] = {"top": [], "left": [], "right": []}
+    baselines: list[int] = []
+    for i, frame in enumerate(frames):
+        assert frame.size == (fw, fh), (
+            f"{name}[{i}]: size {frame.size} != manifest {(fw, fh)}"
+        )
+        bbox = _alpha_bbox(frame)
+        assert bbox is not None, f"{name}[{i}]: frame kosong (alpha bbox None)"
+        left, top, right, bottom = bbox
+        assert 0 <= left < right <= fw and 0 <= top < bottom <= fh, (
+            f"{name}[{i}]: alpha bbox {bbox} di luar frame {(fw, fh)}"
+        )
+        baselines.append(bottom - 1)
+        if top <= _SAFE_EDGE_MARGIN:
+            edge_hits["top"].append(i)
+        if left <= _SAFE_EDGE_MARGIN:
+            edge_hits["left"].append(i)
+        if right >= fw - _SAFE_EDGE_MARGIN:
+            edge_hits["right"].append(i)
+
+    # Baseline (lowest opaque row) must stay stable for looping idle/walk sheets.
+    if meta["loop"]:
+        span = max(baselines) - min(baselines)
+        assert span <= 1, (
+            f"{name}: baseline loop tidak stabil (span {span}px, target <=1px)"
+        )
+
+    # Loop seam: first vs last frame must be visually close enough to blend.
+    if meta["loop"]:
+        first = frames[0].load()
+        last = frames[-1].load()
+        diff = 0
+        for y in range(fh):
+            for x in range(fw):
+                a = first[x, y]
+                b = last[x, y]
+                if a[3] != b[3]:
+                    diff += 1
+                elif a[3] > 0 and (
+                    abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 24
+                ):
+                    diff += 1
+        seam_pct = 100.0 * diff / (fw * fh)
+        assert seam_pct <= _LOOP_SEAM_MAX_PCT, (
+            f"{name}: loop seam {seam_pct:.2f}% > {_LOOP_SEAM_MAX_PCT}%"
+        )
+
+    for side in ("top", "left", "right"):
+        hits = edge_hits[side]
+        if hits:
+            warnings.append(
+                f"{name}: {len(hits)} frame menyentuh tepi {side} "
+                f"(cek apakah FX terpotong)"
+            )
+    return warnings
+
+
 def save_sheet(name: str, frames: list[Image.Image]):
+    assert frames, f"{name}: tidak ada frame"
+    warnings = _validate_sheet(name, frames)
+    for warning in warnings:
+        print(f"  [warn] {warning}")
+
     fw, fh = frames[0].size
     sheet = Image.new("RGBA", (fw * len(frames), fh), (0, 0, 0, 0))
     for i, f in enumerate(frames):
@@ -908,6 +1240,113 @@ def save_sheet(name: str, frames: list[Image.Image]):
     path = os.path.join(OUT_DIR, f"{name}.png")
     sheet.save(path)
     print(f"Generated {name}.png ({len(frames)} frames, {sheet.size[0]}x{sheet.size[1]})")
+
+
+def validate_all() -> None:
+    """Ensure every generated PNG is declared and every declaration exists.
+
+    Also verifies sheet width == frame_count * frame_w as required by the
+    manifest contract (Tahap 6).
+    """
+    errors: list[str] = []
+    for name, meta in SHEET_MANIFEST.items():
+        path = os.path.join(OUT_DIR, f"{name}.png")
+        if not os.path.exists(path):
+            errors.append(f"{name}: PNG tidak ditemukan di {OUT_DIR}")
+            continue
+        expected = (meta["frame_count"] * meta["frame_w"], meta["frame_h"])
+        with Image.open(path) as img:
+            if img.size != expected:
+                errors.append(
+                    f"{name}: ukuran PNG {img.size} != {expected} "
+                    f"(frame_count*frame_w x frame_h)"
+                )
+
+    if os.path.isdir(OUT_DIR):
+        for fname in sorted(os.listdir(OUT_DIR)):
+            if not fname.lower().endswith(".png"):
+                continue
+            name = fname[:-4]
+            if name not in SHEET_MANIFEST:
+                errors.append(f"{fname}: PNG tanpa entri SHEET_MANIFEST")
+
+    if errors:
+        raise SystemExit("Validasi manifest gagal:\n  - " + "\n  - ".join(errors))
+    print(
+        f"Manifest OK: {len(SHEET_MANIFEST)} sheet tervalidasi "
+        f"({len(SHEET_MANIFEST)} PNG di {OUT_DIR})."
+    )
+
+
+_TS_META_PATH = os.path.join("src", "game", "battleSheetMeta.ts")
+
+
+def _js_number(value) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return repr(value)
+
+
+def emit_battle_sheet_meta_ts() -> None:
+    """Emit src/game/battleSheetMeta.ts from SHEET_MANIFEST (single source)."""
+    lines: list[str] = [
+        "// AUTO-GENERATED by tools/gen_battle_sprites.py — do not edit by hand.",
+        "// Regenerate with: python tools/gen_battle_sprites.py",
+        "import type { BattleSheetId } from '../types';",
+        "",
+        "export interface BattleSheetMeta {",
+        "  readonly frameWidth: number;",
+        "  readonly frameHeight: number;",
+        "  readonly frameCount: number;",
+        "  readonly fps: number;",
+        "  readonly bpm: number | null;",
+        "  readonly loop: boolean;",
+        "  readonly baselineY: number;",
+        "  readonly anchorX: number;",
+        "  readonly facing: 'left' | 'right' | 'front';",
+        "  readonly character: string;",
+        "  readonly palette: string;",
+        "}",
+        "",
+        "export const BATTLE_SHEET_META = {",
+    ]
+    for name, meta in SHEET_MANIFEST.items():
+        lines.append(
+            f"  '{name}': {{ "
+            f"frameWidth: {meta['frame_w']}, "
+            f"frameHeight: {meta['frame_h']}, "
+            f"frameCount: {meta['frame_count']}, "
+            f"fps: {_js_number(meta['fps'])}, "
+            f"bpm: {_js_number(meta['bpm'])}, "
+            f"loop: {str(meta['loop']).lower()}, "
+            f"baselineY: {meta['baseline_y']}, "
+            f"anchorX: {meta['anchor_x']}, "
+            f"facing: '{meta['facing']}', "
+            f"character: '{meta['character']}', "
+            f"palette: '{meta['palette']}' "
+            "},"
+        )
+    lines.extend(
+        [
+            "} as const satisfies Record<string, BattleSheetMeta>;",
+            "",
+            "export type BattleSheetMetaName = keyof typeof BATTLE_SHEET_META;",
+            "",
+            "// Compile-time guards: metadata must cover exactly BattleSheetId",
+            "// (fails typecheck if a sheet is added/removed in only one place).",
+            "export const BATTLE_SHEET_META_COVERS_IDS:",
+            "  BattleSheetId extends BattleSheetMetaName ? true : never = true;",
+            "export const BATTLE_SHEET_META_MATCHES_IDS:",
+            "  BattleSheetMetaName extends BattleSheetId ? true : never = true;",
+        ]
+    )
+
+    os.makedirs(os.path.dirname(_TS_META_PATH), exist_ok=True)
+    with open(_TS_META_PATH, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print(f"Emitted {_TS_META_PATH} ({len(SHEET_MANIFEST)} entri).")
 
 
 # ------------------------------------------------------------------ Build Asep Sheets
@@ -6902,61 +7341,32 @@ def render_mutual_impale_clash_frame(frame_idx: int) -> Image.Image:
     return add_ground_shadow(outlined, 14, 98, 61)
 
 
-# ------------------------------------------------------------------ Cat Scuba Dance (64x64, 8 frames)
-# Authentic "Cat Scuba Dancing / Scuba Juke" loop:
-#   A (0): High-guard crouch — viewer-left paw tucked high near cheek, right paw across lower chest.
-#   A->B (1): Rise & paws converge across chest.
-#   B (2): Mid-bounce cross-chest pump — body springs up & centers.
-#   B->C (3): Viewer-left paw swings outward, right paw pulls low across belly.
-#   C (4): Outward side-jab & sway — lean left, head bob down, wide bouncy stance.
-#   C hold (5): Subtle hop/weight shift to opposite foot while paw holds/rebounds.
-#   D (6): Rebound & pull-in across chest/chin.
-#   D->A (7): Snap back toward high-guard crouch for seamless loop.
+# ------------------------------------------------------------------ Shared Front-View Rig (Tahap 7)
+# Reusable front-facing character rig for the Ending C "Cat Scuba / Juke Dance".
+# Feet/ankles are pinned to the floor; only hip/torso/head shift on weight-shift.
+# Arms are layered far arm -> torso -> near arm so the nose-pinch stays readable.
 
-_SCUBA_DIPS_HALF = [3, 2, 0, 1, 3, 2, 0, 2]
-_SCUBA_SWAYS_HALF = [-1, 0, 1, 0, -2, -1, 1, 0]
-_SCUBA_TILTS_HALF = [1, 0, 0, -1, -1, 0, 1, 1]
-_SCUBA_HEAD_BOBS_HALF = [1, 0, 0, 0, 1, 1, 0, 1]
-
-# Viewer-left arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx - 7, sh_y + 2)
-_SCUBA_ARM_L_HALF = [
-    (-2, 3, 3, -6),     # 0: tucked high near cheek/eye (Pose A)
-    (-3, 4, 4, -2),     # 1: lowering toward chest center
-    (-3, 4, 5, 1),      # 2: cross-chest pump (Pose B)
-    (-5, 3, -2, 2),     # 3: starting outward swing
-    (-7, 3, -9, 3),     # 4: outward side-jab (Pose C)
-    (-6, 4, -7, 4),     # 5: side-jab rebound / bounce
-    (-3, 4, 4, 0),      # 6: pull back across chest (Pose D)
-    (-2, 3, 3, -5),     # 7: snapping back to high-guard
-]
-
-# Viewer-right arm (elbow_dx, elbow_dy, wrist_dx, wrist_dy) relative to shoulder (cx + 7, sh_y + 2)
-_SCUBA_ARM_R_HALF = [
-    (2, 4, -4, 3),      # 0: low across chest/belly (Pose A)
-    (3, 4, -5, 1),      # 1: lifting slightly across torso
-    (3, 3, -6, -1),     # 2: cross-chest pump (Pose B)
-    (2, 4, -5, 2),      # 3: pulling down across chest
-    (1, 5, -6, 4),      # 4: tucked inward across lower chest/belly (Pose C)
-    (2, 4, -5, 3),      # 5: slight bounce across belly
-    (3, 3, -5, 0),      # 6: rebound pump across chest (Pose D)
-    (2, 4, -4, 2),      # 7: lowering back toward Pose A
-]
-
-_SCUBA_FOOT_L_LIFT_HALF = [0, 0, 1, 0, 0, 1, 0, 0]
-_SCUBA_FOOT_R_LIFT_HALF = [0, 1, 0, 0, 1, 0, 0, 1]
-
-# 16-frame smooth symmetrical left (0..7) + mirrored right (8..15) cycle
-_SCUBA_DIPS = _SCUBA_DIPS_HALF + _SCUBA_DIPS_HALF
-_SCUBA_SWAYS = _SCUBA_SWAYS_HALF + [-v for v in _SCUBA_SWAYS_HALF]
-_SCUBA_TILTS = _SCUBA_TILTS_HALF + [-v for v in _SCUBA_TILTS_HALF]
-_SCUBA_HEAD_BOBS = _SCUBA_HEAD_BOBS_HALF + _SCUBA_HEAD_BOBS_HALF
-_SCUBA_ARM_L = _SCUBA_ARM_L_HALF + [(-ex, ey, -wx, wy) for (ex, ey, wx, wy) in _SCUBA_ARM_R_HALF]
-_SCUBA_ARM_R = _SCUBA_ARM_R_HALF + [(-ex, ey, -wx, wy) for (ex, ey, wx, wy) in _SCUBA_ARM_L_HALF]
-_SCUBA_FOOT_L_LIFT = _SCUBA_FOOT_L_LIFT_HALF + _SCUBA_FOOT_R_LIFT_HALF
-_SCUBA_FOOT_R_LIFT = _SCUBA_FOOT_R_LIFT_HALF + _SCUBA_FOOT_L_LIFT_HALF
+FRONT_RIG_BASE = {
+    "asep": {
+        "hip_y": 49,
+        "sh_y": 36,
+        "head_cy": 27,
+        "hip_half": 4,
+        "sh_half": 7,
+        "ankle_spread": 6,
+    },
+    "surni": {
+        "hip_y": 48,
+        "sh_y": 37,
+        "head_cy": 29,
+        "hip_half": 3,
+        "sh_half": 7,
+        "ankle_spread": 6,
+    },
+}
 
 
-def _draw_scuba_arm(
+def _front_arm(
     d: ImageDraw.ImageDraw,
     shoulder: tuple,
     elbow: tuple,
@@ -6964,49 +7374,48 @@ def _draw_scuba_arm(
     sleeve_color,
     skin_color,
     hand_hi=None,
+    open_hand: bool = False,
 ) -> None:
+    """Draw a front-view arm: sleeve upper arm + skin forearm + small 2-3px hand."""
     draw_poly_limb(d, shoulder, elbow, 2.7, sleeve_color)
-    draw_poly_limb(d, elbow, wrist, 2.3, skin_color)
-    wx, wy = round(wrist[0]), round(wrist[1])
-    d.rectangle([wx - 2, wy - 1, wx + 1, wy + 2], fill=skin_color)
+    draw_poly_limb(d, elbow, wrist, 2.2, skin_color)
+    wx, wy = int(round(wrist[0])), int(round(wrist[1]))
+    # 3px hand (never a 4x4 block) with a single highlight pixel.
+    d.rectangle([wx - 1, wy, wx + 1, wy + 2], fill=skin_color)
+    if open_hand:
+        d.point((wx - 1, wy - 1), fill=skin_color)
+        d.point((wx + 1, wy - 1), fill=skin_color)
     if hand_hi is not None:
-        d.point((wx - 1, wy - 1), fill=hand_hi)
+        d.point((wx, wy), fill=hand_hi)
 
 
-def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
-    """Front-facing Asep doing the bouncy 'Cat Scuba / Juke Dance' loop."""
-    W, H = 64, 64
-    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(body)
-    P = ASEP_PAL
-
-    dip = _SCUBA_DIPS[frame_idx]
-    sway = _SCUBA_SWAYS[frame_idx]
-    tilt = _SCUBA_TILTS[frame_idx]
-    bob = _SCUBA_HEAD_BOBS[frame_idx]
-
-    cx = 32 + sway
-    hip_y = 49 + dip
-    sh_y = 36 + dip
-    head_cy = 27 + dip + bob
-    hx = cx + tilt
-
-    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
-    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
-
-    # Wide, springy stance with knee bounce and subtle alternating foot shift
-    for side in (-1, 1):
-        stance_spread = 6 if dip >= 2 else 5
-        hipx = cx + side * 4
-        kneex = cx + side * (stance_spread + 1 + (1 if dip >= 3 else 0))
-        knee_y = round(55 + dip * 0.45)
-        anklex = cx + side * (stance_spread + (1 if side > 0 and frame_idx in (4, 5) else 0))
-        ankle_y = 61 - (left_lift if side < 0 else right_lift)
-        draw_poly_limb(d, (hipx, hip_y), (kneex, knee_y), 3.2, P["pants"])
+def _draw_front_asep_body(
+    d: ImageDraw.ImageDraw,
+    P: dict,
+    torso_x: int,
+    hip_y: int,
+    sh_y: int,
+    head_x: int,
+    head_cy: int,
+    head_dx: int,
+    knees: list,
+    weight_shift: int,
+) -> None:
+    # --- Legs: hips shift with the sway, ankles stay pinned to the floor ---
+    for _hipx, _hip_y, kneex, knee_y, anklex, ankle_y in knees:
+        draw_poly_limb(d, (_hipx, _hip_y), (kneex, knee_y), 3.2, P["pants"])
         draw_poly_limb(d, (kneex, knee_y), (anklex, ankle_y - 1), 3.0, P["pants"])
-        d.rectangle([round(anklex - 2), ankle_y - 3, round(anklex + 2), ankle_y], fill=P["boots"])
-        d.rectangle([round(anklex - 2), ankle_y - 3, round(anklex + 2), ankle_y - 2], fill=P["boots_hi"])
+        d.rectangle(
+            [int(round(anklex - 2)), ankle_y - 3, int(round(anklex + 2)), ankle_y],
+            fill=P["boots"],
+        )
+        d.rectangle(
+            [int(round(anklex - 2)), ankle_y - 3, int(round(anklex + 2)), ankle_y - 2],
+            fill=P["boots_hi"],
+        )
 
+    cx = torso_x
+    # --- Batik hips & sash ---
     d.polygon(
         [(cx - 8, hip_y - 2), (cx + 8, hip_y - 2), (cx + 9, hip_y + 6), (cx - 9, hip_y + 6)],
         fill=P["batik"],
@@ -7021,12 +7430,13 @@ def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
         [
             (cx - 6, hip_y),
             (cx - 4, hip_y),
-            (cx - 8 + sway, hip_y + 7),
-            (cx - 10 + sway, hip_y + 6),
+            (cx - 8 + weight_shift, hip_y + 7),
+            (cx - 10 + weight_shift, hip_y + 6),
         ],
         fill=P["sash"],
     )
 
+    # --- Tunic ---
     d.polygon(
         [(cx - 8, sh_y), (cx + 8, sh_y), (cx + 6, hip_y - 1), (cx - 6, hip_y - 1)],
         fill=P["tunic"],
@@ -7038,6 +7448,7 @@ def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
     d.line([(cx - 5, sh_y + 2), (cx + 5, hip_y - 5)], fill=P["leather"], width=1)
     d.rectangle([cx - 1, sh_y + 6, cx + 1, sh_y + 7], fill=P["buckle"])
 
+    # Shoulder pads
     d.rectangle([cx - 10, sh_y - 1, cx - 4, sh_y + 3], fill=P["leather"])
     d.rectangle([cx - 10, sh_y + 2, cx - 4, sh_y + 3], fill=P["leather_sh"])
     d.rectangle([cx + 4, sh_y - 1, cx + 10, sh_y + 3], fill=P["leather"])
@@ -7047,8 +7458,10 @@ def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
 
     d.rectangle([cx - 1, sh_y - 3, cx + 1, sh_y], fill=P["skin_sh"])
 
+    # --- Head ---
+    hx = head_x
     d.rectangle([hx - 4, head_cy - 4, hx + 4, head_cy + 4], fill=P["skin"])
-    if tilt <= 0:
+    if head_dx <= 0:
         d.rectangle([hx + 2, head_cy - 1, hx + 4, head_cy + 4], fill=P["skin_sh"])
     else:
         d.rectangle([hx - 4, head_cy - 1, hx - 2, head_cy + 4], fill=P["skin_sh"])
@@ -7068,63 +7481,26 @@ def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
     d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["glass_lens"])
     d.rectangle([hx + 2, head_cy - 1, hx + 3, head_cy], fill=P["glass_lens"])
     d.line([(hx - 1, head_cy - 1), (hx + 1, head_cy - 1)], fill=P["glass_frame"], width=1)
-    if frame_idx in (0, 4, 8, 12):
-        d.point((hx - 3, head_cy - 1), fill=P["blade_hi"])
-        d.point((hx + 2, head_cy - 1), fill=P["blade_hi"])
     d.point((hx, head_cy + 3), fill=P["skin_sh"])
 
-    # Right arm (viewer-right, tucked/pumping lower across chest) drawn first
-    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
-    sh_r = (cx + 7, sh_y + 2)
-    _draw_scuba_arm(
-        d,
-        sh_r,
-        (sh_r[0] + erx, sh_r[1] + ery),
-        (sh_r[0] + wrx, sh_r[1] + wry),
-        P["tunic_hi"],
-        P["skin"],
-        P["skin_hi"],
-    )
 
-    # Left arm (viewer-left, high-guard -> cross-chest -> outward side-jab) drawn on top
-    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
-    sh_l = (cx - 7, sh_y + 2)
-    _draw_scuba_arm(
-        d,
-        sh_l,
-        (sh_l[0] + elx, sh_l[1] + ely),
-        (sh_l[0] + wlx, sh_l[1] + wly),
-        P["tunic_hi"],
-        P["skin"],
-        P["skin_hi"],
-    )
+def _draw_front_surni_body(
+    d: ImageDraw.ImageDraw,
+    P: dict,
+    torso_x: int,
+    hip_y: int,
+    sh_y: int,
+    head_x: int,
+    head_cy: int,
+    head_dx: int,
+    knees: list,
+    weight_shift: int,
+    flow: float,
+    hip_drop: int,
+) -> None:
+    hx = head_x
 
-    outlined = add_outline(body, P["outline"])
-    return add_ground_shadow(outlined, cx - 11, cx + 11, 61)
-
-
-def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
-    """Front-facing Surni doing the bouncy 'Cat Scuba / Juke Dance' loop."""
-    W, H = 64, 64
-    body = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(body)
-    P = SURNI_PAL
-
-    dip = _SCUBA_DIPS[frame_idx]
-    sway = _SCUBA_SWAYS[frame_idx]
-    tilt = _SCUBA_TILTS[frame_idx]
-    bob = _SCUBA_HEAD_BOBS[frame_idx]
-    flow = _SCUBA_SWAYS[(frame_idx - 1) % 16]
-
-    cx = 32 + sway
-    hip_y = 48 + dip
-    sh_y = 37 + dip
-    head_cy = 29 + dip + bob
-    hx = cx + tilt
-
-    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
-    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
-
+    # Back hair trailing with the flow
     d.polygon(
         [
             (hx - 3, head_cy - 4),
@@ -7137,79 +7513,86 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
     )
     d.line([(hx - 4, head_cy - 2), (hx - 8 + flow, head_cy + 4)], fill=P["hair_hi"], width=1)
 
+    # Selendang drape behind the shoulder
     d.polygon(
         [
-            (cx - 6, sh_y + 1),
-            (cx - 2, sh_y + 3),
-            (cx - 8 + round(flow * 1.4), hip_y + 8),
-            (cx - 13 + round(flow * 1.8), hip_y + 4),
-            (cx - 9 + flow, hip_y - 1),
+            (torso_x - 6, sh_y + 1),
+            (torso_x - 2, sh_y + 3),
+            (torso_x - 8 + round(flow * 1.4), hip_y + 8),
+            (torso_x - 13 + round(flow * 1.8), hip_y + 4),
+            (torso_x - 9 + flow, hip_y - 1),
         ],
         fill=P["shawl"],
     )
     d.line(
-        [(cx - 6, sh_y + 2), (cx - 12 + round(flow * 1.6), hip_y + 4)],
+        [(torso_x - 6, sh_y + 2), (torso_x - 12 + round(flow * 1.6), hip_y + 4)],
         fill=P["shawl_sh"],
         width=1,
     )
 
-    for side in (-1, 1):
-        stance_spread = 6 if dip >= 2 else 5
-        hipx = cx + side * 3
-        kneex = cx + side * (stance_spread + (1 if dip >= 3 else 0))
-        knee_y = round(55 + dip * 0.4)
-        anklex = cx + side * (stance_spread + (1 if side > 0 and frame_idx in (4, 5) else 0))
-        ankle_y = 61 - (left_lift if side < 0 else right_lift)
-        draw_poly_limb(d, (hipx, hip_y + 4), (kneex, knee_y), 2.8, P["skin_sh"])
+    # --- Legs (pinned ankles, knees bend on the dip) ---
+    for _hipx, _hip_y, kneex, knee_y, anklex, ankle_y in knees:
+        draw_poly_limb(d, (_hipx, hip_y + 3), (kneex, knee_y), 2.8, P["skin_sh"])
         draw_poly_limb(d, (kneex, knee_y), (anklex, ankle_y - 1), 2.6, P["skin"])
-        d.rectangle([round(anklex - 2), ankle_y - 2, round(anklex + 2), ankle_y], fill=P["gold_hi"])
-        d.point((round(anklex), ankle_y), fill=P["gold"])
+        d.rectangle(
+            [int(round(anklex - 2)), ankle_y - 2, int(round(anklex + 2)), ankle_y],
+            fill=P["gold_hi"],
+        )
+        d.point((int(round(anklex)), ankle_y), fill=P["gold"])
 
-    skirt_flare = 2 if dip >= 2 else 0
+    # --- Bridal batik skirt ---
+    skirt_flare = 2 if hip_drop >= 2 else (1 if hip_drop >= 1 else 0)
     hem_y = 58
     d.polygon(
         [
-            (cx - 7, hip_y - 2),
-            (cx + 7, hip_y - 2),
-            (cx + 9 + skirt_flare, hem_y),
-            (cx - 9 - skirt_flare + round(flow * 0.5), hem_y),
+            (torso_x - 7, hip_y - 2),
+            (torso_x + 7, hip_y - 2),
+            (torso_x + 9 + skirt_flare, hem_y),
+            (torso_x - 9 - skirt_flare + round(flow * 0.5), hem_y),
         ],
         fill=P["batik"],
     )
     d.line(
-        [(cx - 7, hip_y), (cx - 9 - skirt_flare + round(flow * 0.5), hem_y - 1)],
+        [(torso_x - 7, hip_y), (torso_x - 9 - skirt_flare + round(flow * 0.5), hem_y - 1)],
         fill=P["batik_sh"],
         width=2,
     )
-    d.line([(cx, hip_y), (cx, hem_y - 1)], fill=P["batik_sh"], width=1)
-    d.line([(cx + 3, hip_y), (cx + 5, hem_y - 1)], fill=P["batik_hi"], width=1)
+    d.line([(torso_x, hip_y), (torso_x, hem_y - 1)], fill=P["batik_sh"], width=1)
+    d.line([(torso_x + 3, hip_y), (torso_x + 5, hem_y - 1)], fill=P["batik_hi"], width=1)
     d.line(
-        [(cx - 9 - skirt_flare + round(flow * 0.5), hem_y - 1), (cx + 9 + skirt_flare, hem_y - 1)],
+        [
+            (torso_x - 9 - skirt_flare + round(flow * 0.5), hem_y - 1),
+            (torso_x + 9 + skirt_flare, hem_y - 1),
+        ],
         fill=P["gold"],
         width=1,
     )
-    d.line([(cx - 8, hem_y - 2), (cx + 8, hem_y - 2)], fill=P["gold_hi"], width=1)
+    d.line([(torso_x - 8, hem_y - 2), (torso_x + 8, hem_y - 2)], fill=P["gold_hi"], width=1)
     for dx, dy in ((-4, 2), (-1, 3), (2, 2), (4, 4), (0, 5), (-3, 6), (2, 7), (-1, 9)):
-        d.point((cx + dx, hip_y + dy), fill=P["gold_hi"])
+        d.point((torso_x + dx, hip_y + dy), fill=P["gold_hi"])
 
+    # --- Kebaya ---
     d.polygon(
-        [(cx - 7, sh_y), (cx + 7, sh_y), (cx + 6, hip_y - 1), (cx - 6, hip_y - 1)],
+        [(torso_x - 7, sh_y), (torso_x + 7, sh_y), (torso_x + 6, hip_y - 1), (torso_x - 6, hip_y - 1)],
         fill=P["kebaya"],
     )
-    d.line([(cx - 6, sh_y + 1), (cx - 5, hip_y - 2)], fill=P["kebaya_sh"], width=1)
-    d.line([(cx + 5, sh_y + 1), (cx + 4, hip_y - 2)], fill=P["kebaya_hi"], width=1)
-    d.line([(cx, sh_y + 1), (cx, hip_y - 2)], fill=P["gold"], width=1)
-    d.line([(cx - 6, hip_y - 1), (cx + 6, hip_y - 1)], fill=P["gold"], width=1)
-    d.rectangle([cx - 2, sh_y + 3, cx + 2, sh_y + 5], fill=P["gold_hi"])
-    d.point((cx, sh_y + 4), fill=P["kebaya_hi"])
+    d.line([(torso_x - 6, sh_y + 1), (torso_x - 5, hip_y - 2)], fill=P["kebaya_sh"], width=1)
+    d.line([(torso_x + 5, sh_y + 1), (torso_x + 4, hip_y - 2)], fill=P["kebaya_hi"], width=1)
+    d.line([(torso_x, sh_y + 1), (torso_x, hip_y - 2)], fill=P["gold"], width=1)
+    d.line([(torso_x - 6, hip_y - 1), (torso_x + 6, hip_y - 1)], fill=P["gold"], width=1)
+    d.rectangle([torso_x - 2, sh_y + 3, torso_x + 2, sh_y + 5], fill=P["gold_hi"])
+    d.point((torso_x, sh_y + 4), fill=P["kebaya_hi"])
 
-    d.rectangle([cx - 7, sh_y, cx + 7, sh_y + 3], fill=P["shawl"])
-    d.line([(cx - 6, sh_y), (cx + 6, sh_y)], fill=P["shawl_hi"], width=1)
-    d.line([(cx - 7, sh_y + 2), (cx + 6, sh_y + 4)], fill=P["shawl_sh"], width=1)
+    # Shawl collar
+    d.rectangle([torso_x - 7, sh_y, torso_x + 7, sh_y + 3], fill=P["shawl"])
+    d.line([(torso_x - 6, sh_y), (torso_x + 6, sh_y)], fill=P["shawl_hi"], width=1)
+    d.line([(torso_x - 7, sh_y + 2), (torso_x + 6, sh_y + 4)], fill=P["shawl_sh"], width=1)
 
-    d.rectangle([cx - 1, sh_y - 2, cx + 1, sh_y], fill=P["skin_sh"])
+    d.rectangle([torso_x - 1, sh_y - 2, torso_x + 1, sh_y], fill=P["skin_sh"])
+
+    # --- Head ---
     d.rectangle([hx - 4, head_cy - 4, hx + 4, head_cy + 4], fill=P["skin"])
-    if tilt <= 0:
+    if head_dx <= 0:
         d.rectangle([hx + 2, head_cy - 1, hx + 4, head_cy + 3], fill=P["skin_sh"])
     else:
         d.rectangle([hx - 4, head_cy - 1, hx - 2, head_cy + 3], fill=P["skin_sh"])
@@ -7217,9 +7600,6 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
 
     d.rectangle([hx - 3, head_cy - 1, hx - 2, head_cy], fill=P["outline"])
     d.rectangle([hx + 1, head_cy - 1, hx + 2, head_cy], fill=P["outline"])
-    if frame_idx in (0, 4, 8, 12):
-        d.point((hx - 3, head_cy - 1), fill=P["kebaya_hi"])
-        d.point((hx + 1, head_cy - 1), fill=P["kebaya_hi"])
     d.rectangle([hx - 4, head_cy + 1, hx - 3, head_cy + 2], fill=P["blush"])
     d.rectangle([hx + 3, head_cy + 1, hx + 4, head_cy + 2], fill=P["blush"])
     d.point((hx, head_cy + 3), fill=P["outline"])
@@ -7237,57 +7617,119 @@ def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
     d.point((hx - 4, head_cy - 9), fill=P["gold_hi"])
     d.point((hx - 6, head_cy - 6), fill=P["gold_hi"])
 
-    # Right arm (viewer-right, tucked/pumping lower across chest) drawn first
-    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
-    sh_r = (cx + 7, sh_y + 2)
-    _draw_scuba_arm(
-        d,
-        sh_r,
-        (sh_r[0] + erx, sh_r[1] + ery),
-        (sh_r[0] + wrx, sh_r[1] + wry),
-        P["kebaya_hi"],
-        P["skin"],
-        P["skin_hi"],
+
+def render_front_character_frame(pose: dict) -> Image.Image:
+    """Shared front-view rig: far arm -> torso -> near arm, ankles pinned.
+
+    Keys in ``pose``: character, phase, weight_shift, hip_drop, head_dx,
+    head_dy, lift_l, lift_r, flow.
+    """
+    character = pose.get("character", "asep")
+    P = ASEP_PAL if character == "asep" else SURNI_PAL
+    base = FRONT_RIG_BASE[character]
+
+    weight = pose.get("weight_shift", 0)
+    hip_drop = pose.get("hip_drop", 0)
+    head_dx = pose.get("head_dx", 0)
+    head_dy = pose.get("head_dy", 0)
+    lift_l = pose.get("lift_l", 0)
+    lift_r = pose.get("lift_r", 0)
+    phase = pose.get("phase", 0.0)
+    flow = pose.get("flow", 0.0)
+
+    torso_x = 32 + weight
+    hip_y = base["hip_y"] + hip_drop
+    sh_y = base["sh_y"] + int(round(hip_drop * 0.7))
+    head_cy = base["head_cy"] + int(round(hip_drop * 0.8)) + head_dy
+    head_x = torso_x + head_dx
+
+    ankle_spread = base["ankle_spread"]
+    knees = []
+    for side in (-1, 1):
+        anklex = 32 + side * ankle_spread
+        ankle_y = 61 - (lift_l if side < 0 else lift_r)
+        hipx = torso_x + side * base["hip_half"]
+        kneex = int(round(32 + side * (ankle_spread - 0.5 + hip_drop * 0.55)))
+        knee_y = int(round((hip_y + ankle_y) * 0.5 + hip_drop * 0.25))
+        knees.append((hipx, hip_y, kneex, knee_y, anklex, ankle_y))
+
+    body = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(body)
+    sleeve = P["tunic_hi"] if character == "asep" else P["kebaya_hi"]
+
+    # Far arm (waving, viewer-right) -> torso -> near arm (nose pinch, viewer-left)
+    sh_r = (torso_x + base["sh_half"], sh_y + 2)
+    wave_wx = torso_x + 12 + int(round(2.0 * math.sin(phase)))
+    wave_wy = head_cy - 1 + int(round(2.5 * math.sin(2 * phase)))
+    wave_elbow = (sh_r[0] + 4, sh_r[1] - 4)
+    _front_arm(
+        d, sh_r, wave_elbow, (wave_wx, wave_wy), sleeve, P["skin"], P["skin_hi"], open_hand=True
     )
 
-    # Left arm (viewer-left, high-guard -> cross-chest -> outward side-jab) drawn on top
-    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
-    sh_l = (cx - 7, sh_y + 2)
-    wl_pos = (sh_l[0] + wlx, sh_l[1] + wly)
-    _draw_scuba_arm(
-        d,
-        sh_l,
-        (sh_l[0] + elx, sh_l[1] + ely),
-        wl_pos,
-        P["kebaya_hi"],
-        P["skin"],
-        P["skin_hi"],
-    )
-    # Trailing ribbon of selendang on whichever arm is jabbing outward
-    if frame_idx in (3, 4, 5):
-        d.polygon(
-            [
-                (wl_pos[0] - 1, wl_pos[1] + 1),
-                (wl_pos[0] + 1, wl_pos[1] + 1),
-                (wl_pos[0] + 2 + flow, wl_pos[1] + 6),
-                (wl_pos[0] - 2 + flow, wl_pos[1] + 5),
-            ],
-            fill=P["shawl"],
+    if character == "asep":
+        _draw_front_asep_body(
+            d, P, torso_x, hip_y, sh_y, head_x, head_cy, head_dx, knees, weight
         )
-    elif frame_idx in (11, 12, 13):
-        wr_pos = (sh_r[0] + wrx, sh_r[1] + wry)
+    else:
+        _draw_front_surni_body(
+            d, P, torso_x, hip_y, sh_y, head_x, head_cy, head_dx, knees, weight, flow, hip_drop
+        )
+
+    sh_l = (torso_x - base["sh_half"], sh_y + 2)
+    nose = (head_x, head_cy + 3)
+    pinch_elbow = (sh_l[0] - 3, sh_l[1] - 1)
+    _front_arm(
+        d, sh_l, pinch_elbow, nose, sleeve, P["skin"], P["skin_hi"], open_hand=False
+    )
+
+    if character == "surni":
+        # Selendang follow-through trailing the waving hand, 1-frame lag via flow
+        trail = 3 + int(round(1.5 * math.sin(phase - 2 * math.pi / 16)))
         d.polygon(
             [
-                (wr_pos[0] - 1, wr_pos[1] + 1),
-                (wr_pos[0] + 1, wr_pos[1] + 1),
-                (wr_pos[0] + 2 + flow, wr_pos[1] + 5),
-                (wr_pos[0] - 2 + flow, wr_pos[1] + 6),
+                (wave_wx - 1, wave_wy + 1),
+                (wave_wx + 1, wave_wy + 1),
+                (wave_wx + 2 + trail, wave_wy + 6),
+                (wave_wx - 2 + trail, wave_wy + 5),
             ],
             fill=P["shawl"],
         )
 
     outlined = add_outline(body, P["outline"])
-    return add_ground_shadow(outlined, cx - 11, cx + 11, 61)
+    return add_ground_shadow(outlined, 32 - 11, 32 + 11, 61)
+
+
+def _scuba_pose(frame_idx: int, character: str) -> dict:
+    """16-frame, 130 BPM 'Cat Scuba' choreography as rig pose params.
+
+    Body sway + wave amplitude mirror smoothly (sinusoids), but the pinch hand
+    always stays on the viewer-left and the waving hand on the viewer-right.
+    """
+    phase = 2.0 * math.pi * frame_idx / 16.0
+    beat = 2.0 * math.pi * frame_idx / 4.0
+    weight = int(round(2.0 * math.sin(phase)))
+    hip_drop = max(0, int(round(1.0 + 1.5 * math.cos(beat))))
+    return {
+        "character": character,
+        "phase": phase,
+        "weight_shift": weight,
+        "hip_drop": hip_drop,
+        "head_dx": int(round(1.0 * math.cos(phase))),
+        "head_dy": int(round(0.8 * math.cos(beat))),
+        "lift_l": 1 if weight >= 2 else 0,
+        "lift_r": 1 if weight <= -2 else 0,
+        "flow": 2.0 * math.sin(phase - 2.0 * math.pi / 16.0),
+    }
+
+
+def render_asep_scuba_dance_frame(frame_idx: int) -> Image.Image:
+    """Front-facing Asep doing the bouncy 'Cat Scuba / Juke Dance' loop."""
+    return render_front_character_frame(_scuba_pose(frame_idx, "asep"))
+
+
+def render_surni_scuba_dance_frame(frame_idx: int) -> Image.Image:
+    """Front-facing Surni doing the bouncy 'Cat Scuba / Juke Dance' loop."""
+    return render_front_character_frame(_scuba_pose(frame_idx, "surni"))
 
 
 # ------------------------------------------------------------------ Cat Scuba Bubble (80x64, 16 frames)
@@ -7320,116 +7762,112 @@ def _draw_pixel_note(d: ImageDraw.ImageDraw, x: int, y: int, color, double: bool
 
 
 def render_cat_scuba_bubble_frame(frame_idx: int) -> Image.Image:
-    """80x64 merged cloud thought bubble with a tiny grey-and-white kitten dancing in sync."""
+    """80x64 cloud thought bubble with a tiny grey-white kitten dancing in sync."""
     W, H = 80, 64
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     P = CAT_BUBBLE_PAL
+    phase = 2.0 * math.pi * frame_idx / 16.0
+    beat = 2.0 * math.pi * frame_idx / 4.0
 
-    # 1. Cloud body (drawn as puffs then outlined cleanly)
-    cloud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cloud)
-    puffs = [
-        (13, 14, 34, 36),
-        (26, 7, 54, 34),
-        (46, 13, 67, 36),
-        (18, 22, 42, 42),
-        (38, 22, 62, 42),
-    ]
-    for box in puffs:
-        cd.ellipse(box, fill=P["cloud"])
-    # Soft bottom shadow inside cloud
-    cd.ellipse([18, 34, 62, 41], fill=P["cloud_sh"])
-    cd.rectangle([20, 18, 60, 36], fill=P["cloud"])
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    # 1. Cloud silhouette from a single union mask -> one clean outline layer.
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    for box in (
+        (13, 12, 38, 34),
+        (28, 6, 56, 32),
+        (45, 12, 68, 34),
+        (17, 22, 44, 42),
+        (36, 22, 63, 42),
+    ):
+        md.ellipse(box, fill=255)
+    md.ellipse([20, 30, 60, 43], fill=255)
+    cloud = Image.new("RGBA", (W, H), P["cloud"])
+    cloud.putalpha(mask)
+    shade = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shade)
+    sd.ellipse([20, 33, 60, 44], fill=P["cloud_sh"])
+    shade = Image.composite(shade, Image.new("RGBA", (W, H), (0, 0, 0, 0)), mask)
+    cloud.alpha_composite(shade)
     cloud = add_outline(cloud, P["outline"])
     img.alpha_composite(cloud)
 
-    # 2. Two dotted thought-bubble trails pointing down toward Asep & Surni's heads
+    # 2. Two dotted trails pointing down toward Asep & Surni's heads.
     dots = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dd = ImageDraw.Draw(dots)
-    for dx_mid, dx_sm in ((28, 26), (52, 54)):
-        dd.ellipse([dx_mid - 3, 45, dx_mid + 3, 51], fill=P["cloud"])
-        dd.ellipse([dx_sm - 2, 54, dx_sm + 2, 58], fill=P["cloud"])
+    for mx, my, sx, sy in ((24, 46, 21, 55), (56, 46, 59, 55)):
+        dd.ellipse([mx - 3, my - 3, mx + 3, my + 3], fill=P["cloud"])
+        dd.ellipse([sx - 2, sy - 2, sx + 2, sy + 2], fill=P["cloud"])
     dots = add_outline(dots, P["outline"])
     img.alpha_composite(dots)
 
-    # 3. Tiny grey-and-white kitten dancing in sync 1:1 with _SCUBA_*
-    dip = round(_SCUBA_DIPS[frame_idx] * 0.65)
-    sway = _SCUBA_SWAYS[frame_idx]
-    tilt = _SCUBA_TILTS[frame_idx]
-    bob = _SCUBA_HEAD_BOBS[frame_idx]
-    left_lift = _SCUBA_FOOT_L_LIFT[frame_idx]
-    right_lift = _SCUBA_FOOT_R_LIFT[frame_idx]
+    # 3. Tiny grey-and-white kitten bouncing on the beat.
+    weight = int(round(2.0 * math.sin(phase)))
+    dip = int(round(max(0, int(round(1.0 + 1.5 * math.cos(beat)))) * 0.6))
+    sway = int(round(1.2 * math.sin(phase)))
+    tilt = int(round(1.0 * math.sin(phase + math.pi / 2)))
+    head_bob = int(round(0.6 * math.cos(beat)))
+    lift_l = 1 if weight >= 2 else 0
+    lift_r = 1 if weight <= -2 else 0
 
     cx = 40 + sway
     hip_y = 32 + dip
     sh_y = 25 + dip
-    head_cy = 18 + dip + bob
+    head_cy = 18 + dip + head_bob
     hx = cx + tilt
 
     cat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     kd = ImageDraw.Draw(cat)
 
-    # Little bouncy hind legs
     for side in (-1, 1):
         stance = 4 if dip >= 1 else 3
         anklex = cx + side * stance
-        ankley = 39 - (left_lift if side < 0 else right_lift)
+        ankley = 39 - (lift_l if side < 0 else lift_r)
         draw_poly_limb(kd, (cx + side * 2, hip_y), (anklex, ankley), 2.4, P["white"])
         kd.rectangle([anklex - 1, ankley - 1, anklex + 1, ankley + 1], fill=P["white"])
 
-    # Round chubby torso (grey back + white belly)
     kd.ellipse([cx - 6, sh_y - 1, cx + 6, hip_y + 4], fill=P["fur"])
     kd.ellipse([cx - 3, sh_y + 1, cx + 3, hip_y + 3], fill=P["white"])
 
-    # Head with cute ears that tilt slightly with the beat
     kd.ellipse([hx - 6, head_cy - 5, hx + 6, head_cy + 5], fill=P["white"])
     kd.chord([hx - 6, head_cy - 5, hx + 6, head_cy + 3], start=180, end=360, fill=P["fur"])
-    # Grey cheek patches for authentic grey-white kitten look
     kd.rectangle([hx - 6, head_cy - 2, hx - 3, head_cy + 1], fill=P["fur"])
     kd.rectangle([hx + 3, head_cy - 2, hx + 6, head_cy + 1], fill=P["fur"])
-    # White forehead blaze
-    kd.polygon([(hx - 1, head_cy - 3), (hx + 1, head_cy - 3), (hx + 2, head_cy + 1), (hx - 2, head_cy + 1)], fill=P["white"])
+    kd.polygon(
+        [(hx - 1, head_cy - 3), (hx + 1, head_cy - 3), (hx + 2, head_cy + 1), (hx - 2, head_cy + 1)],
+        fill=P["white"],
+    )
 
-    # Ears
     kd.polygon([(hx - 6, head_cy - 2), (hx - 7, head_cy - 7), (hx - 2, head_cy - 4)], fill=P["fur"])
     kd.point((hx - 5, head_cy - 5), fill=P["pink"])
     kd.polygon([(hx + 6, head_cy - 2), (hx + 7, head_cy - 7), (hx + 2, head_cy - 4)], fill=P["fur"])
     kd.point((hx + 5, head_cy - 5), fill=P["pink"])
 
-    # Eyes & tiny nose
     kd.rectangle([hx - 3, head_cy, hx - 2, head_cy + 1], fill=P["outline"])
     kd.rectangle([hx + 2, head_cy, hx + 3, head_cy + 1], fill=P["outline"])
     kd.point((hx, head_cy + 2), fill=P["pink"])
 
-    # Paws synced to _SCUBA_ARM_L / _SCUBA_ARM_R scaled down ~0.6x
-    erx, ery, wrx, wry = _SCUBA_ARM_R[frame_idx]
-    sh_r = (cx + 4, sh_y + 1)
-    el_r = (sh_r[0] + round(erx * 0.55), sh_r[1] + round(ery * 0.55))
-    wr_r = (sh_r[0] + round(wrx * 0.55), sh_r[1] + round(wry * 0.55))
-    draw_poly_limb(kd, sh_r, el_r, 2.2, P["fur_hi"])
-    draw_poly_limb(kd, el_r, wr_r, 2.0, P["white"])
-    kd.rectangle([wr_r[0] - 1, wr_r[1] - 1, wr_r[0] + 1, wr_r[1] + 1], fill=P["white"])
-
-    elx, ely, wlx, wly = _SCUBA_ARM_L[frame_idx]
-    sh_l = (cx - 4, sh_y + 1)
-    el_l = (sh_l[0] + round(elx * 0.55), sh_l[1] + round(ely * 0.55))
-    wr_l = (sh_l[0] + round(wlx * 0.55), sh_l[1] + round(wly * 0.55))
-    draw_poly_limb(kd, sh_l, el_l, 2.2, P["fur_hi"])
-    draw_poly_limb(kd, el_l, wr_l, 2.0, P["white"])
-    kd.rectangle([wr_l[0] - 1, wr_l[1] - 1, wr_l[0] + 1, wr_l[1] + 1], fill=P["white"])
+    # Paws mirrored in sync with the beat (no role swap, just a cute wave).
+    for side in (-1, 1):
+        sh = (cx + side * 4, sh_y + 1)
+        paw_lift = int(round(2.0 * math.sin(2 * phase + (0.0 if side > 0 else math.pi))))
+        paw = (cx + side * (6 + int(round(1.5 * math.sin(phase)))), head_cy + 3 - paw_lift)
+        elbow = (sh[0] + side * 2, sh[1] - 1)
+        draw_poly_limb(kd, sh, elbow, 2.1, P["fur_hi"])
+        draw_poly_limb(kd, elbow, paw, 1.9, P["white"])
+        kd.rectangle([paw[0] - 1, paw[1] - 1, paw[0] + 1, paw[1] + 1], fill=P["white"])
 
     cat = add_outline(cat, P["outline"])
     img.alpha_composite(cat)
 
-    # 4. Tiny floating pixel music notes
+    # 4. Tiny floating pixel music notes (sinusoidal so the loop stays seamless).
     nd = ImageDraw.Draw(img)
-    note_dy = [0, -1, -2, -1, 0, -1, -2, -1][frame_idx % 8]
-    note_dy2 = [-2, -1, 0, -1, -2, -1, 0, -1][frame_idx % 8]
-    _draw_pixel_note(nd, 18, 17 + note_dy, P["note_gold"], double=(frame_idx % 16 < 8))
-    _draw_pixel_note(nd, 57, 16 + note_dy2, P["note_blue"], double=(frame_idx % 16 >= 8))
+    note_dy = int(round(1.3 * math.sin(phase)))
+    note_dy2 = int(round(1.3 * math.sin(phase + math.pi)))
+    _draw_pixel_note(nd, 17, 16 + note_dy, P["note_gold"], double=frame_idx < 8)
+    _draw_pixel_note(nd, 58, 15 + note_dy2, P["note_blue"], double=frame_idx >= 8)
 
     return img
-
 
 def build_npc_sheets():
     # 25. warga_idle (8 frames): Smooth breathing & iket/arm sway
@@ -7505,4 +7943,6 @@ if __name__ == "__main__":
     build_surni_sheets()
     build_pengawal_elit_sheets()
     build_npc_sheets()
+    validate_all()
+    emit_battle_sheet_meta_ts()
     print("All 40+ upgraded fluid sprite sheets generated successfully!")

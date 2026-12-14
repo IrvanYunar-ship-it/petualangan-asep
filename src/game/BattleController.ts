@@ -14,6 +14,7 @@ import {
   StoryFlags
 } from '../types';
 import { AssetManager } from './AssetManager';
+import { BATTLE_SHEET_META } from './battleSheetMeta';
 import { DialogueManager } from './DialogueManager';
 import {
   ARENA_MAX_X,
@@ -70,6 +71,13 @@ import {
   getEndingDStandoffLines,
   getKoridorGuardVictoryLines
 } from './storyData';
+
+// Ending C "Cat Scuba" dance: dimensions & timing come from the sprite manifest
+// (single source of truth) so gameplay never hardcodes frame counts or sizes.
+const SCUBA_ASEP_META = BATTLE_SHEET_META['asep_scuba_dance'];
+const SCUBA_SURNI_META = BATTLE_SHEET_META['surni_scuba_dance'];
+const SCUBA_BUBBLE_META = BATTLE_SHEET_META['cat_scuba_bubble'];
+const SCUBA_BPM = SCUBA_ASEP_META.bpm ?? 130;
 
 export interface DuelHudElements {
   root: HTMLElement;
@@ -7116,7 +7124,12 @@ export class BattleController {
       alpha: 0,
       scaleX: 0.5,
       scaleY: 0.5,
-      anim: { sheet: 'cat_scuba_bubble', frame: 0, frameWidth: 80, frameHeight: 64 }
+      anim: {
+        sheet: 'cat_scuba_bubble',
+        frame: 0,
+        frameWidth: SCUBA_BUBBLE_META.frameWidth,
+        frameHeight: SCUBA_BUBBLE_META.frameHeight
+      }
     };
     this.vfx.actorOverrides = [
       this.guardLeftActor,
@@ -7206,8 +7219,8 @@ export class BattleController {
       this.spawnSparks(this.surniActor.x - 10, 188, '#f6c9d5', 18);
     }
 
-    const SCUBA_BEAT_SEC = 60 / 130; // ~130 BPM
-    const SCUBA_BAR_SEC = SCUBA_BEAT_SEC * 4; // 4 beats = 1 full 16-frame left+right cycle (~8.67 fps)
+    const SCUBA_BEAT_SEC = 60 / SCUBA_BPM; // musically synced to the scuba sheet meta
+    const SCUBA_BAR_SEC = SCUBA_BEAT_SEC * 4; // 4 beats = 1 full left+right dance cycle
     const audioProg = this.audio.getScubaDanceProgress();
     const fallbackDanceT = t - 3.15;
     const beatTime = audioProg.isPlaying ? audioProg.currentTime : fallbackDanceT;
@@ -7217,8 +7230,13 @@ export class BattleController {
       (audioProg.duration > 1 && audioProg.currentTime >= audioProg.duration - 0.12) ||
       fallbackDanceT >= 11.2;
 
+    const scubaSheetFrame = (frameCount: number): number =>
+      Math.min(frameCount - 1, Math.floor((beatTime / SCUBA_BAR_SEC) * frameCount) % frameCount);
+
     if (!isDanceDone) {
-      const danceFrame = Math.floor((beatTime / SCUBA_BAR_SEC) * 16) % 16;
+      const danceFrame = scubaSheetFrame(SCUBA_ASEP_META.frameCount);
+      const surniFrame = scubaSheetFrame(SCUBA_SURNI_META.frameCount);
+      const bubbleFrame = scubaSheetFrame(SCUBA_BUBBLE_META.frameCount);
       const swayX = Math.sin((beatTime / SCUBA_BAR_SEC) * Math.PI * 2) * 2.4;
       this.asepActor.x = asepTargetX + swayX;
       this.surniActor.x = surniX + swayX;
@@ -7227,14 +7245,14 @@ export class BattleController {
       this.asepActor.anim = {
         sheet: 'asep_scuba_dance',
         frame: danceFrame,
-        frameWidth: 64,
-        frameHeight: 64
+        frameWidth: SCUBA_ASEP_META.frameWidth,
+        frameHeight: SCUBA_ASEP_META.frameHeight
       };
       this.surniActor.anim = {
         sheet: 'surni_scuba_dance',
-        frame: danceFrame,
-        frameWidth: 64,
-        frameHeight: 64
+        frame: surniFrame,
+        frameWidth: SCUBA_SURNI_META.frameWidth,
+        frameHeight: SCUBA_SURNI_META.frameHeight
       };
 
       if (this.scubaBubbleActor) {
@@ -7245,15 +7263,16 @@ export class BattleController {
         this.scubaBubbleActor.alpha = popP;
         this.scubaBubbleActor.scaleX = popScale;
         this.scubaBubbleActor.scaleY = popScale;
-        this.scubaBubbleActor.x = (asepTargetX + surniX) * 0.5 + swayX * 0.45;
+        // Bubble stays centered between the pair and only bobs smoothly on the beat.
+        this.scubaBubbleActor.x = (asepTargetX + surniX) * 0.5;
         this.scubaBubbleActor.yOffset =
           -46 + Math.sin((beatTime / SCUBA_BEAT_SEC) * Math.PI * 2) * 1.8;
         this.scubaBubbleActor.facing = 'right';
         this.scubaBubbleActor.anim = {
           sheet: 'cat_scuba_bubble',
-          frame: danceFrame,
-          frameWidth: 80,
-          frameHeight: 64
+          frame: bubbleFrame,
+          frameWidth: SCUBA_BUBBLE_META.frameWidth,
+          frameHeight: SCUBA_BUBBLE_META.frameHeight
         };
       }
 
