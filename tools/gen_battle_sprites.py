@@ -5,12 +5,15 @@ src/assets/sprites/battle/ for Asep (64x64, Katana ZERO agile style) and
 Brama Phase 1 & Phase 2 (80x64, Blasphemous heavy/intimidating style).
 """
 
+import datetime
 import math
 import os
 from PIL import Image, ImageDraw
 
 OUT_DIR = os.path.join("src", "assets", "sprites", "battle")
 os.makedirs(OUT_DIR, exist_ok=True)
+# Tahap 2: QA report output (dev-only file, never shipped with the game assets).
+QA_REPORT_PATH = os.path.join("tools", "qa_report.txt")
 
 # ------------------------------------------------------------------ Palettes
 # Sampled & 4-tone expanded from Master Pixel References (Katana ZERO + Sea of Stars style):
@@ -281,6 +284,61 @@ _SHEET_BPM_OVERRIDES = {
     "cat_scuba_bubble": 130.0,
 }
 
+# Tahap 2 (validator keras): sheet yang boleh menyentuh tepi kanvas top/left/right.
+# Nilai per sisi: "all" (semua frame) atau daftar index frame yang disengaja.
+# Bottom selalu diabaikan (baseline tanah y=61). Sisanya = AssertionError.
+#
+# === UTANG FRAMING (Tahap 1b, ditunda user) ===
+# 187 kontak tepi di 39 sheet, semuanya berasal dari BADAN/PEDANG menembus
+# kanvas 64/80px (pauldron, lengan, rambut, tip pedang) - BUKAN FX, karena
+# smear/spark/debris/speed-line/aura sudah di-auto-fit di Tahap 1.
+# Daftar ini LEDGER utang, bukan tanda aman:
+#   - frame BARU yang menyentuh tepi -> AssertionError (regresi tetap ketangkap);
+#   - setiap entri WAJIB dihapus begitu framing sheet itu beres;
+#   - progres terlihat di tools/qa_report.txt (baris `allow` per sheet).
+_ALLOW_EDGE_OVERRIDES: dict[str, dict[str, object]] = {
+    "asep_atk1": {"left": [1], "right": [2, 3, 4, 5]},
+    "asep_atk3": {"right": [3, 4, 5, 7]},
+    "asep_riposte": {"right": [1, 2, 3, 4, 5]},
+    "asep_special": {"right": [1, 3, 5, 8, 9, 10], "top": [7]},
+    "asep_p3_clash": {"right": [2, 3, 4]},
+    "asep_p3_atk4": {"right": [3, 4]},
+    "asep_p3_followup": {"right": [1, 2, 5]},
+    "asep_p3_ult_duka": {"right": [1, 4, 6, 8]},
+    "asep_skill_kilat": {"right": [4, 6, 7]},
+    "asep_skill_wave": {"right": [2, 3]},
+    "asep_ult_surya": {"right": [4, 6, 8, 10, 11, 12]},
+    "asep_wedding_breach_slash": {"right": [1, 2, 5]},
+    "asep_wedding_clash": {"right": [4, 5, 7, 8, 9]},
+    "asep_wedding_rush": {"top": [2], "right": [3, 4]},
+    "asep_wedding_multipary": {"right": [5, 6, 7]},
+    "brama_p1_cleave": {"left": [1], "right": [3, 4, 5, 6]},
+    # Brama melompat/koreng keluar atas kanvas memang disengaja (dramatic exit).
+    "brama_p1_stagger": {"top": [0, 1, 2]},
+    "brama_p2_combo1": {"left": [1], "right": [3, 4, 5, 6]},
+    "brama_p2_combo2": {"top": [3, 4, 5], "right": [6]},
+    "brama_p2_slam": {"top": [0, 1, 2], "right": [3, 4, 5, 6, 7, 8]},
+    "brama_p2_lunge": {"right": [3, 4, 5, 6]},
+    "brama_p2_stagger": {"top": [0, 1, 2]},
+    "brama_p3_pickup": {"right": [4, 5]},
+    "brama_p3_leap": {"top": [3, 4], "right": [5, 6, 7, 8, 9]},
+    "brama_p3_frenzy": {"right": [1, 2, 7, 8, 9, 10], "top": [4, 5]},
+    "brama_skill_crescent": {"left": [1], "right": [3, 4, 5, 6], "top": [4]},
+    "brama_skill_eruption": {"top": [0, 1, 2]},
+    "brama_ult_eclipse": {"right": [4, 5, 7, 8, 11, 12], "top": [6, 10], "left": [10]},
+    "brama_p3_drag": {"top": [4, 5]},
+    "brama_p3_slam_chain": {"top": [1, 2, 4], "right": [3, 5]},
+    "brama_p3_desperation": {"top": [0, 1, 4, 5, 6, 7], "right": [2, 3, 8]},
+    "brama_wedding_cleave": {"left": [1], "right": [3, 4, 5, 6, 7]},
+    "brama_wedding_clash": {"right": [2, 3, 4, 5, 6, 7]},
+    "brama_wedding_arrogant": {"right": [3, 4, 5, 6]},
+    "brama_wedding_crown_clash": {"right": [2, 3, 4, 5, 6, 7]},
+    "brama_wedding_frenzy": {"left": [0], "right": [1, 2, 6, 7], "top": [3, 4]},
+    "brama_wedding_rabid": {"left": [0], "right": [1, 2, 3, 6, 7], "top": [2, 4]},
+    "brama_wedding_ambush": {"left": [0], "right": [3, 4, 5]},
+    "pengawal_elit_thrust": {"right": [1, 2, 3, 4]},
+}
+
 
 def _character_for(name: str) -> str:
     if name in ("asep_surni_reunion", "asep_surni_dawn_romance", "asep_surni_kiss"):
@@ -364,6 +422,8 @@ def _build_sheet_manifest() -> dict[str, dict]:
             "facing": facing,
             "palette": _palette_for(name, character),
             "builder": _builder_for(name),
+            "allow_edge": {s: list(v) if isinstance(v, list) else v
+                           for s, v in _ALLOW_EDGE_OVERRIDES.get(name, {}).items()},
         }
     return manifest
 
@@ -461,42 +521,144 @@ def draw_smear_arc(
     outer_col,
     core_col,
     steps: int = 40,
+    rim_col=None,
 ):
-    """Draws a Katana ZERO multi-layered pixel-art smear arc with trailing velocity streaks & sparks."""
+    """Draws a Katana ZERO multi-layered pixel-art smear arc with trailing velocity streaks & sparks.
+
+    A hard 1px rim is stamped behind the smear so the effect reads as part of the
+    same pixel-art world as the sprites (dark outline) instead of a pale sticker.
+    Derived from the outer colour when no explicit rim is supplied.
+
+    Auto-fit (Tahap 1): every band point (rim/outer/core/streak) is measured
+    before compositing and shrunk about the pivot (cx, cy) — pivot clamped first,
+    then radial scale — until the whole effect fits inside the frame with a 1px
+    margin. Final point clamping guarantees nothing is silently cut by the edge.
+    """
+    if rim_col is None:
+        rim_alpha = min(255, int(outer_col[3] * 0.95))
+        rim_col = (
+            int(outer_col[0] * 0.24),
+            int(outer_col[1] * 0.24),
+            int(outer_col[2] * 0.24),
+            rim_alpha,
+        )
+
+    fw, fh = img.size
+    margin = 1
+
+    def _build(cx, cy, rx, ry, thickness):
+        pts_rim_outer = []
+        pts_rim_inner = []
+        pts_outer = []
+        pts_inner = []
+        core_outer = []
+        core_inner = []
+        streak_pts = []
+        for i in range(steps + 1):
+            u = i / steps
+            ang = math.radians(start_deg + (end_deg - start_deg) * u)
+            # Taper: razor-thin tail (u=0), thickest near leading edge (u=0.80), sharp point at tip (u=1)
+            taper = math.sin(min(1.0, u * 1.15) * math.pi) if u < 0.92 else (1.0 - u) / 0.08
+            w = max(0.8, thickness * (0.12 + 0.88 * taper))
+            ox = cx + math.cos(ang) * (rx + w * 0.55)
+            oy = cy + math.sin(ang) * (ry + w * 0.55)
+            ix = cx + math.cos(ang) * max(2, rx - w * 0.45)
+            iy = cy + math.sin(ang) * max(2, ry - w * 0.45)
+            pts_outer.append((round(ox), round(oy)))
+            pts_inner.append((round(ix), round(iy)))
+
+            # Hard pixel rim, 1px larger on both sides of the band
+            rim_w = w + 2.6
+            rox = cx + math.cos(ang) * (rx + rim_w * 0.55)
+            roy = cy + math.sin(ang) * (ry + rim_w * 0.55)
+            rix = cx + math.cos(ang) * max(2, rx - rim_w * 0.45)
+            riy = cy + math.sin(ang) * max(2, ry - rim_w * 0.45)
+            pts_rim_outer.append((round(rox), round(roy)))
+            pts_rim_inner.append((round(rix), round(riy)))
+
+            # Leading-edge shifted bright core
+            cw = w * 0.45
+            cox = cx + math.cos(ang) * (rx + w * 0.48)
+            coy = cy + math.sin(ang) * (ry + w * 0.48)
+            cix = cx + math.cos(ang) * max(2, rx + w * 0.48 - cw)
+            ciy = cy + math.sin(ang) * max(2, ry + w * 0.48 - cw)
+            core_outer.append((round(cox), round(coy)))
+            core_inner.append((round(cix), round(ciy)))
+
+            if 0.15 <= u <= 0.85:
+                sx = cx + math.cos(ang) * (rx + w * 0.85)
+                sy = cy + math.sin(ang) * (ry + w * 0.85)
+                streak_pts.append((round(sx), round(sy)))
+        return (
+            pts_rim_outer,
+            pts_rim_inner,
+            pts_outer,
+            pts_inner,
+            core_outer,
+            core_inner,
+            streak_pts,
+        )
+
+    def _clamp(pts):
+        return [
+            (
+                min(max(p[0], margin), fw - 1 - margin),
+                min(max(p[1], margin), fh - 1 - margin),
+            )
+            for p in pts
+        ]
+
+    # --- Auto-fit loop: pivot clamp -> radial shrink -> repeat, then hard clamp.
+    groups = _build(cx, cy, rx, ry, thickness)
+    for _ in range(4):
+        xs = [p[0] for g in groups for p in g]
+        ys = [p[1] for g in groups for p in g]
+        if not xs:
+            break
+        ncx = min(max(cx, margin), fw - 1 - margin)
+        ncy = min(max(cy, margin), fh - 1 - margin)
+        if (ncx, ncy) != (cx, cy):
+            cx, cy = float(ncx), float(ncy)
+            groups = _build(cx, cy, rx, ry, thickness)
+            continue
+        ratios = [
+            avail / need
+            for need, avail in (
+                (cx - min(xs), cx - margin),
+                (max(xs) - cx, (fw - 1 - margin) - cx),
+                (cy - min(ys), cy - margin),
+                (max(ys) - cy, (fh - 1 - margin) - cy),
+            )
+            if need > 0
+        ]
+        scale = min([1.0] + ratios)
+        if scale >= 1.0:
+            break
+        step = max(0.2, scale)
+        rx *= step
+        ry *= step
+        thickness *= step
+        groups = _build(cx, cy, rx, ry, thickness)
+
+    (
+        pts_rim_outer,
+        pts_rim_inner,
+        pts_outer,
+        pts_inner,
+        core_outer,
+        core_inner,
+        streak_pts,
+    ) = _build(cx, cy, rx, ry, thickness)
+    pts_rim_outer, pts_rim_inner = _clamp(pts_rim_outer), _clamp(pts_rim_inner)
+    pts_outer, pts_inner = _clamp(pts_outer), _clamp(pts_inner)
+    core_outer, core_inner = _clamp(core_outer), _clamp(core_inner)
+    streak_pts = _clamp(streak_pts)
+
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    pts_outer = []
-    pts_inner = []
-    core_outer = []
-    core_inner = []
-    streak_pts = []
-    for i in range(steps + 1):
-        u = i / steps
-        ang = math.radians(start_deg + (end_deg - start_deg) * u)
-        # Taper: razor-thin tail (u=0), thickest near leading edge (u=0.80), sharp point at tip (u=1)
-        taper = math.sin(min(1.0, u * 1.15) * math.pi) if u < 0.92 else (1.0 - u) / 0.08
-        w = max(0.8, thickness * (0.12 + 0.88 * taper))
-        ox = cx + math.cos(ang) * (rx + w * 0.55)
-        oy = cy + math.sin(ang) * (ry + w * 0.55)
-        ix = cx + math.cos(ang) * max(2, rx - w * 0.45)
-        iy = cy + math.sin(ang) * max(2, ry - w * 0.45)
-        pts_outer.append((round(ox), round(oy)))
-        pts_inner.append((round(ix), round(iy)))
-
-        # Leading-edge shifted bright core
-        cw = w * 0.45
-        cox = cx + math.cos(ang) * (rx + w * 0.48)
-        coy = cy + math.sin(ang) * (ry + w * 0.48)
-        cix = cx + math.cos(ang) * max(2, rx + w * 0.48 - cw)
-        ciy = cy + math.sin(ang) * max(2, ry + w * 0.48 - cw)
-        core_outer.append((round(cox), round(coy)))
-        core_inner.append((round(cix), round(ciy)))
-
-        if 0.15 <= u <= 0.85:
-            sx = cx + math.cos(ang) * (rx + w * 0.85)
-            sy = cy + math.sin(ang) * (ry + w * 0.85)
-            streak_pts.append((round(sx), round(sy)))
-
+    rim_poly = pts_rim_outer + list(reversed(pts_rim_inner))
+    if len(rim_poly) >= 3:
+        d.polygon(rim_poly, fill=rim_col)
     poly = pts_outer + list(reversed(pts_inner))
     if len(poly) >= 3:
         d.polygon(poly, fill=outer_col)
@@ -528,8 +690,14 @@ def draw_spark_burst(img: Image.Image, spec) -> None:
     spec = (cx, cy, seed, count, length, start_deg, end_deg, core_col, glow_col)
     """
     cx, cy, seed, count, length, start_deg, end_deg, core_col, glow_col = spec
+    fw, fh = img.size
+    m = 2  # width-1 line + antialias-free padding so no pixel lands on row/col 0
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
+
+    def _clamp(x, y):
+        return (min(max(x, m), fw - 1 - m), min(max(y, m), fh - 1 - m))
+
     for i in range(count):
         r1 = _spark_rng(seed, i, 0.0)
         r2 = _spark_rng(seed, i, 7.31)
@@ -540,6 +708,8 @@ def draw_spark_burst(img: Image.Image, spec) -> None:
         sy = cy + math.sin(ang) * (0.5 + r3 * 1.0)
         ex = cx + math.cos(ang) * ln
         ey = cy + math.sin(ang) * ln
+        sx, sy = _clamp(sx, sy)
+        ex, ey = _clamp(ex, ey)
         d.line([(round(sx), round(sy)), (round(ex), round(ey))], fill=glow_col, width=1)
         d.point((round(sx), round(sy)), fill=core_col)
         d.point((round(ex), round(ey)), fill=core_col)
@@ -552,6 +722,8 @@ def draw_rock_debris(img: Image.Image, spec) -> None:
     spec = (cx, cy, seed, count, spread_x, spread_y, color_a, color_b)
     """
     cx, cy, seed, count, spread_x, spread_y, color_a, color_b = spec
+    fw, fh = img.size
+    m = 2
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     for i in range(count):
@@ -561,6 +733,8 @@ def draw_rock_debris(img: Image.Image, spec) -> None:
         px = round(cx + (r1 - 0.5) * spread_x * 2)
         py = round(cy - r2 * spread_y)
         size = 1 if r3 < 0.45 else 2
+        px = min(max(px, m), fw - 1 - m - size)
+        py = min(max(py, m), fh - 1 - m - size)
         d.rectangle([px, py, px + size, py + size], fill=color_a if r2 > 0.4 else color_b)
         if size == 2:
             d.point((px, py), fill=color_b)
@@ -888,11 +1062,15 @@ def render_asep_frame(pose: dict) -> Image.Image:
     for sm in pose.get("smears", []):
         draw_smear_arc(outlined, *sm)
 
-    # Optional speed/motion lines
+    # Optional speed/motion lines (clamped inside the frame, 1px margin)
     if pose.get("speed_lines"):
         sd = ImageDraw.Draw(outlined)
+        sw, sh = outlined.size
         for lx, ly, llen, col in pose["speed_lines"]:
-            sd.line([(lx, ly), (lx + llen, ly)], fill=col, width=1)
+            y = min(max(ly, 1), sh - 2)
+            x0 = min(max(lx, 1), sw - 2)
+            x1 = min(max(lx + llen, 1), sw - 2)
+            sd.line([(x0, y), (x1, y)], fill=col, width=1)
 
     # Optional physical contact sparks (golok scraping marble, steel clash, finisher impact)
     for sp in pose.get("sparks", []):
@@ -1139,8 +1317,9 @@ def render_brama_frame(pose: dict, phase2: bool = False) -> Image.Image:
 # a safe regression guard for Tahap 6 (visual polish happens in Tahap 7).
 _LOOP_SEAM_MAX_PCT = 16.0
 # Art intentionally bleeds slash/smear FX to the frame edge. Touching the bottom
-# edge is the ground baseline and always fine; top/left/right are reported as
-# soft warnings so a future asset pass can decide whether a frame is clipped.
+# edge is the ground baseline and always fine. Top/left/right contact is a HARD
+# failure (Tahap 2) unless the frame is whitelisted via manifest `allow_edge`
+# (_ALLOW_EDGE_OVERRIDES) — clipped FX must be fixed, not tolerated.
 _SAFE_EDGE_MARGIN = 0
 
 
@@ -1148,12 +1327,60 @@ def _alpha_bbox(img: Image.Image):
     return img.split()[3].getbbox()
 
 
+def _edge_px_counts(
+    frame: Image.Image, fw: int, fh: int, bbox
+) -> dict[str, int]:
+    """Opaque pixel count sitting on the top/left/right edge lines of a frame.
+
+    Bottom edge is the ground baseline and is never reported. Only counts the
+    sides whose alpha bbox already indicates contact (cheap short-circuit).
+    """
+    left, top, right, _bottom = bbox
+    px = frame.split()[3].load()
+    counts: dict[str, int] = {}
+    if top <= _SAFE_EDGE_MARGIN:
+        counts["top"] = sum(1 for x in range(fw) if px[x, 0] > 0)
+    if left <= _SAFE_EDGE_MARGIN:
+        counts["left"] = sum(1 for y in range(fh) if px[0, y] > 0)
+    if right >= fw - _SAFE_EDGE_MARGIN:
+        counts["right"] = sum(1 for y in range(fh) if px[fw - 1, y] > 0)
+    return {s: n for s, n in counts.items() if n > 0}
+
+
+def _allowed_edge_sides(meta: dict, frame_idx: int) -> set[str]:
+    """Sides whitelisted for this frame via manifest `allow_edge`."""
+    sides: set[str] = set()
+    for side, spec in (meta.get("allow_edge") or {}).items():
+        if spec == "all" or (isinstance(spec, list) and frame_idx in spec):
+            sides.add(side)
+    return sides
+
+
+def _loop_seam_pct(first: Image.Image, last: Image.Image, fw: int, fh: int) -> float:
+    """Pixel-difference percentage between the first and last frame of a loop."""
+    a_img, b_img = first.load(), last.load()
+    diff = 0
+    for y in range(fh):
+        for x in range(fw):
+            a = a_img[x, y]
+            b = b_img[x, y]
+            if a[3] != b[3]:
+                diff += 1
+            elif a[3] > 0 and (
+                abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 24
+            ):
+                diff += 1
+    return 100.0 * diff / (fw * fh)
+
+
 def _validate_sheet(name: str, frames: list[Image.Image]) -> list[str]:
     """Validate frames against SHEET_MANIFEST.
 
     Hard invariants (raise AssertionError): declared entry, frame count, frame
-    size, non-empty content, baseline stability + loop seam for looping sheets.
-    Soft hints (returned as warnings): content touching top/left/right edge.
+    size, non-empty content, baseline stability + loop seam for looping sheets,
+    and — since Tahap 2 — content touching top/left/right edge unless the frame
+    is whitelisted through manifest `allow_edge`.
+    Soft hints (returned as warnings): duplicate consecutive loop frames.
     """
     meta = SHEET_MANIFEST.get(name)
     if meta is None:
@@ -1170,7 +1397,7 @@ def _validate_sheet(name: str, frames: list[Image.Image]) -> list[str]:
     assert frames, f"{name}: tidak ada frame"
 
     warnings: list[str] = []
-    edge_hits: dict[str, list[int]] = {"top": [], "left": [], "right": []}
+    edge_hits: dict[str, list[tuple[int, int]]] = {"top": [], "left": [], "right": []}
     baselines: list[int] = []
     for i, frame in enumerate(frames):
         assert frame.size == (fw, fh), (
@@ -1183,12 +1410,8 @@ def _validate_sheet(name: str, frames: list[Image.Image]) -> list[str]:
             f"{name}[{i}]: alpha bbox {bbox} di luar frame {(fw, fh)}"
         )
         baselines.append(bottom - 1)
-        if top <= _SAFE_EDGE_MARGIN:
-            edge_hits["top"].append(i)
-        if left <= _SAFE_EDGE_MARGIN:
-            edge_hits["left"].append(i)
-        if right >= fw - _SAFE_EDGE_MARGIN:
-            edge_hits["right"].append(i)
+        for side, px in _edge_px_counts(frame, fw, fh, bbox).items():
+            edge_hits[side].append((i, px))
 
     # Baseline (lowest opaque row) must stay stable for looping idle/walk sheets.
     if meta["loop"]:
@@ -1199,30 +1422,37 @@ def _validate_sheet(name: str, frames: list[Image.Image]) -> list[str]:
 
     # Loop seam: first vs last frame must be visually close enough to blend.
     if meta["loop"]:
-        first = frames[0].load()
-        last = frames[-1].load()
-        diff = 0
-        for y in range(fh):
-            for x in range(fw):
-                a = first[x, y]
-                b = last[x, y]
-                if a[3] != b[3]:
-                    diff += 1
-                elif a[3] > 0 and (
-                    abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]) > 24
-                ):
-                    diff += 1
-        seam_pct = 100.0 * diff / (fw * fh)
+        seam_pct = _loop_seam_pct(frames[0], frames[-1], fw, fh)
         assert seam_pct <= _LOOP_SEAM_MAX_PCT, (
             f"{name}: loop seam {seam_pct:.2f}% > {_LOOP_SEAM_MAX_PCT}%"
         )
 
+    # Tahap 2: edge-contact keras. FX terpotong wajib diperbaiki, kecuali
+    # frame yang di-whitelist lewat manifest `allow_edge`.
+    violations: list[str] = []
     for side in ("top", "left", "right"):
-        hits = edge_hits[side]
-        if hits:
+        for i, px in edge_hits[side]:
+            if side in _allowed_edge_sides(meta, i):
+                continue
+            violations.append(f"{side}:f{i}({px}px)")
+    if violations:
+        raise AssertionError(
+            f"{name}: {len(violations)} frame menyentuh tepi kanvas (FX terpotong): "
+            f"{', '.join(violations)}. Perbaiki FX (auto-fit / lebarkan kanvas sheet) "
+            "atau whitelist via _ALLOW_EDGE_OVERRIDES bila memang disengaja."
+        )
+
+    # Duplicate consecutive frames on looping sheets read as stutter, not animation.
+    if meta["loop"] and len(frames) > 1:
+        dups = [
+            i
+            for i in range(1, len(frames))
+            if frames[i - 1].tobytes() == frames[i].tobytes()
+        ]
+        if dups:
             warnings.append(
-                f"{name}: {len(hits)} frame menyentuh tepi {side} "
-                f"(cek apakah FX terpotong)"
+                f"{name}: frame identik berturut-turut di idx {dups} "
+                "(loop terasa berhenti)"
             )
     return warnings
 
@@ -1242,34 +1472,155 @@ def save_sheet(name: str, frames: list[Image.Image]):
     print(f"Generated {name}.png ({len(frames)} frames, {sheet.size[0]}x{sheet.size[1]})")
 
 
-def validate_all() -> None:
-    """Ensure every generated PNG is declared and every declaration exists.
+def _qa_analyze_png(name: str, meta: dict, img: Image.Image) -> dict:
+    """Per-frame QA stats re-read straight from a saved PNG (Tahap 2)."""
+    fw, fh = meta["frame_w"], meta["frame_h"]
+    count = meta["frame_count"]
+    frames = [img.crop((i * fw, 0, (i + 1) * fw, fh)) for i in range(count)]
+    edge_bad: list[str] = []
+    edge_ok: list[str] = []
+    empty: list[int] = []
+    for i, frame in enumerate(frames):
+        bbox = _alpha_bbox(frame)
+        if bbox is None:
+            empty.append(i)
+            continue
+        for side, px in _edge_px_counts(frame, fw, fh, bbox).items():
+            entry = f"{side}:f{i}({px}px)"
+            if side in _allowed_edge_sides(meta, i):
+                edge_ok.append(entry)
+            else:
+                edge_bad.append(entry)
+    dups = [
+        i
+        for i in range(1, count)
+        if frames[i - 1].tobytes() == frames[i].tobytes()
+    ]
+    seam = (
+        _loop_seam_pct(frames[0], frames[-1], fw, fh)
+        if meta["loop"] and count > 1
+        else None
+    )
+    return {
+        "edge_bad": edge_bad,
+        "edge_ok": edge_ok,
+        "empty": empty,
+        "dups": dups,
+        "seam": seam,
+    }
 
-    Also verifies sheet width == frame_count * frame_w as required by the
-    manifest contract (Tahap 6).
+
+def validate_all() -> None:
+    """Ensure every generated PNG is declared and matches the manifest.
+
+    Also verifies sheet width == frame_count * frame_w (manifest contract).
+    Tahap 2: every PNG is re-opened and each frame's alpha bbox is re-checked
+    for top/left/right edge contact against the `allow_edge` whitelist; frame
+    count, consecutive duplicate frames and loop seam are collected. A full
+    per-sheet QA report is always written to QA_REPORT_PATH before any
+    SystemExit so a failing run still leaves an audit trail.
     """
     errors: list[str] = []
+    rows: list[str] = []
+    n_edge_bad = n_edge_allow = n_dups = n_seam_bad = 0
+
     for name, meta in SHEET_MANIFEST.items():
         path = os.path.join(OUT_DIR, f"{name}.png")
+        fw, fh = meta["frame_w"], meta["frame_h"]
+        header = (
+            f"[{name}] {fw}x{fh} x{meta['frame_count']} "
+            f"loop={'yes' if meta['loop'] else 'no'}"
+        )
         if not os.path.exists(path):
             errors.append(f"{name}: PNG tidak ditemukan di {OUT_DIR}")
+            rows.append(f"{header}\n  status : MISSING")
             continue
-        expected = (meta["frame_count"] * meta["frame_w"], meta["frame_h"])
+        expected = (meta["frame_count"] * fw, fh)
         with Image.open(path) as img:
             if img.size != expected:
                 errors.append(
                     f"{name}: ukuran PNG {img.size} != {expected} "
                     f"(frame_count*frame_w x frame_h)"
                 )
+                rows.append(
+                    f"{header}\n  status : SIZE MISMATCH {img.size} != {expected}"
+                )
+                continue
+            stats = _qa_analyze_png(name, meta, img.convert("RGBA"))
 
+        lines = [header]
+        if stats["edge_bad"]:
+            n_edge_bad += len(stats["edge_bad"])
+            errors.append(
+                f"{name}: {len(stats['edge_bad'])} frame menyentuh tepi "
+                f"(FX terpotong): {', '.join(stats['edge_bad'])}"
+            )
+            lines.append(f"  edge   : {', '.join(stats['edge_bad'])}  <-- LANGGAR")
+        else:
+            lines.append("  edge   : -")
+        if stats["edge_ok"]:
+            n_edge_allow += len(stats["edge_ok"])
+            lines.append(
+                f"  allow  : {', '.join(stats['edge_ok'])}  (whitelist allow_edge)"
+            )
+        if stats["empty"]:
+            errors.append(f"{name}: frame kosong di idx {stats['empty']}")
+            lines.append(f"  empty  : {stats['empty']}")
+        if stats["dups"]:
+            n_dups += len(stats["dups"])
+            lines.append(
+                f"  dups   : {stats['dups']}  (frame identik berturut-turut)"
+            )
+        else:
+            lines.append("  dups   : -")
+        seam = stats["seam"]
+        if seam is None:
+            lines.append("  seam   : n/a (non-loop)")
+        else:
+            flag = ""
+            if seam > _LOOP_SEAM_MAX_PCT:
+                n_seam_bad += 1
+                errors.append(
+                    f"{name}: loop seam {seam:.2f}% > {_LOOP_SEAM_MAX_PCT}%"
+                )
+                flag = "  <-- LANGGAR"
+            lines.append(
+                f"  seam   : {seam:.2f}% (max {_LOOP_SEAM_MAX_PCT}%){flag}"
+            )
+        rows.append("\n".join(lines))
+
+    orphans: list[str] = []
     if os.path.isdir(OUT_DIR):
         for fname in sorted(os.listdir(OUT_DIR)):
             if not fname.lower().endswith(".png"):
                 continue
             name = fname[:-4]
             if name not in SHEET_MANIFEST:
+                orphans.append(fname)
                 errors.append(f"{fname}: PNG tanpa entri SHEET_MANIFEST")
 
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    report = [
+        "QA SPRITE REPORT — tools/qa_report.txt (auto-generated, jangan diedit manual)",
+        f"waktu    : {stamp}",
+        f"sumber   : {OUT_DIR}",
+        f"manifest : SHEET_MANIFEST ({len(SHEET_MANIFEST)} sheet)",
+        (
+            f"ringkasan: edge melanggar {n_edge_bad} frame | "
+            f"allow_edge {n_edge_allow} frame | dups {n_dups} | "
+            f"seam>max {n_seam_bad} | orphan {len(orphans)} | "
+            f"errors {len(errors)}"
+        ),
+        "",
+        *rows,
+    ]
+    if orphans:
+        report += ["", "ORPHAN PNG (tanpa entri SHEET_MANIFEST):", *orphans]
+    os.makedirs(os.path.dirname(QA_REPORT_PATH), exist_ok=True)
+    with open(QA_REPORT_PATH, "w", encoding="utf-8") as fh_report:
+        fh_report.write("\n".join(report) + "\n")
+
+    print(f"QA report: {QA_REPORT_PATH}")
     if errors:
         raise SystemExit("Validasi manifest gagal:\n  - " + "\n  - ".join(errors))
     print(
@@ -4306,8 +4657,11 @@ def render_brama_enrage_frame(frame_idx: int) -> Image.Image:
         ((cx + 15, cy - 18), (cx + 23 + wide, cy - 30 - wide)),
     ]
     for p0, p1 in streaks:
-        ad.line([p0, p1], fill=aura_col, width=2)
-        ad.line([(p0[0], p0[1] - 1), (p1[0], p1[1] - 1)], fill=aura_core, width=1)
+        # Width-2 aura lines get a 2px margin so their stroke never hits row/col 0.
+        c0 = (min(max(p0[0], 2), W - 3), min(max(p0[1], 3), H - 3))
+        c1 = (min(max(p1[0], 2), W - 3), min(max(p1[1], 3), H - 3))
+        ad.line([c0, c1], fill=aura_col, width=2)
+        ad.line([(c0[0], c0[1] - 1), (c1[0], c1[1] - 1)], fill=aura_core, width=1)
 
     return add_ground_shadow(outlined, 16, 54, 61)
 
