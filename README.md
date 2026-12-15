@@ -39,8 +39,10 @@ npm run build:offline
 ```
 
 ## Dokumentasi Terkait
-- [GAME_DESIGN.md](GAME_DESIGN.md) — Dokumen desain game, alur cerita, tech stack, dan roadmap pengerjaan (termasuk rencana **Tahap 7**).
-- [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) — Acuan visual karakter, daftar 12 portrait, dan 5 CG / Battle Cut-In.
+- [AGENTS.md](AGENTS.md) — Aturan kerja workspace: konfirmasi/build, koordinasi multi-sesi, standar aset sprite.
+- [PLAN.md](PLAN.md) — Rencana task aktif (kontrak tahap); [BACKLOG.md](BACKLOG.md) untuk item tertunda.
+- [CHARACTER_BIBLE.md](CHARACTER_BIBLE.md) — Acuan visual karakter, daftar portrait, dan CG / Battle Cut-In.
+- [ASSET_PROMPTS.md](ASSET_PROMPTS.md) — Prompt generate ulang CG / cut-in.
 
 ## Kredit
 Dibuat oleh **Irvan Yunar**.

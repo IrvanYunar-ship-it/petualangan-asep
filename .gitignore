@@ -16,3 +16,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Multi-session build lock (transient, jangan commit)
+BUILD_LOCK.json
+
+# Dev preview contact-sheet (artefak tools/preview_sheets.py, jangan commit)
+tools/preview/
+

@@ -1,0 +1,521 @@
+QA SPRITE REPORT — tools/qa_report.txt (auto-generated, jangan diedit manual)
+waktu    : 2026-12-15 11:28:33
+sumber   : src\assets\sprites\battle
+manifest : SHEET_MANIFEST (119 sheet)
+ringkasan: edge melanggar 0 frame | allow_edge 187 frame | dups 12 | seam>max 0 | orphan 0 | errors 0
+
+[asep_idle_battle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 2.39% (max 16.0%)
+[asep_explore_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 0.54% (max 16.0%)
+[asep_scuba_dance] 64x64 x16 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 11.52% (max 16.0%)
+[asep_explore_walk] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 10.03% (max 16.0%)
+[asep_draw] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_unarmed_idle] 64x64 x4 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 0.00% (max 16.0%)
+[asep_drop_golok] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_turn_shock] 64x64 x4 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_unarmed_walk] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 6.25% (max 16.0%)
+[asep_unarmed_pause] 64x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 2.54% (max 16.0%)
+[asep_unarmed_walk_resolve] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 6.42% (max 16.0%)
+[asep_gaze_castle] 64x64 x4 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_hill_walk] 64x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 8.30% (max 16.0%)
+[asep_hill_walk_front] 64x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 7.91% (max 16.0%)
+[asep_sprint_swing] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_run] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 13.33% (max 16.0%)
+[asep_atk1] 64x64 x8 loop=no
+  edge   : -
+  allow  : left:f1(3px), right:f2(4px), right:f3(5px), right:f4(5px), right:f5(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_atk2] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_atk3] 64x64 x10 loop=no
+  edge   : -
+  allow  : right:f3(6px), right:f4(8px), right:f5(2px), right:f7(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_dash] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_parry] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_riposte] 64x64 x8 loop=no
+  edge   : -
+  allow  : right:f1(4px), right:f2(8px), right:f3(8px), right:f4(4px), right:f5(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_special] 64x64 x12 loop=no
+  edge   : -
+  allow  : right:f1(5px), right:f3(6px), right:f5(7px), top:f7(3px), right:f8(8px), right:f9(5px), right:f10(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_hurt] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_down] 64x64 x5 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_kneel] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_pickup_parry] 64x64 x7 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_p3_clash] 64x64 x6 loop=no
+  edge   : -
+  allow  : right:f2(8px), right:f3(8px), right:f4(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_p3_death] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_p3_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 6.88% (max 16.0%)
+[asep_p3_critical_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 12.87% (max 16.0%)
+[asep_p3_atk4] 64x64 x8 loop=no
+  edge   : -
+  allow  : right:f3(7px), right:f4(8px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_p3_followup] 64x64 x7 loop=no
+  edge   : -
+  allow  : right:f1(6px), right:f2(6px), right:f5(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_p3_ult_duka] 64x64 x10 loop=no
+  edge   : -
+  allow  : right:f1(8px), right:f4(9px), right:f6(6px), right:f8(10px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_skill_kilat] 64x64 x10 loop=no
+  edge   : -
+  allow  : right:f4(5px), right:f6(6px), right:f7(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_skill_wave] 64x64 x8 loop=no
+  edge   : -
+  allow  : right:f2(5px), right:f3(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_ult_surya] 64x64 x14 loop=no
+  edge   : -
+  allow  : right:f4(5px), right:f6(8px), right:f8(7px), right:f10(7px), right:f11(8px), right:f12(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_guard] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 1.64% (max 16.0%)
+[asep_wedding_breach_slash] 64x64 x8 loop=no
+  edge   : -
+  allow  : right:f1(5px), right:f2(6px), right:f5(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_clash] 64x64 x10 loop=no
+  edge   : -
+  allow  : right:f4(6px), right:f5(5px), right:f7(5px), right:f8(6px), right:f9(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_rush] 64x64 x8 loop=no
+  edge   : -
+  allow  : top:f2(1px), right:f3(7px), right:f4(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_multipary] 64x64 x8 loop=no
+  edge   : -
+  allow  : right:f5(6px), right:f6(9px), right:f7(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_run_lower] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 11.01% (max 16.0%)
+[asep_wedding_run] 64x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 7.18% (max 16.0%)
+[asep_wedding_turn_shock] 64x64 x4 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_wedding_death] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p1_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 3.46% (max 16.0%)
+[brama_p1_walk] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 7.40% (max 16.0%)
+[brama_p1_cleave] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f1(4px), right:f3(6px), right:f4(7px), right:f5(5px), right:f6(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p1_stagger] 80x64 x6 loop=no
+  edge   : -
+  allow  : top:f0(4px), top:f1(4px), top:f2(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 9.82% (max 16.0%)
+[brama_p2_walk] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 6.82% (max 16.0%)
+[brama_p2_combo1] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f1(6px), right:f3(6px), right:f4(6px), right:f5(8px), right:f6(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_combo2] 80x64 x8 loop=no
+  edge   : -
+  allow  : top:f3(6px), top:f4(7px), top:f5(3px), right:f6(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_slam] 80x64 x10 loop=no
+  edge   : -
+  allow  : top:f0(3px), top:f1(7px), top:f2(7px), right:f3(8px), right:f4(3px), right:f5(3px), right:f6(6px), right:f7(7px), right:f8(4px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_lunge] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f3(11px), right:f4(12px), right:f5(6px), right:f6(7px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_down] 80x64 x5 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_stagger] 80x64 x6 loop=no
+  edge   : -
+  allow  : top:f0(4px), top:f1(4px), top:f2(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p2_enrage] 80x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_pickup] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f4(4px), right:f5(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_leap] 80x64 x10 loop=no
+  edge   : -
+  allow  : top:f3(8px), top:f4(14px), right:f5(6px), right:f6(8px), right:f7(3px), right:f8(6px), right:f9(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_frenzy] 80x64 x12 loop=no
+  edge   : -
+  allow  : right:f1(5px), right:f2(7px), top:f4(4px), top:f5(7px), right:f7(9px), right:f8(9px), right:f9(7px), right:f10(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_skill_crescent] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f1(5px), right:f3(7px), top:f4(1px), right:f4(10px), right:f5(7px), right:f6(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_skill_eruption] 80x64 x10 loop=no
+  edge   : -
+  allow  : top:f0(1px), top:f1(7px), top:f2(7px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_ult_eclipse] 80x64 x14 loop=no
+  edge   : -
+  allow  : right:f4(8px), right:f5(7px), top:f6(7px), right:f7(9px), right:f8(2px), top:f10(12px), left:f10(1px), right:f11(11px), right:f12(4px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_death] 80x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 7.25% (max 16.0%)
+[brama_p3_drag] 80x64 x8 loop=no
+  edge   : -
+  allow  : top:f4(7px), top:f5(8px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_slam_chain] 80x64 x8 loop=no
+  edge   : -
+  allow  : top:f1(1px), top:f2(14px), right:f3(6px), top:f4(4px), right:f5(2px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_p3_desperation] 80x64 x10 loop=no
+  edge   : -
+  allow  : top:f0(5px), top:f1(7px), right:f2(6px), right:f3(7px), top:f4(4px), top:f5(7px), top:f6(6px), top:f7(7px), right:f8(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_unarmed_rise] 80x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_injured_walk] 80x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 3.22% (max 16.0%)
+[brama_arrest_struggle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 7.52% (max 16.0%)
+[brama_arrest_escort] 80x64 x6 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 5.78% (max 16.0%)
+[brama_surni_hug] 96x64 x12 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 3.46% (max 16.0%)
+[brama_wedding_cleave] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f1(4px), right:f3(6px), right:f4(7px), right:f5(5px), right:f6(6px), right:f7(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_clash] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f2(4px), right:f3(7px), right:f4(7px), right:f5(7px), right:f6(5px), right:f7(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_arrogant] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f3(6px), right:f4(9px), right:f5(5px), right:f6(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_crown_clash] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f2(4px), right:f3(7px), right:f4(7px), right:f5(7px), right:f6(5px), right:f7(1px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_unmasked_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 10.35% (max 16.0%)
+[brama_wedding_frenzy] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f0(4px), right:f1(5px), right:f2(7px), top:f3(4px), top:f4(7px), right:f6(9px), right:f7(7px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_rabid] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f0(6px), right:f1(6px), top:f2(3px), right:f2(8px), right:f3(11px), top:f4(7px), right:f6(12px), right:f7(5px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_kneel_stagger] 80x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_kneel_turn] 80x64 x4 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_ambush] 80x64 x8 loop=no
+  edge   : -
+  allow  : left:f0(1px), right:f3(7px), right:f4(12px), right:f5(6px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[brama_wedding_stomp] 80x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_idle_battle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 1.37% (max 16.0%)
+[surni_scuba_dance] 64x64 x16 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 12.11% (max 16.0%)
+[cat_scuba_bubble] 80x64 x16 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 2.11% (max 16.0%)
+[surni_run] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 13.35% (max 16.0%)
+[surni_down] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_intercept] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_dying] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_kneel_cry] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_stand_cry] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_wedding_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 0.83% (max 16.0%)
+[surni_wedding_scream] 64x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[surni_wedding_run] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 13.21% (max 16.0%)
+[surni_wedding_kneel_cry] 64x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[pengawal_elit_idle] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 1.13% (max 16.0%)
+[pengawal_elit_windup] 80x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[pengawal_elit_thrust] 80x64 x8 loop=no
+  edge   : -
+  allow  : right:f1(3px), right:f2(5px), right:f3(5px), right:f4(3px)  (whitelist allow_edge)
+  dups   : -
+  seam   : n/a (non-loop)
+[pengawal_elit_stagger] 80x64 x6 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[pengawal_elit_down] 80x64 x5 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[pengawal_elit_walk] 80x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 4.69% (max 16.0%)
+[warga_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : [1, 4]  (frame identik berturut-turut)
+  seam   : 0.88% (max 16.0%)
+[penjaga_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : [1]  (frame identik berturut-turut)
+  seam   : 0.00% (max 16.0%)
+[penjaga_walk] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 4.88% (max 16.0%)
+[penjaga_grab] 64x64 x4 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[pelayan_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : [1, 4, 7]  (frame identik berturut-turut)
+  seam   : 0.00% (max 16.0%)
+[bangsawan_pria_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : [1, 4]  (frame identik berturut-turut)
+  seam   : 0.85% (max 16.0%)
+[bangsawan_wanita_idle] 64x64 x8 loop=yes
+  edge   : -
+  dups   : [1, 4]  (frame identik berturut-turut)
+  seam   : 0.63% (max 16.0%)
+[bangsawan_pria_shock] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 5.83% (max 16.0%)
+[bangsawan_wanita_shock] 64x64 x8 loop=yes
+  edge   : -
+  dups   : -
+  seam   : 5.22% (max 16.0%)
+[asep_surni_reunion] 96x64 x10 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
+[asep_surni_dawn_romance] 96x64 x12 loop=no
+  edge   : -
+  dups   : [9]  (frame identik berturut-turut)
+  seam   : n/a (non-loop)
+[asep_surni_kiss] 96x64 x12 loop=yes
+  edge   : -
+  dups   : [1]  (frame identik berturut-turut)
+  seam   : 9.02% (max 16.0%)
+[mutual_impale_clash] 112x64 x8 loop=no
+  edge   : -
+  dups   : -
+  seam   : n/a (non-loop)
